@@ -1,0 +1,3113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Field Service Ticket & Revenue Tracker</title>
+  <!-- SheetJS for client-side .xlsx, .xls, and .csv parsing -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    /* ==========================================================================
+       CSS VARIABLES & THEME TOKENS
+       High-contrast operational service console aesthetic (Dark Slate & Amber/Blue)
+       ========================================================================== */
+    :root {
+      --bg-app: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-elevated: #263349;
+      --bg-input: #0b1120;
+      --bg-row-hover: #28364e;
+      --border-subtle: #334155;
+      --border-focus: #38bdf8;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-primary: #0ea5e9;
+      --accent-primary-hover: #0284c7;
+      --accent-success: #10b981;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --accent-purple: #a855f7;
+      --accent-indigo: #6366f1;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       HEADER & UTILITY TOOLBAR
+       ========================================================================== */
+    .app-header {
+      background: linear-gradient(180deg, #162033 0%, var(--bg-surface) 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #38bdf8;
+    }
+
+    .brand-title h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-title span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background-color: #334155;
+      border-color: #475569;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-primary-hover);
+      border-color: var(--accent-primary-hover);
+    }
+
+    .btn-success {
+      background-color: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+
+    .btn-success:hover {
+      background-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 5px 8px;
+    }
+
+    .btn-danger-ghost:hover {
+      color: #f87171;
+      background-color: rgba(239, 68, 68, 0.12);
+    }
+
+    /* ==========================================================================
+       KPI SUMMARY STRIP
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      padding: 14px 20px 6px 20px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .text-positive { color: #34d399; }
+    .text-negative { color: #f87171; }
+    .text-neutral { color: #38bdf8; }
+    .text-warn { color: #fbbf24; }
+
+    /* ==========================================================================
+       SINGLE-LINE ENTRY BAR (COMMAND STRIP)
+       ========================================================================== */
+    .entry-section {
+      padding: 10px 20px;
+    }
+
+    .entry-card {
+      background-color: var(--bg-surface);
+      border: 1px solid #3b4c66;
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .entry-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .entry-header strong {
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.74rem;
+    }
+
+    .entry-form {
+      display: grid;
+      grid-template-columns:
+        minmax(95px, 0.8fr)   /* Ticket # */
+        minmax(95px, 0.8fr)   /* Request # */
+        minmax(150px, 1.4fr)  /* Customer Name */
+        minmax(105px, 0.9fr)  /* Tech Assigned */
+        minmax(115px, 1fr)    /* Ticket Owner */
+        minmax(122px, 0.95fr) /* Date Created */
+        minmax(122px, 0.95fr) /* Planned Finish */
+        minmax(105px, 0.85fr) /* Expected Rev */
+        minmax(105px, 0.85fr) /* Actual Rev */
+        minmax(130px, 1fr)    /* Job Status */
+        auto;                 /* Submit Button */
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media (max-width: 1380px) {
+      .entry-form {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      }
+      .entry-submit-wrap {
+        grid-column: span 1;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .field-group label {
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 34px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 0 9px;
+      font-size: 0.83rem;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .field-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .field-input[type="number"] {
+      font-family: var(--font-mono);
+      text-align: right;
+    }
+
+    .field-input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       CUSTOM LEARNING COMBOBOX DROPDOWN
+       ========================================================================== */
+    .combobox-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .combobox-input {
+      padding-right: 24px;
+    }
+
+    .combobox-caret {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 0.65rem;
+    }
+
+    .combobox-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 100%;
+      max-width: 260px;
+      max-height: 210px;
+      overflow-y: auto;
+      background-color: #162033;
+      border: 1px solid #475569;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+      z-index: 999;
+      display: none;
+    }
+
+    .combobox-menu.open {
+      display: block;
+    }
+
+    .combobox-item {
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    }
+
+    .combobox-item:last-child {
+      border-bottom: none;
+    }
+
+    .combobox-item:hover,
+    .combobox-item.active {
+      background-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .combobox-badge {
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       FILTER & SEARCH BAR
+       ========================================================================== */
+    .table-controls {
+      padding: 8px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 240px;
+      max-width: 360px;
+      flex: 1;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 33px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 0 10px 0 30px;
+      font-size: 0.82rem;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .filter-select {
+      height: 33px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 0 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .filter-select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    .table-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       INTERACTIVE DATA TABLE
+       ========================================================================== */
+    .table-wrapper {
+      flex: 1;
+      padding: 0 20px 24px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .table-container {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 335px);
+      min-height: 280px;
+      box-shadow: var(--shadow-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.83rem;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: #162033;
+      box-shadow: 0 1px 0 var(--border-subtle);
+    }
+
+    th {
+      padding: 10px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.12s, color 0.12s;
+    }
+
+    th:hover {
+      background-color: #1e293b;
+      color: var(--text-primary);
+    }
+
+    th.no-sort {
+      cursor: default;
+    }
+
+    th.no-sort:hover {
+      background-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    th.num-col, td.num-col {
+      text-align: right;
+    }
+
+    .sort-indicator {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.7rem;
+      color: #38bdf8;
+      width: 10px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+      transition: background-color 0.1s;
+    }
+
+    tbody tr:hover {
+      background-color: var(--bg-row-hover);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    td {
+      padding: 5px 8px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    /* Inline Editable Controls inside Table Cells */
+    .cell-edit {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.83rem;
+      padding: 4px 6px;
+      transition: all 0.12s;
+    }
+
+    .cell-edit:hover {
+      border-color: #475569;
+      background-color: rgba(15, 23, 42, 0.45);
+    }
+
+    .cell-edit:focus {
+      outline: none;
+      background-color: var(--bg-input);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .cell-mono {
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    .cell-num {
+      font-family: var(--font-mono);
+      text-align: right;
+      min-width: 92px;
+    }
+
+    .cell-date {
+      min-width: 124px;
+      color: var(--text-secondary);
+    }
+
+    .cell-date:focus {
+      color: var(--text-primary);
+    }
+
+    .cell-date::-webkit-calendar-picker-indicator {
+      filter: invert(0.75);
+      cursor: pointer;
+    }
+
+    /* Overdue highlight on Planned Finish Date */
+    .date-overdue {
+      color: #f87171 !important;
+      font-weight: 600;
+    }
+
+    /* Status Pill Select inside Table */
+    .status-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 4px 22px 4px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+      background-size: 9px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='currentColor'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+    }
+
+    .status-select:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .status-select option {
+      background-color: #1e293b;
+      color: #f8fafc;
+    }
+
+    /* Status Color Coding */
+    .status-Open {
+      background-color: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .status-Scheduled {
+      background-color: rgba(99, 102, 241, 0.18);
+      color: #818cf8;
+      border-color: rgba(99, 102, 241, 0.38);
+    }
+    .status-In-Progress {
+      background-color: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+    .status-Pending-Parts {
+      background-color: rgba(249, 115, 22, 0.18);
+      color: #fb923c;
+      border-color: rgba(249, 115, 22, 0.38);
+    }
+    .status-Completed {
+      background-color: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.38);
+    }
+    .status-Invoiced {
+      background-color: rgba(168, 85, 247, 0.18);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.38);
+    }
+    .status-Cancelled {
+      background-color: rgba(148, 163, 184, 0.15);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state p {
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION & UNDO BANNER
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background-color: #162033;
+      border: 1px solid #475569;
+      border-left: 4px solid var(--accent-primary);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+      font-size: 0.83rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    .toast.success { border-left-color: var(--accent-success); }
+    .toast.warning { border-left-color: var(--accent-warning); }
+
+    @keyframes slideIn {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* ==========================================================================
+       MODAL FOR LEARNED LISTS MANAGER
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 620px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+    }
+
+    .learned-col {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .learned-col h3 {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.76rem;
+    }
+
+    .chip button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .chip button:hover {
+      color: #f87171;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       EXCEL / CSV DRAG-AND-DROP & STAGING AUTHORIZATION MODULE
+       ========================================================================== */
+    .import-section {
+      padding: 10px 20px 2px 20px;
+    }
+
+    .dropzone-bar {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.08) 0%, rgba(30, 41, 59, 0.95) 100%);
+      border: 1.5px dashed #3b5375;
+      border-radius: var(--radius-lg);
+      padding: 11px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .dropzone-bar:hover,
+    .dropzone-bar.drag-over {
+      border-color: #38bdf8;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.18) 0%, rgba(30, 41, 59, 0.98) 100%);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .dropzone-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dropzone-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dropzone-text strong {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .dropzone-text span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .dropzone-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Staging Queue Panel */
+    .staging-panel {
+      margin-top: 10px;
+      background-color: #152136;
+      border: 1px solid #38bdf8;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: none;
+    }
+
+    .staging-panel.open {
+      display: block;
+    }
+
+    .staging-header {
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.18) 0%, rgba(22, 32, 51, 0.95) 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .staging-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .staging-badge {
+      background-color: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #38bdf8;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .staging-file-meta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .staging-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Mapping Bar */
+    .mapping-bar {
+      background-color: #0e1626;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 9px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mapping-bar-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .mapping-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mapping-item label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .mapping-select {
+      height: 27px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 0.75rem;
+      padding: 0 6px;
+    }
+
+    .mapping-select.mapped {
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .staging-table-wrap {
+      max-height: 310px;
+      overflow: auto;
+    }
+
+    .staging-table th {
+      background-color: #10192b;
+      font-size: 0.68rem;
+      padding: 8px 8px;
+    }
+
+    .staging-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+
+    .dup-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background-color: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    .btn-authorize {
+      background-color: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #34d399;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s;
+    }
+
+    .btn-authorize:hover {
+      background-color: #10b981;
+      color: #06281e;
+    }
+
+    .staging-checkbox {
+      width: 15px;
+      height: 15px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER & DATA PORTABILITY TOOLBAR
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>Field Service Ticket & Revenue Tracker</h1>
+        <span>Offline-Capable Service Dispatch & Job Costing Console</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn" id="btnManageLists" title="View or prune learned Customers, Technicians, and Owners">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Learned Lists
+      </button>
+
+      <button type="button" class="btn btn-success" id="btnCopyExcel" title="Copy filtered table rows as tab-separated values for direct Excel paste">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy for Excel
+      </button>
+
+      <button type="button" class="btn" id="btnExportCsv" title="Download current view as CSV for Excel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Export CSV
+      </button>
+
+      <button type="button" class="btn" id="btnBackupJson" title="Download full JSON backup of tickets and learned dropdowns">
+        Backup JSON
+      </button>
+
+      <button type="button" class="btn" id="btnRestoreJson" title="Restore tickets and learned lists from a JSON backup file">
+        Restore JSON
+      </button>
+      <input type="file" id="fileRestoreInput" accept=".json" style="display:none" />
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       LIVE KPI SUMMARY BAR
+       ======================================================================== -->
+  <section class="kpi-grid" aria-label="Service Revenue and Ticket Metrics">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Tickets</div>
+      <div class="kpi-value text-neutral" id="kpiTotalTickets">0</div>
+      <div class="kpi-sub" id="kpiFilteredNote">All recorded jobs</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Open / Active Jobs</div>
+      <div class="kpi-value text-warn" id="kpiActiveTickets">0</div>
+      <div class="kpi-sub" id="kpiCompletedNote">0 Completed / Invoiced</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Expected Revenue</div>
+      <div class="kpi-value" id="kpiExpectedRev">$0.00</div>
+      <div class="kpi-sub">Quoted / Estimated pipeline</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Actual Revenue</div>
+      <div class="kpi-value text-positive" id="kpiActualRev">$0.00</div>
+      <div class="kpi-sub">Realized / Billed total</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Revenue Variance</div>
+      <div class="kpi-value" id="kpiVariance">$0.00</div>
+      <div class="kpi-sub" id="kpiVariancePct">Actual vs. Expected</div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       EXCEL / CSV DRAG-AND-DROP IMPORT & INDIVIDUAL AUTHORIZATION STAGING
+       ======================================================================== -->
+  <section class="import-section" aria-label="Excel and CSV Spreadsheet Import">
+    <div class="dropzone-bar" id="excelDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to stage tickets">
+      <div class="dropzone-info">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/>
+          </svg>
+        </div>
+        <div class="dropzone-text">
+          <strong>Drop Excel (.xlsx, .xls) or CSV file here to auto-fill & stage tickets</strong>
+          <span>Auto-detects columns, dates & revenue — review and individually authorize each line before adding to your list</span>
+        </div>
+      </div>
+      <div class="dropzone-actions">
+        <button type="button" class="btn btn-success" id="btnBrowseExcel">
+          Browse Spreadsheet
+        </button>
+        <input type="file" id="fileExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
+      </div>
+    </div>
+
+    <!-- Staging Queue Panel (Visible when spreadsheet rows are loaded) -->
+    <div class="staging-panel" id="stagingPanel">
+      <div class="staging-header">
+        <div class="staging-title-group">
+          <span class="staging-badge">Staging Queue</span>
+          <span class="staging-file-meta" id="stagingFileLabel">report.xlsx</span>
+          <select id="stagingSheetSelect" class="filter-select" style="height:28px; font-size:0.76rem; display:none;" aria-label="Select Worksheet"></select>
+          <span style="font-size:0.76rem; color:var(--text-secondary);" id="stagingCountLabel">0 lines pending</span>
+        </div>
+
+        <div class="staging-toolbar">
+          <button type="button" class="btn" id="btnToggleMapping" style="padding:5px 10px; font-size:0.75rem;">
+            Column Mapping
+          </button>
+          <button type="button" class="btn btn-primary" id="btnAuthorizeSelected" style="padding:5px 10px; font-size:0.75rem;">
+            ✓ Authorize Selected (<span id="selectedStageCount">0</span>)
+          </button>
+          <button type="button" class="btn btn-success" id="btnAuthorizeAll" style="padding:5px 10px; font-size:0.75rem;">
+            ✓✓ Authorize All
+          </button>
+          <button type="button" class="btn btn-danger-ghost" id="btnClearStaging" style="font-size:0.75rem; color:#f87171;">
+            Clear Queue
+          </button>
+        </div>
+      </div>
+
+      <!-- Fuzzy Column Auto-Mapping Adjustment Bar -->
+      <div class="mapping-bar" id="stagingMappingBar">
+        <div class="mapping-bar-header">
+          <span><strong>Detected Column Mapping</strong> — Adjust any dropdown below to re-map fields from your spreadsheet headers:</span>
+          <span id="mappingHeaderRowNote"></span>
+        </div>
+        <!-- Mapping dropdowns injected dynamically -->
+      </div>
+
+      <!-- Editable Staged Rows Table -->
+      <div class="staging-table-wrap">
+        <table class="staging-table">
+          <thead>
+            <tr>
+              <th class="no-sort" style="width:32px; text-align:center;">
+                <input type="checkbox" id="chkStageSelectAll" class="staging-checkbox" title="Select / Deselect All" />
+              </th>
+              <th class="no-sort">Ticket #</th>
+              <th class="no-sort">Request No</th>
+              <th class="no-sort">Customer Name</th>
+              <th class="no-sort">Tech</th>
+              <th class="no-sort">Ticket Owner</th>
+              <th class="no-sort">Date Created</th>
+              <th class="no-sort">Planned Finish</th>
+              <th class="no-sort num-col">Expected ($)</th>
+              <th class="no-sort num-col">Actual ($)</th>
+              <th class="no-sort">Status</th>
+              <th class="no-sort" style="text-align:right; min-width:132px;">Authorize</th>
+            </tr>
+          </thead>
+          <tbody id="stagingTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SINGLE-LINE RAPID ENTRY BAR
+       ======================================================================== -->
+  <section class="entry-section" aria-label="New Ticket Entry">
+    <div class="entry-card">
+      <div class="entry-header">
+        <strong>+ Quick Ticket Entry</strong>
+        <span>Type & press <b>Enter</b> to log ticket • Dropdowns learn automatically</span>
+      </div>
+
+      <form id="ticketEntryForm" class="entry-form" autocomplete="off">
+        <!-- 1. Ticket Number -->
+        <div class="field-group">
+          <label for="inTicketNo">Ticket # *</label>
+          <input type="text" id="inTicketNo" class="field-input cell-mono" placeholder="e.g. T-1042" required />
+        </div>
+
+        <!-- 2. Request No -->
+        <div class="field-group">
+          <label for="inRequestNo">Request No</label>
+          <input type="text" id="inRequestNo" class="field-input cell-mono" placeholder="e.g. REQ-889" />
+        </div>
+
+        <!-- 3. Customer Name (Learning Combobox) -->
+        <div class="field-group">
+          <label for="inCustomer">Customer Name *</label>
+          <div class="combobox-wrap" data-list="customers">
+            <input type="text" id="inCustomer" class="field-input combobox-input" list="dlCustomers" placeholder="Select or type..." required />
+            <span class="combobox-caret">▼</span>
+            <div class="combobox-menu" id="menuCustomers"></div>
+          </div>
+        </div>
+
+        <!-- 4. Technician Assigned (Learning Combobox pre-seeded with AH, JC, JJ, MT, GP) -->
+        <div class="field-group">
+          <label for="inTech">Tech Assigned</label>
+          <div class="combobox-wrap" data-list="technicians">
+            <input type="text" id="inTech" class="field-input combobox-input" list="dlTechnicians" placeholder="AH, JC..." />
+            <span class="combobox-caret">▼</span>
+            <div class="combobox-menu" id="menuTechnicians"></div>
+          </div>
+        </div>
+
+        <!-- 5. Ticket Owner (Learning Combobox) -->
+        <div class="field-group">
+          <label for="inOwner">Ticket Owner</label>
+          <div class="combobox-wrap" data-list="owners">
+            <input type="text" id="inOwner" class="field-input combobox-input" list="dlOwners" placeholder="Owner..." />
+            <span class="combobox-caret">▼</span>
+            <div class="combobox-menu" id="menuOwners"></div>
+          </div>
+        </div>
+
+        <!-- 6. Date Created -->
+        <div class="field-group">
+          <label for="inDateCreated">Date Created</label>
+          <input type="date" id="inDateCreated" class="field-input" />
+        </div>
+
+        <!-- 7. Planned Finish Date -->
+        <div class="field-group">
+          <label for="inPlannedFinish">Planned Finish</label>
+          <input type="date" id="inPlannedFinish" class="field-input" />
+        </div>
+
+        <!-- 8. Expected Revenue -->
+        <div class="field-group">
+          <label for="inExpectedRev">Expected ($)</label>
+          <input type="number" id="inExpectedRev" class="field-input" step="0.01" min="0" placeholder="0.00" />
+        </div>
+
+        <!-- 9. Actual Revenue -->
+        <div class="field-group">
+          <label for="inActualRev">Actual ($)</label>
+          <input type="number" id="inActualRev" class="field-input" step="0.01" min="0" placeholder="0.00" />
+        </div>
+
+        <!-- 10. Job Status -->
+        <div class="field-group">
+          <label for="inStatus">Job Status</label>
+          <select id="inStatus" class="field-input">
+            <option value="Open">Open</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending Parts">Pending Parts</option>
+            <option value="Completed">Completed</option>
+            <option value="Invoiced">Invoiced</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <!-- Submit -->
+        <div class="field-group entry-submit-wrap">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn btn-primary" style="height:34px;">
+            + Add Ticket
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Native HTML5 datalists as progressive enhancement -->
+  <datalist id="dlCustomers"></datalist>
+  <datalist id="dlTechnicians"></datalist>
+  <datalist id="dlOwners"></datalist>
+
+  <!-- ========================================================================
+       SEARCH & FILTER CONTROLS
+       ======================================================================== -->
+  <section class="table-controls" aria-label="Filter and Search Controls">
+    <div class="filter-group">
+      <div class="search-box">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="filterSearch" placeholder="Search ticket #, request #, customer, tech, owner..." />
+      </div>
+
+      <select id="filterStatus" class="filter-select" aria-label="Filter by Status">
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE_ONLY">All Active (Exclude Completed/Cancelled)</option>
+        <option value="Open">Open</option>
+        <option value="Scheduled">Scheduled</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Pending Parts">Pending Parts</option>
+        <option value="Completed">Completed</option>
+        <option value="Invoiced">Invoiced</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+
+      <select id="filterTech" class="filter-select" aria-label="Filter by Technician">
+        <option value="ALL">All Technicians</option>
+      </select>
+
+      <button type="button" class="btn" id="btnClearFilters" style="display:none;">Clear Filters</button>
+    </div>
+
+    <div class="table-meta">
+      <span id="rowCountLabel">Showing 0 tickets</span>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       INTERACTIVE SORTABLE & INLINE-EDITABLE TABLE
+       ======================================================================== -->
+  <main class="table-wrapper">
+    <div class="table-container">
+      <table id="ticketsTable">
+        <thead>
+          <tr>
+            <th data-sort="ticketNo">Ticket # <span class="sort-indicator"></span></th>
+            <th data-sort="requestNo">Request No <span class="sort-indicator"></span></th>
+            <th data-sort="customer">Customer Name <span class="sort-indicator"></span></th>
+            <th data-sort="tech">Tech Assigned <span class="sort-indicator"></span></th>
+            <th data-sort="owner">Ticket Owner <span class="sort-indicator"></span></th>
+            <th data-sort="dateCreated">Date Created <span class="sort-indicator"></span></th>
+            <th data-sort="plannedFinish">Planned Finish <span class="sort-indicator"></span></th>
+            <th data-sort="expectedRev" class="num-col">Expected Rev <span class="sort-indicator"></span></th>
+            <th data-sort="actualRev" class="num-col">Actual Rev <span class="sort-indicator"></span></th>
+            <th data-sort="status">Job Status <span class="sort-indicator"></span></th>
+            <th class="no-sort" style="width:44px; text-align:center;">Del</th>
+          </tr>
+        </thead>
+        <tbody id="ticketsTbody">
+          <!-- Rows injected dynamically -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       LEARNED LISTS MANAGEMENT MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="listsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Learned Dropdown Lists</h2>
+        <button type="button" class="btn btn-danger-ghost" id="btnCloseModal" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="learned-col">
+          <h3>Customers</h3>
+          <div class="chip-list" id="chipsCustomers"></div>
+        </div>
+        <div class="learned-col">
+          <h3>Technicians</h3>
+          <div class="chip-list" id="chipsTechnicians"></div>
+        </div>
+        <div class="learned-col">
+          <h3>Ticket Owners</h3>
+          <div class="chip-list" id="chipsOwners"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnDoneModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC (PURE VANILLA JS + LOCALSTORAGE)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Storage Keys
+      const STORAGE_KEYS = {
+        TICKETS: 'fst_tickets_v1',
+        CUSTOMERS: 'fst_learned_customers_v1',
+        TECHS: 'fst_learned_techs_v1',
+        OWNERS: 'fst_learned_owners_v1',
+        LAST_OWNER: 'fst_last_owner_v1'
+      };
+
+      const STATUS_OPTIONS = [
+        'Open',
+        'Scheduled',
+        'In Progress',
+        'Pending Parts',
+        'Completed',
+        'Invoiced',
+        'Cancelled'
+      ];
+
+      // Pre-seeded 5-person technician crew
+      const DEFAULT_TECHS = ['AH', 'JC', 'JJ', 'MT', 'GP'];
+
+      // Application State
+      let state = {
+        tickets: [],
+        customers: [],
+        technicians: [...DEFAULT_TECHS],
+        owners: [],
+        sortCol: 'dateCreated',
+        sortDir: 'desc',
+        filterSearch: '',
+        filterStatus: 'ALL',
+        filterTech: 'ALL',
+        lastDeleted: null,
+        // Excel / CSV Import & Staging State
+        workbook: null,
+        importFileName: '',
+        rawSheetRows: [],
+        headerRowIndex: 0,
+        sheetHeaders: [],
+        columnMap: {},
+        stagedTickets: []
+      };
+
+      // DOM References
+      const els = {
+        form: document.getElementById('ticketEntryForm'),
+        inTicketNo: document.getElementById('inTicketNo'),
+        inRequestNo: document.getElementById('inRequestNo'),
+        inCustomer: document.getElementById('inCustomer'),
+        inTech: document.getElementById('inTech'),
+        inOwner: document.getElementById('inOwner'),
+        inDateCreated: document.getElementById('inDateCreated'),
+        inPlannedFinish: document.getElementById('inPlannedFinish'),
+        inExpectedRev: document.getElementById('inExpectedRev'),
+        inActualRev: document.getElementById('inActualRev'),
+        inStatus: document.getElementById('inStatus'),
+
+        dlCustomers: document.getElementById('dlCustomers'),
+        dlTechnicians: document.getElementById('dlTechnicians'),
+        dlOwners: document.getElementById('dlOwners'),
+
+        filterSearch: document.getElementById('filterSearch'),
+        filterStatus: document.getElementById('filterStatus'),
+        filterTech: document.getElementById('filterTech'),
+        btnClearFilters: document.getElementById('btnClearFilters'),
+        rowCountLabel: document.getElementById('rowCountLabel'),
+
+        tbody: document.getElementById('ticketsTbody'),
+        thead: document.querySelector('#ticketsTable thead'),
+
+        kpiTotalTickets: document.getElementById('kpiTotalTickets'),
+        kpiFilteredNote: document.getElementById('kpiFilteredNote'),
+        kpiActiveTickets: document.getElementById('kpiActiveTickets'),
+        kpiCompletedNote: document.getElementById('kpiCompletedNote'),
+        kpiExpectedRev: document.getElementById('kpiExpectedRev'),
+        kpiActualRev: document.getElementById('kpiActualRev'),
+        kpiVariance: document.getElementById('kpiVariance'),
+        kpiVariancePct: document.getElementById('kpiVariancePct'),
+
+        btnManageLists: document.getElementById('btnManageLists'),
+        btnCopyExcel: document.getElementById('btnCopyExcel'),
+        btnExportCsv: document.getElementById('btnExportCsv'),
+        btnBackupJson: document.getElementById('btnBackupJson'),
+        btnRestoreJson: document.getElementById('btnRestoreJson'),
+        fileRestoreInput: document.getElementById('fileRestoreInput'),
+
+        listsModal: document.getElementById('listsModal'),
+        btnCloseModal: document.getElementById('btnCloseModal'),
+        btnDoneModal: document.getElementById('btnDoneModal'),
+        chipsCustomers: document.getElementById('chipsCustomers'),
+        chipsTechnicians: document.getElementById('chipsTechnicians'),
+        chipsOwners: document.getElementById('chipsOwners'),
+
+        // Excel / CSV Staging DOM References
+        excelDropzone: document.getElementById('excelDropzone'),
+        btnBrowseExcel: document.getElementById('btnBrowseExcel'),
+        fileExcelInput: document.getElementById('fileExcelInput'),
+        stagingPanel: document.getElementById('stagingPanel'),
+        stagingFileLabel: document.getElementById('stagingFileLabel'),
+        stagingSheetSelect: document.getElementById('stagingSheetSelect'),
+        stagingCountLabel: document.getElementById('stagingCountLabel'),
+        btnToggleMapping: document.getElementById('btnToggleMapping'),
+        btnAuthorizeSelected: document.getElementById('btnAuthorizeSelected'),
+        selectedStageCount: document.getElementById('selectedStageCount'),
+        btnAuthorizeAll: document.getElementById('btnAuthorizeAll'),
+        btnClearStaging: document.getElementById('btnClearStaging'),
+        stagingMappingBar: document.getElementById('stagingMappingBar'),
+        mappingHeaderRowNote: document.getElementById('mappingHeaderRowNote'),
+        chkStageSelectAll: document.getElementById('chkStageSelectAll'),
+        stagingTbody: document.getElementById('stagingTbody'),
+
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      /* ======================================================================
+         UTILITIES
+         ====================================================================== */
+      function getTodayISO() {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const local = new Date(now.getTime() - offset * 60000);
+        return local.toISOString().split('T')[0];
+      }
+
+      function generateId() {
+        return 'tkt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function formatCurrency(val) {
+        const num = parseFloat(val) || 0;
+        return new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD',
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(num);
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function statusToClass(status) {
+        return 'status-' + String(status || 'Open').replace(/\s+/g, '-');
+      }
+
+      function showToast(message, type = 'info', actionBtn = null) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        const span = document.createElement('span');
+        span.textContent = message;
+        toast.appendChild(span);
+
+        if (actionBtn) {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary';
+          btn.style.padding = '3px 9px';
+          btn.style.fontSize = '0.75rem';
+          btn.textContent = actionBtn.label;
+          btn.onclick = () => {
+            actionBtn.onClick();
+            toast.remove();
+          };
+          toast.appendChild(btn);
+        }
+
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, actionBtn ? 6000 : 3200);
+      }
+
+      /* ======================================================================
+         PERSISTENCE & LEARNING LIST MANAGEMENT
+         ====================================================================== */
+      function loadState() {
+        try {
+          const rawTickets = localStorage.getItem(STORAGE_KEYS.TICKETS);
+          if (rawTickets) {
+            state.tickets = JSON.parse(rawTickets);
+          }
+
+          const rawCustomers = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+          if (rawCustomers) {
+            state.customers = JSON.parse(rawCustomers);
+          }
+
+          const rawTechs = localStorage.getItem(STORAGE_KEYS.TECHS);
+          if (rawTechs) {
+            const parsedTechs = JSON.parse(rawTechs);
+            // Merge defaults so AH, JC, JJ, MT, GP are always present unless explicitly removed
+            state.technicians = Array.from(new Set([...DEFAULT_TECHS, ...parsedTechs]));
+          } else {
+            state.technicians = [...DEFAULT_TECHS];
+          }
+
+          const rawOwners = localStorage.getItem(STORAGE_KEYS.OWNERS);
+          if (rawOwners) {
+            state.owners = JSON.parse(rawOwners);
+          }
+
+          const lastOwner = localStorage.getItem(STORAGE_KEYS.LAST_OWNER);
+          if (lastOwner) {
+            els.inOwner.value = lastOwner;
+          }
+        } catch (err) {
+          console.error('Error loading localStorage data:', err);
+          showToast('Warning: Could not read saved browser storage.', 'warning');
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
+          localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(state.customers));
+          localStorage.setItem(STORAGE_KEYS.TECHS, JSON.stringify(state.technicians));
+          localStorage.setItem(STORAGE_KEYS.OWNERS, JSON.stringify(state.owners));
+        } catch (err) {
+          console.error('Error saving to localStorage:', err);
+          showToast('Storage quota exceeded. Please export a JSON backup.', 'warning');
+        }
+      }
+
+      /**
+       * Learns a new value into one of the dropdown lists (case-insensitive deduplication)
+       */
+      function learnValue(listKey, rawValue) {
+        const val = (rawValue || '').trim();
+        if (!val) return;
+
+        const list = state[listKey];
+        if (!Array.isArray(list)) return;
+
+        const exists = list.some(item => item.toLowerCase() === val.toLowerCase());
+        if (!exists) {
+          list.push(val);
+          // Keep customers and owners sorted alphabetically; keep technicians crew-first then alphabetical
+          if (listKey === 'customers' || listKey === 'owners') {
+            list.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+          }
+          saveState();
+          refreshLearnedDatalists();
+        }
+      }
+
+      function refreshLearnedDatalists() {
+        // Update native <datalist> elements
+        els.dlCustomers.innerHTML = state.customers
+          .map(c => `<option value="${escapeHtml(c)}"></option>`)
+          .join('');
+
+        els.dlTechnicians.innerHTML = state.technicians
+          .map(t => `<option value="${escapeHtml(t)}"></option>`)
+          .join('');
+
+        els.dlOwners.innerHTML = state.owners
+          .map(o => `<option value="${escapeHtml(o)}"></option>`)
+          .join('');
+
+        // Update Technician Filter Dropdown in Toolbar
+        const currentTechFilter = els.filterTech.value;
+        const allTechsInUse = Array.from(
+          new Set([
+            ...state.technicians,
+            ...state.tickets.map(t => t.tech).filter(Boolean)
+          ])
+        );
+
+        els.filterTech.innerHTML =
+          `<option value="ALL">All Technicians</option>` +
+          allTechsInUse
+            .map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`)
+            .join('');
+
+        if (allTechsInUse.includes(currentTechFilter)) {
+          els.filterTech.value = currentTechFilter;
+        }
+      }
+
+      /* ======================================================================
+         CUSTOM LEARNING COMBOBOX UI (FOR INSTANT CLICK + TYPE FILTERING)
+         ====================================================================== */
+      function setupLearningCombobox(inputEl, menuEl, listKey) {
+        let activeIndex = -1;
+
+        function renderMenu(filterText = '') {
+          const query = filterText.trim().toLowerCase();
+          const items = state[listKey] || [];
+          const matches = query
+            ? items.filter(item => item.toLowerCase().includes(query))
+            : items;
+
+          if (matches.length === 0) {
+            if (query) {
+              menuEl.innerHTML = `
+                <div class="combobox-item" data-val="${escapeHtml(filterText.trim())}">
+                  <span>Add "<strong>${escapeHtml(filterText.trim())}</strong>"</span>
+                  <span class="combobox-badge">+ Learn</span>
+                </div>`;
+              menuEl.classList.add('open');
+            } else {
+              menuEl.classList.remove('open');
+            }
+            activeIndex = -1;
+            return;
+          }
+
+          menuEl.innerHTML = matches
+            .map(
+              (item, idx) => `
+              <div class="combobox-item ${idx === activeIndex ? 'active' : ''}" data-val="${escapeHtml(item)}">
+                <span>${escapeHtml(item)}</span>
+              </div>`
+            )
+            .join('');
+
+          menuEl.classList.add('open');
+        }
+
+        inputEl.addEventListener('focus', () => {
+          renderMenu(inputEl.value);
+        });
+
+        inputEl.addEventListener('input', () => {
+          activeIndex = -1;
+          renderMenu(inputEl.value);
+        });
+
+        inputEl.addEventListener('keydown', (e) => {
+          const items = menuEl.querySelectorAll('.combobox-item');
+          if (!menuEl.classList.contains('open') || items.length === 0) return;
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIndex = (activeIndex + 1) % items.length;
+            updateActiveHighlight(items);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIndex = (activeIndex - 1 + items.length) % items.length;
+            updateActiveHighlight(items);
+          } else if (e.key === 'Enter' && activeIndex >= 0) {
+            e.preventDefault();
+            const chosen = items[activeIndex].getAttribute('data-val');
+            inputEl.value = chosen;
+            menuEl.classList.remove('open');
+            activeIndex = -1;
+          } else if (e.key === 'Escape') {
+            menuEl.classList.remove('open');
+            activeIndex = -1;
+          }
+        });
+
+        function updateActiveHighlight(items) {
+          items.forEach((el, idx) => {
+            el.classList.toggle('active', idx === activeIndex);
+            if (idx === activeIndex) {
+              el.scrollIntoView({ block: 'nearest' });
+            }
+          });
+        }
+
+        menuEl.addEventListener('mousedown', (e) => {
+          const itemEl = e.target.closest('.combobox-item');
+          if (!itemEl) return;
+          e.preventDefault();
+          inputEl.value = itemEl.getAttribute('data-val');
+          menuEl.classList.remove('open');
+          activeIndex = -1;
+          inputEl.focus();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!inputEl.contains(e.target) && !menuEl.contains(e.target)) {
+            menuEl.classList.remove('open');
+            activeIndex = -1;
+          }
+        });
+      }
+
+      /* ======================================================================
+         FILTERING, SORTING & RENDERING
+         ====================================================================== */
+      function getFilteredAndSortedTickets() {
+        const q = state.filterSearch.trim().toLowerCase();
+        const statusFilter = state.filterStatus;
+        const techFilter = state.filterTech;
+
+        const filtered = state.tickets.filter(t => {
+          if (statusFilter === 'ACTIVE_ONLY') {
+            if (t.status === 'Completed' || t.status === 'Invoiced' || t.status === 'Cancelled') {
+              return false;
+            }
+          } else if (statusFilter !== 'ALL' && t.status !== statusFilter) {
+            return false;
+          }
+
+          if (techFilter !== 'ALL' && t.tech !== techFilter) {
+            return false;
+          }
+
+          if (q) {
+            const haystack = [
+              t.ticketNo,
+              t.requestNo,
+              t.customer,
+              t.tech,
+              t.owner,
+              t.status,
+              t.dateCreated,
+              t.plannedFinish
+            ]
+              .join(' ')
+              .toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+
+          return true;
+        });
+
+        // Sort
+        const col = state.sortCol;
+        const dir = state.sortDir === 'asc' ? 1 : -1;
+
+        filtered.sort((a, b) => {
+          let valA = a[col];
+          let valB = b[col];
+
+          if (col === 'expectedRev' || col === 'actualRev') {
+            valA = parseFloat(valA) || 0;
+            valB = parseFloat(valB) || 0;
+            return (valA - valB) * dir;
+          }
+
+          if (col === 'dateCreated' || col === 'plannedFinish') {
+            // Empty dates sort last
+            if (!valA && !valB) return 0;
+            if (!valA) return 1;
+            if (!valB) return -1;
+            return valA.localeCompare(valB) * dir;
+          }
+
+          // Natural alphanumeric sort for Ticket #, Request No, Customer, Tech, Owner, Status
+          return String(valA || '').localeCompare(String(valB || ''), undefined, {
+            numeric: true,
+            sensitivity: 'base'
+          }) * dir;
+        });
+
+        return filtered;
+      }
+
+      function updateKPIs(displayedTickets) {
+        const totalCount = displayedTickets.length;
+        const activeCount = displayedTickets.filter(
+          t => !['Completed', 'Invoiced', 'Cancelled'].includes(t.status)
+        ).length;
+        const closedCount = displayedTickets.filter(
+          t => ['Completed', 'Invoiced'].includes(t.status)
+        ).length;
+
+        let sumExpected = 0;
+        let sumActual = 0;
+
+        displayedTickets.forEach(t => {
+          if (t.status !== 'Cancelled') {
+            sumExpected += parseFloat(t.expectedRev) || 0;
+            sumActual += parseFloat(t.actualRev) || 0;
+          }
+        });
+
+        const variance = sumActual - sumExpected;
+
+        els.kpiTotalTickets.textContent = totalCount;
+        els.kpiFilteredNote.textContent =
+          totalCount === state.tickets.length
+            ? 'All recorded jobs'
+            : `Filtered from ${state.tickets.length} total`;
+
+        els.kpiActiveTickets.textContent = activeCount;
+        els.kpiCompletedNote.textContent = `${closedCount} Completed / Invoiced`;
+
+        els.kpiExpectedRev.textContent = formatCurrency(sumExpected);
+        els.kpiActualRev.textContent = formatCurrency(sumActual);
+
+        els.kpiVariance.textContent = (variance >= 0 ? '+' : '') + formatCurrency(variance);
+        els.kpiVariance.className =
+          'kpi-value ' + (variance > 0 ? 'text-positive' : variance < 0 ? 'text-negative' : 'text-neutral');
+
+        if (sumExpected > 0) {
+          const pct = ((variance / sumExpected) * 100).toFixed(1);
+          els.kpiVariancePct.textContent = `${variance >= 0 ? '+' : ''}${pct}% vs. Expected`;
+        } else {
+          els.kpiVariancePct.textContent = 'Actual vs. Expected';
+        }
+      }
+
+      function updateSortHeaders() {
+        const headers = els.thead.querySelectorAll('th[data-sort]');
+        headers.forEach(th => {
+          const indicator = th.querySelector('.sort-indicator');
+          if (th.getAttribute('data-sort') === state.sortCol) {
+            indicator.textContent = state.sortDir === 'asc' ? '▲' : '▼';
+          } else {
+            indicator.textContent = '';
+          }
+        });
+      }
+
+      function renderTable() {
+        const rows = getFilteredAndSortedTickets();
+        const today = getTodayISO();
+
+        updateKPIs(rows);
+        updateSortHeaders();
+
+        els.rowCountLabel.textContent = `Showing ${rows.length} of ${state.tickets.length} ticket${state.tickets.length === 1 ? '' : 's'}`;
+
+        const hasActiveFilter =
+          state.filterSearch.trim() !== '' ||
+          state.filterStatus !== 'ALL' ||
+          state.filterTech !== 'ALL';
+        els.btnClearFilters.style.display = hasActiveFilter ? 'inline-flex' : 'none';
+
+        if (rows.length === 0) {
+          els.tbody.innerHTML = `
+            <tr>
+              <td colspan="11">
+                <div class="empty-state">
+                  <p>${state.tickets.length === 0 ? 'No service tickets logged yet.' : 'No tickets match your current search or filter.'}</p>
+                  <span>${state.tickets.length === 0 ? 'Use the Quick Ticket Entry bar above to add your first job.' : 'Try adjusting your status, technician, or keyword filter.'}</span>
+                </div>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        els.tbody.innerHTML = rows
+          .map(t => {
+            const isClosed = ['Completed', 'Invoiced', 'Cancelled'].includes(t.status);
+            const isOverdue = t.plannedFinish && t.plannedFinish < today && !isClosed;
+
+            const statusOptionsHtml = STATUS_OPTIONS.map(
+              st => `<option value="${st}" ${t.status === st ? 'selected' : ''}>${st}</option>`
+            ).join('');
+
+            return `
+              <tr data-id="${escapeHtml(t.id)}">
+                <td>
+                  <input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" aria-label="Ticket Number" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit cell-mono" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" aria-label="Customer Name" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="width:76px;" aria-label="Technician Assigned" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="width:105px;" aria-label="Ticket Owner" />
+                </td>
+                <td>
+                  <input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" />
+                </td>
+                <td>
+                  <input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Past Planned Finish Date' : ''}" aria-label="Planned Finish Date" />
+                </td>
+                <td class="num-col">
+                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="expectedRev" value="${t.expectedRev !== '' && t.expectedRev !== null ? Number(t.expectedRev).toFixed(2) : ''}" placeholder="0.00" aria-label="Expected Revenue" />
+                </td>
+                <td class="num-col">
+                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="actualRev" value="${t.actualRev !== '' && t.actualRev !== null ? Number(t.actualRev).toFixed(2) : ''}" placeholder="0.00" aria-label="Actual Revenue" />
+                </td>
+                <td>
+                  <select class="status-select ${statusToClass(t.status)}" data-field="status" aria-label="Job Status">
+                    ${statusOptionsHtml}
+                  </select>
+                </td>
+                <td style="text-align:center;">
+                  <button type="button" class="btn btn-danger-ghost btn-delete-row" title="Delete ticket" aria-label="Delete ticket">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                  </button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      /* ======================================================================
+         TICKET CRUD OPERATIONS
+         ====================================================================== */
+      function handleAddTicket(e) {
+        e.preventDefault();
+
+        const ticketNo = els.inTicketNo.value.trim();
+        const customer = els.inCustomer.value.trim();
+
+        if (!ticketNo || !customer) {
+          showToast('Ticket # and Customer Name are required.', 'warning');
+          return;
+        }
+
+        const requestNo = els.inRequestNo.value.trim();
+        const tech = els.inTech.value.trim();
+        const owner = els.inOwner.value.trim();
+        const dateCreated = els.inDateCreated.value || getTodayISO();
+        const plannedFinish = els.inPlannedFinish.value || '';
+        const expectedRev = els.inExpectedRev.value !== '' ? parseFloat(els.inExpectedRev.value) : 0;
+        const actualRev = els.inActualRev.value !== '' ? parseFloat(els.inActualRev.value) : 0;
+        const status = els.inStatus.value || 'Open';
+
+        const newTicket = {
+          id: generateId(),
+          ticketNo,
+          requestNo,
+          customer,
+          tech,
+          owner,
+          dateCreated,
+          plannedFinish,
+          expectedRev,
+          actualRev,
+          status
+        };
+
+        state.tickets.unshift(newTicket);
+
+        // Learn newly entered values into dropdown lists
+        learnValue('customers', customer);
+        if (tech) learnValue('technicians', tech);
+        if (owner) {
+          learnValue('owners', owner);
+          localStorage.setItem(STORAGE_KEYS.LAST_OWNER, owner);
+        }
+
+        saveState();
+        refreshLearnedDatalists();
+        renderTable();
+
+        // Reset rapid entry bar (keep Date Created = today and Owner = last owner for speed)
+        els.inTicketNo.value = '';
+        els.inRequestNo.value = '';
+        els.inCustomer.value = '';
+        els.inTech.value = '';
+        els.inDateCreated.value = getTodayISO();
+        els.inPlannedFinish.value = '';
+        els.inExpectedRev.value = '';
+        els.inActualRev.value = '';
+        els.inStatus.value = 'Open';
+        els.inTicketNo.focus();
+
+        showToast(`Ticket ${ticketNo} added.`, 'success');
+      }
+
+      function handleInlineCellUpdate(id, field, rawValue, targetEl) {
+        const ticket = state.tickets.find(t => t.id === id);
+        if (!ticket) return;
+
+        if (field === 'expectedRev' || field === 'actualRev') {
+          const parsed = rawValue === '' ? 0 : parseFloat(rawValue);
+          ticket[field] = isNaN(parsed) ? 0 : parsed;
+        } else {
+          ticket[field] = rawValue.trim();
+        }
+
+        // Learn edited Customer, Technician, or Owner values
+        if (field === 'customer' && ticket.customer) {
+          learnValue('customers', ticket.customer);
+        } else if (field === 'tech' && ticket.tech) {
+          learnValue('technicians', ticket.tech);
+        } else if (field === 'owner' && ticket.owner) {
+          learnValue('owners', ticket.owner);
+        }
+
+        // Immediately update status pill styling if status changed
+        if (field === 'status' && targetEl) {
+          targetEl.className = `status-select ${statusToClass(ticket.status)}`;
+        }
+
+        saveState();
+        refreshLearnedDatalists();
+        renderTable();
+      }
+
+      function handleDeleteTicket(id) {
+        const idx = state.tickets.findIndex(t => t.id === id);
+        if (idx === -1) return;
+
+        const [removed] = state.tickets.splice(idx, 1);
+        state.lastDeleted = { ticket: removed, index: idx };
+
+        saveState();
+        renderTable();
+
+        showToast(`Deleted ticket ${removed.ticketNo}.`, 'warning', {
+          label: 'Undo',
+          onClick: () => {
+            if (!state.lastDeleted) return;
+            state.tickets.splice(state.lastDeleted.index, 0, state.lastDeleted.ticket);
+            state.lastDeleted = null;
+            saveState();
+            renderTable();
+            showToast('Ticket restored.', 'success');
+          }
+        });
+      }
+
+      /* ======================================================================
+         LEARNED LISTS MODAL MANAGER
+         ====================================================================== */
+      function renderLearnedModal() {
+        const renderChips = (container, listKey) => {
+          const items = state[listKey];
+          if (!items.length) {
+            container.innerHTML = `<span style="font-size:0.75rem;color:var(--text-muted);">None saved yet</span>`;
+            return;
+          }
+          container.innerHTML = items
+            .map(
+              val => `
+              <span class="chip">
+                <span>${escapeHtml(val)}</span>
+                <button type="button" data-list="${listKey}" data-val="${escapeHtml(val)}" title="Remove from suggestions">×</button>
+              </span>`
+            )
+            .join('');
+        };
+
+        renderChips(els.chipsCustomers, 'customers');
+        renderChips(els.chipsTechnicians, 'technicians');
+        renderChips(els.chipsOwners, 'owners');
+      }
+
+      /* ======================================================================
+         EXPORT, CLIPBOARD & JSON BACKUP / RESTORE
+         ====================================================================== */
+      function exportToCSV() {
+        const rows = getFilteredAndSortedTickets();
+        if (rows.length === 0) {
+          showToast('No tickets to export.', 'warning');
+          return;
+        }
+
+        const headers = [
+          'Ticket Number',
+          'Request No',
+          'Customer Name',
+          'Technician Assigned',
+          'Ticket Owner',
+          'Date Created',
+          'Planned Finish Date',
+          'Expected Revenue',
+          'Actual Revenue',
+          'Job Status'
+        ];
+
+        const csvLines = [
+          headers.join(','),
+          ...rows.map(t =>
+            [
+              t.ticketNo,
+              t.requestNo,
+              t.customer,
+              t.tech,
+              t.owner,
+              t.dateCreated,
+              t.plannedFinish,
+              (parseFloat(t.expectedRev) || 0).toFixed(2),
+              (parseFloat(t.actualRev) || 0).toFixed(2),
+              t.status
+            ]
+              .map(val => `"${String(val || '').replace(/"/g, '""')}"`)
+              .join(',')
+          )
+        ];
+
+        const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `field_service_tickets_${getTodayISO()}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast(`Exported ${rows.length} tickets to CSV.`, 'success');
+      }
+
+      function copyForExcel() {
+        const rows = getFilteredAndSortedTickets();
+        if (rows.length === 0) {
+          showToast('No tickets to copy.', 'warning');
+          return;
+        }
+
+        const headers = [
+          'Ticket Number',
+          'Request No',
+          'Customer Name',
+          'Technician Assigned',
+          'Ticket Owner',
+          'Date Created',
+          'Planned Finish Date',
+          'Expected Revenue',
+          'Actual Revenue',
+          'Job Status'
+        ];
+
+        const tsvLines = [
+          headers.join('\t'),
+          ...rows.map(t =>
+            [
+              t.ticketNo,
+              t.requestNo,
+              t.customer,
+              t.tech,
+              t.owner,
+              t.dateCreated,
+              t.plannedFinish,
+              (parseFloat(t.expectedRev) || 0).toFixed(2),
+              (parseFloat(t.actualRev) || 0).toFixed(2),
+              t.status
+            ]
+              .map(val => String(val || '').replace(/\t|\r|\n/g, ' '))
+              .join('\t')
+          )
+        ];
+
+        const textArea = document.createElement('textarea');
+        textArea.value = tsvLines.join('\n');
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-9999px';
+        document.body.appendChild(textArea);
+        textArea.select();
+
+        try {
+          document.execCommand('copy');
+          showToast(`Copied ${rows.length} rows — ready to paste into Excel!`, 'success');
+        } catch (err) {
+          showToast('Could not copy to clipboard.', 'warning');
+        }
+        document.body.removeChild(textArea);
+      }
+
+      function backupJSON() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          tickets: state.tickets,
+          learned: {
+            customers: state.customers,
+            technicians: state.technicians,
+            owners: state.owners
+          }
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `field_service_backup_${getTodayISO()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast('Full JSON backup downloaded.', 'success');
+      }
+
+      function restoreJSON(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || !Array.isArray(parsed.tickets)) {
+              throw new Error('Invalid backup format');
+            }
+
+            state.tickets = parsed.tickets;
+            if (parsed.learned) {
+              if (Array.isArray(parsed.learned.customers)) state.customers = parsed.learned.customers;
+              if (Array.isArray(parsed.learned.technicians)) {
+                state.technicians = Array.from(new Set([...DEFAULT_TECHS, ...parsed.learned.technicians]));
+              }
+              if (Array.isArray(parsed.learned.owners)) state.owners = parsed.learned.owners;
+            }
+
+            saveState();
+            refreshLearnedDatalists();
+            renderTable();
+            showToast(`Restored ${state.tickets.length} tickets from backup.`, 'success');
+          } catch (err) {
+            showToast('Failed to restore JSON: invalid file structure.', 'warning');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ======================================================================
+         EXCEL / CSV PARSING, FUZZY COLUMN MAPPING & INDIVIDUAL AUTHORIZATION
+         ====================================================================== */
+      const FIELD_SYNONYMS = {
+        ticketNo: ['ticket', 'ticket no', 'ticket number', 'ticket #', 'work order', 'wo', 'wo #', 'case', 'service order', 'so'],
+        requestNo: ['request no', 'request number', 'req no', 'req', 'crn/req', 'crn', 'service request', 'sr', 'request'],
+        customer: ['customer', 'customer name', 'account', 'account name', 'client', 'site', 'company', 'organization'],
+        tech: ['technician', 'tech', 'assigned', 'tech assigned', 'technician assigned', 'engineer', 'resource', 'rep'],
+        owner: ['owner', 'ticket owner', 'coordinator', 'dispatcher', 'created by', 'manager', 'lead'],
+        dateCreated: ['date created', 'created', 'open date', 'opened', 'start date', 'reported date', 'date'],
+        plannedFinish: ['planned finish', 'planned finish date', 'finish date', 'due date', 'target date', 'scheduled end', 'end date', 'completion date'],
+        expectedRev: ['expected revenue', 'expected', 'est revenue', 'estimated', 'quote', 'quoted', 'total sales', 'planned revenue', 'amount', 'estimate'],
+        actualRev: ['actual revenue', 'actual', 'billed', 'invoiced', 'final revenue', 'net sales', 'realized'],
+        status: ['status', 'job status', 'state', 'stage', 'progress']
+      };
+
+      const FIELD_LABELS = {
+        ticketNo: 'Ticket #',
+        requestNo: 'Request No',
+        customer: 'Customer Name',
+        tech: 'Tech Assigned',
+        owner: 'Ticket Owner',
+        dateCreated: 'Date Created',
+        plannedFinish: 'Planned Finish',
+        expectedRev: 'Expected Rev',
+        actualRev: 'Actual Rev',
+        status: 'Job Status'
+      };
+
+      function cleanStringId(val) {
+        if (val === null || val === undefined) return '';
+        let s = String(val).trim();
+        // Strip stray .0 suffix caused by Excel numeric ID formatting (e.g., "1042.0" -> "1042")
+        if (/^\d+\.0+$/.test(s)) {
+          s = s.replace(/\.0+$/, '');
+        }
+        return s;
+      }
+
+      function parseCurrencyCell(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return isNaN(val) ? 0 : val;
+        const cleaned = String(val).replace(/[$,\s]/g, '');
+        const num = parseFloat(cleaned);
+        return isNaN(num) ? 0 : num;
+      }
+
+      function normalizeSpreadsheetDate(val) {
+        if (val === null || val === undefined || val === '') return '';
+
+        // Handle JS Date object (if cellDates: true)
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          const offset = val.getTimezoneOffset();
+          const local = new Date(val.getTime() - offset * 60000);
+          return local.toISOString().split('T')[0];
+        }
+
+        // Handle Excel Serial Date Number (e.g. 46367 -> 2026-12-11)
+        if (typeof val === 'number' && val > 20000 && val < 90000) {
+          const utcDays = Math.floor(val - 25569);
+          const utcValue = utcDays * 86400 * 1000;
+          const dateObj = new Date(utcValue);
+          if (!isNaN(dateObj.getTime())) {
+            return dateObj.toISOString().split('T')[0];
+          }
+        }
+
+        const str = String(val).trim();
+        if (!str) return '';
+
+        // Already YYYY-MM-DD
+        if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+          return str.slice(0, 10);
+        }
+
+        // MM/DD/YYYY or M/D/YY
+        const slashMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+        if (slashMatch) {
+          let month = slashMatch[1].padStart(2, '0');
+          let day = slashMatch[2].padStart(2, '0');
+          let year = slashMatch[3];
+          if (year.length === 2) year = '20' + year;
+          return `${year}-${month}-${day}`;
+        }
+
+        const parsed = new Date(str);
+        if (!isNaN(parsed.getTime())) {
+          return parsed.toISOString().split('T')[0];
+        }
+
+        return '';
+      }
+
+      function normalizeStatusValue(val) {
+        if (!val) return 'Open';
+        const raw = String(val).trim().toLowerCase();
+        if (!raw) return 'Open';
+
+        const exact = STATUS_OPTIONS.find(s => s.toLowerCase() === raw);
+        if (exact) return exact;
+
+        if (raw.includes('sched') || raw.includes('dispatch')) return 'Scheduled';
+        if (raw.includes('prog') || raw.includes('active') || raw.includes('working') || raw.includes('onsite')) return 'In Progress';
+        if (raw.includes('part') || raw.includes('hold') || raw.includes('wait') || raw.includes('pend')) return 'Pending Parts';
+        if (raw.includes('comp') || raw.includes('done') || raw.includes('finish') || raw.includes('closed')) return 'Completed';
+        if (raw.includes('inv') || raw.includes('bill') || raw.includes('paid')) return 'Invoiced';
+        if (raw.includes('canc') || raw.includes('void')) return 'Cancelled';
+
+        return 'Open';
+      }
+
+      /**
+       * Scans the first 10 rows of a sheet to find the best header row based on synonym hits
+       */
+      function detectHeaderRowAndMapping(rows) {
+        let bestRowIdx = 0;
+        let bestScore = -1;
+
+        const maxScan = Math.min(rows.length, 10);
+        for (let r = 0; r < maxScan; r++) {
+          const row = rows[r] || [];
+          let score = 0;
+          row.forEach(cell => {
+            const norm = String(cell || '').trim().toLowerCase();
+            if (!norm) return;
+            for (const key in FIELD_SYNONYMS) {
+              if (FIELD_SYNONYMS[key].some(syn => norm === syn || norm.includes(syn))) {
+                score++;
+                break;
+              }
+            }
+          });
+          if (score > bestScore) {
+            bestScore = score;
+            bestRowIdx = r;
+          }
+        }
+
+        const headerRow = rows[bestRowIdx] || [];
+        const headers = headerRow.map((cell, idx) => {
+          const text = String(cell || '').trim();
+          return text || `Column ${idx + 1}`;
+        });
+
+        // Build fuzzy mapping from field -> column index
+        const mapping = {};
+        const usedCols = new Set();
+
+        // Pass 1: Exact synonym match
+        for (const field in FIELD_SYNONYMS) {
+          const syns = FIELD_SYNONYMS[field];
+          const colIdx = headers.findIndex((h, idx) => {
+            if (usedCols.has(idx)) return false;
+            const norm = h.toLowerCase().trim();
+            return syns.includes(norm);
+          });
+          if (colIdx !== -1) {
+            mapping[field] = colIdx;
+            usedCols.add(colIdx);
+          }
+        }
+
+        // Pass 2: Partial / substring synonym match for remaining unmapped fields
+        for (const field in FIELD_SYNONYMS) {
+          if (mapping[field] !== undefined) continue;
+          const syns = FIELD_SYNONYMS[field];
+          const colIdx = headers.findIndex((h, idx) => {
+            if (usedCols.has(idx)) return false;
+            const norm = h.toLowerCase().trim();
+            return syns.some(syn => norm.includes(syn) || (norm.length >= 3 && syn.includes(norm)));
+          });
+          if (colIdx !== -1) {
+            mapping[field] = colIdx;
+            usedCols.add(colIdx);
+          }
+        }
+
+        return { headerRowIndex: bestRowIdx, headers, mapping };
+      }
+
+      function handleSpreadsheetFile(file) {
+        if (!file) return;
+        if (typeof XLSX === 'undefined') {
+          showToast('Spreadsheet parser (SheetJS) failed to load. Check internet connection.', 'warning');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            state.workbook = workbook;
+            state.importFileName = file.name;
+
+            // Populate worksheet dropdown if multiple sheets exist
+            if (workbook.SheetNames.length > 1) {
+              els.stagingSheetSelect.innerHTML = workbook.SheetNames
+                .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+                .join('');
+              els.stagingSheetSelect.style.display = 'inline-block';
+            } else {
+              els.stagingSheetSelect.style.display = 'none';
+            }
+
+            loadWorksheetIntoStaging(workbook.SheetNames[0]);
+          } catch (err) {
+            console.error('Spreadsheet parse error:', err);
+            showToast('Could not parse file. Ensure it is a valid .xlsx, .xls, or .csv.', 'warning');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function loadWorksheetIntoStaging(sheetName) {
+        const sheet = state.workbook.Sheets[sheetName];
+        if (!sheet) return;
+
+        const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (!rawRows || rawRows.length < 2) {
+          showToast('Selected worksheet has no data rows.', 'warning');
+          return;
+        }
+
+        state.rawSheetRows = rawRows;
+        const { headerRowIndex, headers, mapping } = detectHeaderRowAndMapping(rawRows);
+        state.headerRowIndex = headerRowIndex;
+        state.sheetHeaders = headers;
+        state.columnMap = mapping;
+
+        renderMappingBar();
+        rebuildStagedRowsFromMapping();
+
+        els.stagingFileLabel.textContent = state.importFileName;
+        els.stagingPanel.classList.add('open');
+        showToast(`Loaded ${state.stagedTickets.length} rows into Staging Queue for review.`, 'success');
+      }
+
+      function renderMappingBar() {
+        const headerNote = `Detected header row: Row ${state.headerRowIndex + 1}`;
+        els.mappingHeaderRowNote.textContent = headerNote;
+
+        const optionsHtml =
+          `<option value="-1">— Unmapped —</option>` +
+          state.sheetHeaders
+            .map((h, idx) => `<option value="${idx}">${escapeHtml(h)}</option>`)
+            .join('');
+
+        const itemsHtml = Object.keys(FIELD_LABELS)
+          .map(field => {
+            const mappedIdx = state.columnMap[field] !== undefined ? state.columnMap[field] : -1;
+            return `
+              <div class="mapping-item">
+                <label>${FIELD_LABELS[field]}</label>
+                <select class="mapping-select ${mappedIdx >= 0 ? 'mapped' : ''}" data-map-field="${field}">
+                  ${optionsHtml}
+                </select>
+              </div>`;
+          })
+          .join('');
+
+        els.stagingMappingBar.innerHTML = `
+          <div class="mapping-bar-header">
+            <span><strong>Detected Column Mapping</strong> — Change any dropdown to re-map fields from your spreadsheet:</span>
+            <span>${headerNote}</span>
+          </div>
+          ${itemsHtml}`;
+
+        // Set selected values
+        els.stagingMappingBar.querySelectorAll('select[data-map-field]').forEach(sel => {
+          const field = sel.getAttribute('data-map-field');
+          sel.value = state.columnMap[field] !== undefined ? String(state.columnMap[field]) : '-1';
+        });
+      }
+
+      function rebuildStagedRowsFromMapping() {
+        const startRow = state.headerRowIndex + 1;
+        const map = state.columnMap;
+        const today = getTodayISO();
+        const staged = [];
+
+        for (let r = startRow; r < state.rawSheetRows.length; r++) {
+          const row = state.rawSheetRows[r] || [];
+          // Skip completely empty rows
+          if (row.every(cell => String(cell || '').trim() === '')) continue;
+
+          const getVal = (field) => {
+            const idx = map[field];
+            return idx !== undefined && idx >= 0 ? row[idx] : '';
+          };
+
+          const ticketNo = cleanStringId(getVal('ticketNo'));
+          const requestNo = cleanStringId(getVal('requestNo'));
+          const customer = String(getVal('customer') || '').trim();
+          const tech = String(getVal('tech') || '').trim();
+          const owner = String(getVal('owner') || '').trim();
+          const dateCreated = normalizeSpreadsheetDate(getVal('dateCreated')) || today;
+          const plannedFinish = normalizeSpreadsheetDate(getVal('plannedFinish'));
+          const expectedRev = parseCurrencyCell(getVal('expectedRev'));
+          const actualRev = parseCurrencyCell(getVal('actualRev'));
+          const status = normalizeStatusValue(getVal('status'));
+
+          // Skip summary/total footer rows that have no ticket #, request #, or customer
+          if (!ticketNo && !requestNo && !customer) continue;
+
+          staged.push({
+            stageId: 'stg_' + r + '_' + Math.random().toString(36).slice(2, 6),
+            selected: true,
+            ticketNo,
+            requestNo,
+            customer,
+            tech,
+            owner,
+            dateCreated,
+            plannedFinish,
+            expectedRev,
+            actualRev,
+            status
+          });
+        }
+
+        state.stagedTickets = staged;
+        renderStagingTable();
+      }
+
+      function isDuplicateInLedger(stagedRow) {
+        const tNo = (stagedRow.ticketNo || '').trim().toLowerCase();
+        const rNo = (stagedRow.requestNo || '').trim().toLowerCase();
+        if (!tNo && !rNo) return false;
+
+        return state.tickets.some(existing => {
+          const exT = (existing.ticketNo || '').trim().toLowerCase();
+          const exR = (existing.requestNo || '').trim().toLowerCase();
+          return (tNo && exT && tNo === exT) || (rNo && exR && rNo === exR);
+        });
+      }
+
+      function renderStagingTable() {
+        const count = state.stagedTickets.length;
+        els.stagingCountLabel.textContent = `${count} line${count === 1 ? '' : 's'} awaiting authorization`;
+
+        const selectedCount = state.stagedTickets.filter(s => s.selected).length;
+        els.selectedStageCount.textContent = selectedCount;
+        els.btnAuthorizeSelected.disabled = selectedCount === 0;
+        els.chkStageSelectAll.checked = count > 0 && selectedCount === count;
+
+        if (count === 0) {
+          els.stagingPanel.classList.remove('open');
+          els.stagingTbody.innerHTML = '';
+          return;
+        }
+
+        els.stagingTbody.innerHTML = state.stagedTickets
+          .map(s => {
+            const isDup = isDuplicateInLedger(s);
+            const statusOptionsHtml = STATUS_OPTIONS.map(
+              st => `<option value="${st}" ${s.status === st ? 'selected' : ''}>${st}</option>`
+            ).join('');
+
+            return `
+              <tr data-stage-id="${escapeHtml(s.stageId)}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="staging-checkbox chk-stage-row" ${s.selected ? 'checked' : ''} aria-label="Select row for batch authorization" />
+                </td>
+                <td>
+                  <div style="display:flex; align-items:center;">
+                    <input type="text" class="cell-edit cell-mono" data-sfield="ticketNo" value="${escapeHtml(s.ticketNo)}" placeholder="Required" style="min-width:86px;" />
+                    ${isDup ? `<span class="dup-badge" title="A ticket with this Ticket # or Request No already exists in your main list">DUP</span>` : ''}
+                  </div>
+                </td>
+                <td>
+                  <input type="text" class="cell-edit cell-mono" data-sfield="requestNo" value="${escapeHtml(s.requestNo)}" placeholder="—" style="min-width:84px;" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit" data-sfield="customer" list="dlCustomers" value="${escapeHtml(s.customer)}" placeholder="Required" style="min-width:140px;" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit" data-sfield="tech" list="dlTechnicians" value="${escapeHtml(s.tech)}" placeholder="—" style="width:70px;" />
+                </td>
+                <td>
+                  <input type="text" class="cell-edit" data-sfield="owner" list="dlOwners" value="${escapeHtml(s.owner)}" placeholder="—" style="width:96px;" />
+                </td>
+                <td>
+                  <input type="date" class="cell-edit cell-date" data-sfield="dateCreated" value="${escapeHtml(s.dateCreated)}" />
+                </td>
+                <td>
+                  <input type="date" class="cell-edit cell-date" data-sfield="plannedFinish" value="${escapeHtml(s.plannedFinish)}" />
+                </td>
+                <td class="num-col">
+                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-sfield="expectedRev" value="${Number(s.expectedRev || 0).toFixed(2)}" />
+                </td>
+                <td class="num-col">
+                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-sfield="actualRev" value="${Number(s.actualRev || 0).toFixed(2)}" />
+                </td>
+                <td>
+                  <select class="status-select ${statusToClass(s.status)}" data-sfield="status">
+                    ${statusOptionsHtml}
+                  </select>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="btn-authorize btn-authorize-single" title="Authorize and add this line to active tickets">
+                    ✓ Authorize
+                  </button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard this staged line" aria-label="Discard row">
+                    ✕
+                  </button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function authorizeSingleStagedRow(stageId, silent = false) {
+        const idx = state.stagedTickets.findIndex(s => s.stageId === stageId);
+        if (idx === -1) return false;
+
+        const item = state.stagedTickets[idx];
+        const ticketNo = (item.ticketNo || '').trim();
+        const customer = (item.customer || '').trim();
+
+        if (!ticketNo || !customer) {
+          if (!silent) {
+            showToast('Please fill in Ticket # and Customer Name before authorizing.', 'warning');
+          }
+          return false;
+        }
+
+        const newTicket = {
+          id: generateId(),
+          ticketNo,
+          requestNo: (item.requestNo || '').trim(),
+          customer,
+          tech: (item.tech || '').trim(),
+          owner: (item.owner || '').trim(),
+          dateCreated: item.dateCreated || getTodayISO(),
+          plannedFinish: item.plannedFinish || '',
+          expectedRev: parseFloat(item.expectedRev) || 0,
+          actualRev: parseFloat(item.actualRev) || 0,
+          status: item.status || 'Open'
+        };
+
+        state.tickets.unshift(newTicket);
+
+        // Learn Customer, Tech, and Owner into dropdown lists
+        learnValue('customers', newTicket.customer);
+        if (newTicket.tech) learnValue('technicians', newTicket.tech);
+        if (newTicket.owner) learnValue('owners', newTicket.owner);
+
+        // Remove from staging queue
+        state.stagedTickets.splice(idx, 1);
+
+        if (!silent) {
+          saveState();
+          refreshLearnedDatalists();
+          renderStagingTable();
+          renderTable();
+          showToast(`Authorized ticket ${newTicket.ticketNo} into ledger.`, 'success');
+        }
+        return true;
+      }
+
+      function authorizeBatchStagedRows(onlySelected = false) {
+        const targets = state.stagedTickets.filter(s => (!onlySelected || s.selected));
+        if (targets.length === 0) return;
+
+        let authorizedCount = 0;
+        let skippedCount = 0;
+
+        targets.forEach(item => {
+          const ok = authorizeSingleStagedRow(item.stageId, true);
+          if (ok) authorizedCount++;
+          else skippedCount++;
+        });
+
+        saveState();
+        refreshLearnedDatalists();
+        renderStagingTable();
+        renderTable();
+
+        if (authorizedCount > 0 && skippedCount === 0) {
+          showToast(`Authorized ${authorizedCount} ticket${authorizedCount === 1 ? '' : 's'} into ledger.`, 'success');
+        } else if (authorizedCount > 0 && skippedCount > 0) {
+          showToast(`Authorized ${authorizedCount} tickets (${skippedCount} skipped due to missing Ticket # or Customer).`, 'warning');
+        } else {
+          showToast('Could not authorize: ensure Ticket # and Customer Name are filled in.', 'warning');
+        }
+      }
+
+      /* ======================================================================
+         EVENT LISTENERS & INITIALIZATION
+         ====================================================================== */
+      function initEventListeners() {
+        // Entry Form Submit
+        els.form.addEventListener('submit', handleAddTicket);
+
+        // Excel / CSV Drag-and-Drop & Staging Listeners
+        els.excelDropzone.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          els.fileExcelInput.value = '';
+          els.fileExcelInput.click();
+        });
+
+        els.excelDropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            els.fileExcelInput.value = '';
+            els.fileExcelInput.click();
+          }
+        });
+
+        els.btnBrowseExcel.addEventListener('click', () => {
+          els.fileExcelInput.value = '';
+          els.fileExcelInput.click();
+        });
+
+        els.fileExcelInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleSpreadsheetFile(e.target.files[0]);
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+          els.excelDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.excelDropzone.classList.add('drag-over');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+          els.excelDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.excelDropzone.classList.remove('drag-over');
+          });
+        });
+
+        els.excelDropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files[0]) {
+            handleSpreadsheetFile(files[0]);
+          }
+        });
+
+        els.stagingSheetSelect.addEventListener('change', (e) => {
+          loadWorksheetIntoStaging(e.target.value);
+        });
+
+        els.btnToggleMapping.addEventListener('click', () => {
+          const bar = els.stagingMappingBar;
+          bar.style.display = bar.style.display === 'none' ? 'grid' : 'none';
+        });
+
+        els.stagingMappingBar.addEventListener('change', (e) => {
+          const field = e.target.getAttribute('data-map-field');
+          if (!field) return;
+          const colIdx = parseInt(e.target.value, 10);
+          if (colIdx >= 0) {
+            state.columnMap[field] = colIdx;
+            e.target.classList.add('mapped');
+          } else {
+            delete state.columnMap[field];
+            e.target.classList.remove('mapped');
+          }
+          rebuildStagedRowsFromMapping();
+        });
+
+        els.chkStageSelectAll.addEventListener('change', (e) => {
+          const checked = e.target.checked;
+          state.stagedTickets.forEach(s => { s.selected = checked; });
+          renderStagingTable();
+        });
+
+        els.btnAuthorizeSelected.addEventListener('click', () => authorizeBatchStagedRows(true));
+        els.btnAuthorizeAll.addEventListener('click', () => authorizeBatchStagedRows(false));
+
+        els.btnClearStaging.addEventListener('click', () => {
+          state.stagedTickets = [];
+          renderStagingTable();
+          showToast('Staging queue cleared.', 'info');
+        });
+
+        // Inline edits & individual actions inside Staging Table
+        els.stagingTbody.addEventListener('change', (e) => {
+          const tr = e.target.closest('tr[data-stage-id]');
+          if (!tr) return;
+          const stageId = tr.getAttribute('data-stage-id');
+          const item = state.stagedTickets.find(s => s.stageId === stageId);
+          if (!item) return;
+
+          if (e.target.classList.contains('chk-stage-row')) {
+            item.selected = e.target.checked;
+            renderStagingTable();
+            return;
+          }
+
+          const sfield = e.target.getAttribute('data-sfield');
+          if (!sfield) return;
+
+          if (sfield === 'expectedRev' || sfield === 'actualRev') {
+            item[sfield] = parseFloat(e.target.value) || 0;
+          } else {
+            item[sfield] = e.target.value.trim();
+          }
+
+          if (sfield === 'status') {
+            e.target.className = `status-select ${statusToClass(item.status)}`;
+          }
+          if (sfield === 'ticketNo' || sfield === 'requestNo') {
+            renderStagingTable();
+          }
+        });
+
+        els.stagingTbody.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr[data-stage-id]');
+          if (!tr) return;
+          const stageId = tr.getAttribute('data-stage-id');
+
+          if (e.target.closest('.btn-authorize-single')) {
+            authorizeSingleStagedRow(stageId, false);
+          } else if (e.target.closest('.btn-discard-single')) {
+            state.stagedTickets = state.stagedTickets.filter(s => s.stageId !== stageId);
+            renderStagingTable();
+          }
+        });
+
+        // Setup custom learning dropdowns on entry inputs
+        setupLearningCombobox(els.inCustomer, document.getElementById('menuCustomers'), 'customers');
+        setupLearningCombobox(els.inTech, document.getElementById('menuTechnicians'), 'technicians');
+        setupLearningCombobox(els.inOwner, document.getElementById('menuOwners'), 'owners');
+
+        // Column Sorting
+        els.thead.addEventListener('click', (e) => {
+          const th = e.target.closest('th[data-sort]');
+          if (!th) return;
+          const col = th.getAttribute('data-sort');
+          if (state.sortCol === col) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortCol = col;
+            state.sortDir = 'asc';
+          }
+          renderTable();
+        });
+
+        // Inline Cell Edits (change event handles blur/Enter on inputs and immediate change on selects/dates)
+        els.tbody.addEventListener('change', (e) => {
+          const field = e.target.getAttribute('data-field');
+          if (!field) return;
+          const tr = e.target.closest('tr[data-id]');
+          if (!tr) return;
+          handleInlineCellUpdate(tr.getAttribute('data-id'), field, e.target.value, e.target);
+        });
+
+        // Commit inline text/number edits when pressing Enter
+        els.tbody.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && e.target.classList.contains('cell-edit')) {
+            e.preventDefault();
+            e.target.blur();
+          }
+        });
+
+        // Delete Row Button
+        els.tbody.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('.btn-delete-row');
+          if (!delBtn) return;
+          const tr = delBtn.closest('tr[data-id]');
+          if (!tr) return;
+          handleDeleteTicket(tr.getAttribute('data-id'));
+        });
+
+        // Filters
+        els.filterSearch.addEventListener('input', (e) => {
+          state.filterSearch = e.target.value;
+          renderTable();
+        });
+
+        els.filterStatus.addEventListener('change', (e) => {
+          state.filterStatus = e.target.value;
+          renderTable();
+        });
+
+        els.filterTech.addEventListener('change', (e) => {
+          state.filterTech = e.target.value;
+          renderTable();
+        });
+
+        els.btnClearFilters.addEventListener('click', () => {
+          state.filterSearch = '';
+          state.filterStatus = 'ALL';
+          state.filterTech = 'ALL';
+          els.filterSearch.value = '';
+          els.filterStatus.value = 'ALL';
+          els.filterTech.value = 'ALL';
+          renderTable();
+        });
+
+        // Header Data Portability & Modal Actions
+        els.btnExportCsv.addEventListener('click', exportToCSV);
+        els.btnCopyExcel.addEventListener('click', copyForExcel);
+        els.btnBackupJson.addEventListener('click', backupJSON);
+
+        els.btnRestoreJson.addEventListener('click', () => {
+          els.fileRestoreInput.value = '';
+          els.fileRestoreInput.click();
+        });
+
+        els.fileRestoreInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            restoreJSON(e.target.files[0]);
+          }
+        });
+
+        // Learned Lists Modal
+        els.btnManageLists.addEventListener('click', () => {
+          renderLearnedModal();
+          els.listsModal.classList.add('open');
+        });
+
+        const closeModal = () => els.listsModal.classList.remove('open');
+        els.btnCloseModal.addEventListener('click', closeModal);
+        els.btnDoneModal.addEventListener('click', closeModal);
+        els.listsModal.addEventListener('click', (e) => {
+          if (e.target === els.listsModal) closeModal();
+        });
+
+        els.listsModal.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-list]');
+          if (!btn) return;
+          const listKey = btn.getAttribute('data-list');
+          const val = btn.getAttribute('data-val');
+          state[listKey] = state[listKey].filter(item => item !== val);
+          saveState();
+          refreshLearnedDatalists();
+          renderLearnedModal();
+        });
+      }
+
+      // Bootstrap Application
+      window.addEventListener('DOMContentLoaded', () => {
+        els.inDateCreated.value = getTodayISO();
+        loadState();
+        refreshLearnedDatalists();
+        initEventListeners();
+        renderTable();
+      });
+    })();
+  </script>
+</body>
+</html>

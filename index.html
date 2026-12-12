@@ -1917,7 +1917,7 @@
         <!-- 6. Tech Hours -->
         <div class="field-group">
           <label for="inTechHours">Tech Hours</label>
-          <input type="number" id="inTechHours" class="field-input" step="0.25" min="0" placeholder="0.0" />
+          <input type="number" id="inTechHours" class="field-input" step="0.25" min="0" value="0" placeholder="0" />
         </div>
 
         <!-- 7. Agent (Learning Combobox) -->
@@ -2325,7 +2325,7 @@
         tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
         techHours: ['tech hours', 'hours', 'hrs', 'labor hours', 'man hours', 'time', 'duration', 'tech hrs', 'worked hours'],
         owner: ['agent', 'agent name', 'assigned agent', 'owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
-        dateCreated: ['created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
+        dateCreated: ['created time', 'created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
         plannedFinish: ['planned', 'planned finish', 'planned finish date', 'due', 'due date', 'target', 'eta', 'finish', 'completion date'],
         lastResponse: ['last response', 'last response time', 'response time', 'last update', 'updated', 'last contact', 'last activity', 'follow up'],
         expectedRev: ['expected', 'expected rev', 'expected revenue', 'est', 'estimated', 'quote', 'quoted', 'budget', 'projected'],
@@ -3764,7 +3764,8 @@
           const requestNo = formatRequestNo(getVal('requestNo'));
           const customer = String(getVal('customer') || '').trim();
           const tech = String(getVal('tech') || '').trim();
-          const techHours = parseHoursInput(getVal('techHours'));
+          const rawTechHours = getVal('techHours');
+          const techHours = rawTechHours === '' || rawTechHours === null || rawTechHours === undefined ? 0 : parseHoursInput(rawTechHours);
           const owner = String(getVal('owner') || '').trim();
           const dateCreated = normalizeDateValue(getVal('dateCreated')) || getTodayISO();
           const plannedFinish = normalizeDateValue(getVal('plannedFinish'));
@@ -4435,7 +4436,7 @@
           els.inRequestNo.value = '';
           els.inCustomer.value = '';
           els.inTech.value = '';
-          els.inTechHours.value = '';
+          els.inTechHours.value = '0';
           els.inPlannedFinish.value = '';
           els.inLastResponse.value = getTodayISO();
           els.inExpectedRev.value = '';

@@ -181,6 +181,39 @@
       animation: spinIcon 0.7s linear infinite;
     }
 
+    .btn-manual-save {
+      background-color: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+
+    .btn-manual-save:hover:not(:disabled) {
+      background-color: rgba(16, 185, 129, 0.3);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+
+    .save-status-pill {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      background-color: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .save-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10b981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+    }
+
     .btn-danger-ghost {
       background: transparent;
       border-color: transparent;
@@ -1399,6 +1432,18 @@
     </div>
 
     <div class="header-actions">
+      <span class="save-status-pill" id="saveStatusPill" title="All changes auto-save to your browser and can be manually saved anytime">
+        <span class="save-status-dot"></span>
+        <span id="saveStatusText">Saved</span>
+      </span>
+
+      <button type="button" class="btn btn-manual-save" id="btnManualSave" title="Manually save all progress and flush any active cell edits (Ctrl+S / Cmd+S)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+        </svg>
+        Save Progress
+      </button>
+
       <button type="button" class="btn btn-refresh-version" id="btnPullLatest" title="Clear browser & service worker caches and reload the latest version (preserves your saved tickets & learned lists)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
@@ -2076,6 +2121,8 @@
         btnClearStaging: document.getElementById('btnClearStaging'),
 
         // Header & Modal Buttons
+        saveStatusText: document.getElementById('saveStatusText'),
+        btnManualSave: document.getElementById('btnManualSave'),
         btnPullLatest: document.getElementById('btnPullLatest'),
         btnManageLists: document.getElementById('btnManageLists'),
         btnCopyExcel: document.getElementById('btnCopyExcel'),
@@ -2296,15 +2343,38 @@
       /* ======================================================================
          PERSISTENCE & LEARNING DROPDOWN MANAGEMENT
          ====================================================================== */
+      function updateSaveTimestampUI() {
+        if (!els.saveStatusText) return;
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        els.saveStatusText.textContent = `Saved ${timeStr}`;
+      }
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
           localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(state.customers));
           localStorage.setItem(STORAGE_KEYS.TECHS, JSON.stringify(state.technicians));
           localStorage.setItem(STORAGE_KEYS.OWNERS, JSON.stringify(state.owners));
+          updateSaveTimestampUI();
+          return true;
         } catch (err) {
           console.error('Failed to save to localStorage:', err);
           showToast('Warning: Browser storage quota exceeded.', 'warning');
+          return false;
+        }
+      }
+
+      function handleManualSave() {
+        // Flush any currently focused inline table input before persisting
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl.matches('input.cell-edit, select.status-select')) {
+          activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+          activeEl.blur();
+        }
+        const ok = saveState();
+        if (ok) {
+          showToast(`Progress saved (${state.tickets.length} ticket${state.tickets.length === 1 ? '' : 's'} stored locally).`, 'success');
         }
       }
 
@@ -4003,19 +4073,16 @@
         });
 
         // Header Data Portability & Modal Actions
+        els.btnManualSave.addEventListener('click', handleManualSave);
         els.btnPullLatest.addEventListener('click', pullLatestVersion);
         els.btnCopyExcel.addEventListener('click', copyTableForExcel);
         els.btnExportCsv.addEventListener('click', exportCsv);
         els.btnBackupJson.addEventListener('click', backupJson);
 
-        els.btnRestoreJson.addEventListener('click', () => {
-          els.fileRestoreInput.value = '';
-          els.fileRestoreInput.click();
-        });
-
-        els.fileRestoreInput.addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) {
-            restoreJsonFile(e.target.files[0]);
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            handleManualSave();
           }
         });
 

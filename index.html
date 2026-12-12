@@ -2755,12 +2755,12 @@
         pfRawRows: [],
         pfHeaders: [],
         pfHeaderRowIdx: 0,
-        pfColMap: { requestNo: -1, plannedFinish: -1 },
+        pfColMap: { requestNo: -1, plannedFinish: -1, resourceId: -1, workHours: -1 },
         pfMatches: [],
         pfUnmatchedCount: 0,
         pfAlreadyCurrentCount: 0,
         showPfMappingBar: false,
-        // Technician & Work Hours Sync Dropzone State (Resource ID -> Technician First Name, Work Hours -> Summed Tech Hours)
+        // Technician & Work Hours Sync Dropzone State (Resource ID -> Technician First Name, Work Hours -> Per-Tech Hours)
         techWorkbook: null,
         techFileName: '',
         techRawRows: [],
@@ -3104,6 +3104,12 @@
         if (val === null || val === undefined || val === '') return 0;
         if (typeof val === 'number') return isNaN(val) ? 0 : Math.max(0, Math.round(val * 100) / 100);
         const s = String(val).trim();
+        if (s.includes(',')) {
+          const sum = s
+            .split(',')
+            .reduce((acc, part) => acc + parseHoursInput(part), 0);
+          return Math.max(0, Math.round(sum * 100) / 100);
+        }
         // Support "HH:MM" duration format if present in dispatch exports
         const colonMatch = s.match(/^(\d+):(\d{1,2})(?::\d{1,2})?$/);
         if (colonMatch) {
@@ -3115,6 +3121,22 @@
         return isNaN(parsed) ? 0 : Math.max(0, Math.round(parsed * 100) / 100);
       }
 
+      function normalizeHoursField(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return isNaN(val) ? 0 : Math.max(0, Math.round(val * 100) / 100);
+        const s = String(val).trim();
+        if (!s) return 0;
+        if (s.includes(',')) {
+          const parts = s
+            .split(',')
+            .map(p => p.trim())
+            .filter(Boolean)
+            .map(p => parseHoursInput(p));
+          return parts.length > 0 ? parts.join(', ') : 0;
+        }
+        return parseHoursInput(s);
+      }
+
       function parseNumericQuantity(val) {
         if (val === null || val === undefined || val === '') return 0;
         if (typeof val === 'number') return isNaN(val) ? 0 : val;
@@ -3124,9 +3146,35 @@
       }
 
       function formatHoursDisplay(val) {
+        if (val !== null && val !== undefined && typeof val === 'string' && val.includes(',')) {
+          return val
+            .split(',')
+            .map(p => p.trim())
+            .filter(Boolean)
+            .map(p => {
+              const n = parseFloat(p);
+              return isNaN(n) ? p : String(Math.round(n * 100) / 100);
+            })
+            .join(', ');
+        }
         const num = parseFloat(val);
         if (isNaN(num)) return '0.0';
         return Number.isInteger(num) ? num.toFixed(1) : String(Math.round(num * 100) / 100);
+      }
+
+      function formatMultiTechList(rawVal) {
+        const s = String(rawVal || '').trim();
+        if (!s) return '';
+        const seen = new Set();
+        const names = [];
+        s.split(',').forEach(part => {
+          const first = formatAgentFirstName(part);
+          if (first && !seen.has(first.toLowerCase())) {
+            seen.add(first.toLowerCase());
+            names.push(first);
+          }
+        });
+        return names.join(', ');
       }
 
       function normalizeDateValue(val) {
@@ -3498,9 +3546,13 @@
       const BLANK_TOKEN = '__BLANK__';
 
       function getNormalizedColFilterValue(ticket, col) {
-        if (col === 'expectedRev' || col === 'actualRev' || col === 'techHours') {
+        if (col === 'expectedRev' || col === 'actualRev') {
           const num = parseFloat(ticket[col]);
           if (isNaN(num)) return BLANK_TOKEN;
+          return num.toFixed(2);
+        }
+        if (col === 'techHours') {
+          const num = parseHoursInput(ticket[col]);
           return num.toFixed(2);
         }
         const raw = ticket[col];
@@ -3593,9 +3645,14 @@
         const dir = state.sortDir === 'asc' ? 1 : -1;
 
         return filtered.sort((a, b) => {
-          if (col === 'expectedRev' || col === 'actualRev' || col === 'techHours') {
+          if (col === 'expectedRev' || col === 'actualRev') {
             const na = parseFloat(a[col]) || 0;
             const nb = parseFloat(b[col]) || 0;
+            return (na - nb) * dir;
+          }
+          if (col === 'techHours') {
+            const na = parseHoursInput(a.techHours);
+            const nb = parseHoursInput(b.techHours);
             return (na - nb) * dir;
           }
           if (col === 'requestNo') {
@@ -4062,6 +4119,11 @@
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
+            const isMultiHours = String(t.techHours || '').includes(',');
+            const hoursInputStyle = isMultiHours ? 'width:82px; min-width:74px;' : '';
+            const hoursTitle = isMultiHours
+              ? `Per-tech hours (${formatHoursDisplay(t.techHours)}) • Total: ${parseHoursInput(t.techHours)} hrs`
+              : 'Tech Hours';
 
             return `
               <tr data-id="${escapeHtml(t.id)}" class="${isStaleResponse ? 'row-stale-response' : ''}">
@@ -4078,8 +4140,8 @@
                   </div>
                 </td>
                 <td class="col-customer"><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" placeholder="—" style="min-width:210px;" aria-label="Customer Name" /></td>
-                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:74px;" aria-label="Technician" /></td>
-                <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" aria-label="Tech Hours" /></td>
+                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="min-width:84px; max-width:145px;" title="${escapeHtml(t.tech || '')}" aria-label="Technician" /></td>
+                <td class="num-col col-compact"><input type="text" class="cell-edit cell-hours" data-field="techHours" value="${escapeHtml(formatHoursDisplay(t.techHours))}" style="${hoursInputStyle}" title="${escapeHtml(hoursTitle)}" aria-label="Tech Hours" /></td>
                 <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:115px;" aria-label="Agent" /></td>
                 <td>
                   <div style="display:flex; align-items:center; gap:4px;">
@@ -4128,8 +4190,8 @@
           requestNo: formatRequestNo(ticketObj.requestNo),
           billingType: normalizeBillingTypeValue(ticketObj.billingType),
           customer: String(ticketObj.customer || '').trim(),
-          tech: String(ticketObj.tech || '').trim(),
-          techHours: parseHoursInput(ticketObj.techHours),
+          tech: formatMultiTechList(ticketObj.tech),
+          techHours: normalizeHoursField(ticketObj.techHours),
           owner: formatAgentFirstName(ticketObj.owner),
           dateCreated: normCreated,
           plannedFinish: normalizeDateValue(ticketObj.plannedFinish),
@@ -4142,7 +4204,9 @@
 
         state.tickets.unshift(cleaned);
         if (cleaned.customer) learnDropdownValue('customers', cleaned.customer);
-        if (cleaned.tech) learnDropdownValue('technicians', cleaned.tech);
+        if (cleaned.tech) {
+          cleaned.tech.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+        }
         if (cleaned.owner) learnDropdownValue('owners', cleaned.owner);
 
         saveState();
@@ -4174,15 +4238,17 @@
           ticket.customer = val;
           if (val) learnDropdownValue('customers', val);
         } else if (field === 'tech') {
-          const val = String(rawValue || '').trim();
+          const val = formatMultiTechList(rawValue);
           ticket.tech = val;
-          if (val) learnDropdownValue('technicians', val);
+          if (val) {
+            val.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+          }
         } else if (field === 'owner') {
           const val = formatAgentFirstName(rawValue);
           ticket.owner = val;
           if (val) learnDropdownValue('owners', val);
         } else if (field === 'techHours') {
-          ticket.techHours = parseHoursInput(rawValue);
+          ticket.techHours = normalizeHoursField(rawValue);
         } else if (field === 'lastResponse' || field === 'dateCreated' || field === 'plannedFinish') {
           ticket[field] = normalizeDateValue(rawValue);
         } else if (field === 'expectedRev' || field === 'actualRev') {
@@ -4876,7 +4942,9 @@
 
         const fields = [
           { key: 'requestNo', label: 'Request No Column' },
-          { key: 'plannedFinish', label: 'Planned Finish Date Column' }
+          { key: 'plannedFinish', label: 'Planned Finish Date Column' },
+          { key: 'resourceId', label: 'Technician / Resource Column (Optional)' },
+          { key: 'workHours', label: 'Work Hours Column (Optional)' }
         ];
 
         const itemsHtml = fields
@@ -4904,9 +4972,80 @@
         bar.innerHTML = `
           <div class="mapping-bar-header">
             <span><strong>Schedule Sheet Column Mapping</strong> — Detected header on row ${state.pfHeaderRowIdx + 1}:</span>
-            <span>Matches Request No against existing tickets &amp; updates Planned Finish</span>
+            <span>Matches Request No, updates Planned Finish, and separates multi-tech names &amp; hours</span>
           </div>
           ${itemsHtml}`;
+      }
+
+      function aggregateTechAndHoursByRequest(aoa, startRow, reqIdx, resIdx, hrsIdx, validReqKeys) {
+        const hasTechCol = resIdx !== undefined && resIdx >= 0;
+        const hasHoursCol = hrsIdx !== undefined && hrsIdx >= 0;
+        const aggByReq = new Map();
+        const unmatchedSamples = new Set();
+        let unmatched = 0;
+
+        for (let r = startRow; r < aoa.length; r++) {
+          const row = aoa[r] || [];
+          const formattedReq = reqIdx >= 0 ? formatRequestNo(row[reqIdx]) : '';
+          if (!formattedReq) continue;
+
+          const firstName = hasTechCol ? formatAgentFirstName(row[resIdx]) : '';
+          const rowHours = hasHoursCol ? parseHoursInput(row[hrsIdx]) : 0;
+
+          if (!firstName && (!hasHoursCol || rowHours === 0)) continue;
+
+          const key = formattedReq.toLowerCase();
+          if (validReqKeys && !validReqKeys.has(key)) {
+            unmatched++;
+            if (unmatchedSamples.size < 4) unmatchedSamples.add(formattedReq);
+            continue;
+          }
+
+          if (!aggByReq.has(key)) {
+            aggByReq.set(key, {
+              formattedReq,
+              techOrder: [],
+              techHoursMap: new Map(),
+              unassignedHours: 0,
+              entryCount: 0
+            });
+          }
+
+          const agg = aggByReq.get(key);
+          agg.entryCount += 1;
+
+          if (firstName) {
+            const techKey = firstName.toLowerCase();
+            if (!agg.techHoursMap.has(techKey)) {
+              agg.techOrder.push(firstName);
+              agg.techHoursMap.set(techKey, 0);
+            }
+            if (hasHoursCol) {
+              const prev = agg.techHoursMap.get(techKey) || 0;
+              agg.techHoursMap.set(techKey, Math.round((prev + rowHours) * 100) / 100);
+            }
+          } else if (hasHoursCol) {
+            agg.unassignedHours = Math.round((agg.unassignedHours + rowHours) * 100) / 100;
+          }
+        }
+
+        aggByReq.forEach(agg => {
+          agg.techListStr = agg.techOrder.join(', ');
+          if (!hasHoursCol) {
+            agg.hoursListStr = '';
+          } else if (agg.techOrder.length > 0) {
+            agg.hoursListStr = agg.techOrder
+              .map(name => {
+                const val = agg.techHoursMap.get(name.toLowerCase()) || 0;
+                return String(Math.round(val * 100) / 100);
+              })
+              .join(', ');
+          } else {
+            agg.hoursListStr = String(Math.round(agg.unassignedHours * 100) / 100);
+          }
+        });
+
+        return { aggByReq, unmatched, unmatchedSamples: Array.from(unmatchedSamples) };
       }
 
       function rebuildPfMatchesFromRaw() {
@@ -4914,6 +5053,8 @@
         const startRow = state.pfHeaderRowIdx + 1;
         const reqIdx = state.pfColMap.requestNo;
         const pfIdx = state.pfColMap.plannedFinish;
+        const resIdx = state.pfColMap.resourceId;
+        const hrsIdx = state.pfColMap.workHours;
 
         const ticketsByReq = new Map();
         state.tickets.forEach(t => {
@@ -4922,6 +5063,16 @@
           if (!ticketsByReq.has(normReq)) ticketsByReq.set(normReq, []);
           ticketsByReq.get(normReq).push(t);
         });
+
+        const validReqKeys = new Set(ticketsByReq.keys());
+        const { aggByReq: techAggByReq } = aggregateTechAndHoursByRequest(
+          aoa,
+          startRow,
+          reqIdx,
+          resIdx,
+          hrsIdx,
+          validReqKeys
+        );
 
         const incomingByReq = new Map();
         let unmatched = 0;
@@ -4933,14 +5084,25 @@
 
           const formattedReq = formatRequestNo(rawReq);
           const normPf = normalizeDateValue(rawPf);
-          if (!formattedReq || !normPf) continue;
+          if (!formattedReq) continue;
 
           const key = formattedReq.toLowerCase();
+          const techInfo = techAggByReq.get(key);
+          if (!normPf && !techInfo) continue;
+
           if (!ticketsByReq.has(key)) {
             unmatched++;
             continue;
           }
-          incomingByReq.set(key, { formattedReq, newPlannedFinish: normPf });
+
+          const existingEntry = incomingByReq.get(key) || {
+            formattedReq,
+            newPlannedFinish: '',
+            newTech: techInfo ? techInfo.techListStr : '',
+            newHours: techInfo ? techInfo.hoursListStr : ''
+          };
+          if (normPf) existingEntry.newPlannedFinish = normPf;
+          incomingByReq.set(key, existingEntry);
         }
 
         const matches = [];
@@ -4950,7 +5112,17 @@
           const matchedTickets = ticketsByReq.get(reqKey) || [];
           matchedTickets.forEach(ticket => {
             const currentPf = normalizeDateValue(ticket.plannedFinish);
-            if (currentPf === entry.newPlannedFinish) {
+            const targetPf = entry.newPlannedFinish || currentPf;
+            const currentTech = formatMultiTechList(ticket.tech);
+            const targetTech = entry.newTech || currentTech;
+            const currentHoursStr = formatHoursDisplay(ticket.techHours);
+            const targetHoursStr = entry.newHours !== '' ? entry.newHours : currentHoursStr;
+
+            const pfChanged = Boolean(entry.newPlannedFinish) && currentPf !== targetPf;
+            const techChanged = Boolean(entry.newTech) && currentTech.toLowerCase() !== targetTech.toLowerCase();
+            const hoursChanged = entry.newHours !== '' && currentHoursStr !== targetHoursStr;
+
+            if (!pfChanged && !techChanged && !hoursChanged) {
               alreadyCurrent++;
               return;
             }
@@ -4962,7 +5134,12 @@
               requestNo: formatRequestNo(ticket.requestNo) || entry.formattedReq,
               customer: ticket.customer || '',
               currentPlannedFinish: currentPf,
-              newPlannedFinish: entry.newPlannedFinish
+              newPlannedFinish: targetPf,
+              pfChanged,
+              newTech: targetTech,
+              techChanged,
+              newHours: targetHoursStr,
+              hoursChanged
             });
           });
         });
@@ -5006,14 +5183,18 @@
 
         els.pfStagingTbody.innerHTML = rows
           .map(
-            r => `
+            r => {
+              const techNote = (r.techChanged || r.hoursChanged)
+                ? `<div style="font-size:0.71rem; color:#fde68a; margin-top:2px;">Tech: <b>${escapeHtml(r.newTech || '—')}</b>${r.newHours !== '' ? ` • Hrs: <b>${escapeHtml(r.newHours)}</b>` : ''}</div>`
+                : '';
+              return `
               <tr data-pf-match-id="${escapeHtml(r.pfMatchId)}">
                 <td style="text-align:center;">
                   <input type="checkbox" class="staging-checkbox pf-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select Planned Finish update" />
                 </td>
                 <td class="col-compact"><span class="cell-mono" style="font-weight:700; color:#e9d5ff;">${escapeHtml(r.requestNo)}</span></td>
                 <td class="col-compact"><span class="cell-mono">${escapeHtml(r.ticketNo)}</span></td>
-                <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
+                <td class="col-customer">${escapeHtml(r.customer || '—')}${techNote}</td>
                 <td><span class="cell-mono" style="color:var(--text-secondary);">${escapeHtml(r.currentPlannedFinish || '(Blank)')}</span></td>
                 <td>
                   <input type="date" class="cell-edit cell-date" data-pf-field="newPlannedFinish" value="${escapeHtml(r.newPlannedFinish)}" style="color:#34d399; font-weight:700;" />
@@ -5024,7 +5205,8 @@
                   </button>
                   <button type="button" class="btn btn-danger-ghost btn-discard-single-pf" title="Dismiss" style="padding:4px 6px;">✕</button>
                 </td>
-              </tr>`
+              </tr>`;
+            }
           )
           .join('');
       }
@@ -5047,14 +5229,24 @@
           }
 
           const ticket = state.tickets.find(t => t.id === item.ticketId);
-          if (ticket && item.newPlannedFinish) {
-            ticket.plannedFinish = normalizeDateValue(item.newPlannedFinish);
+          if (ticket) {
+            if (item.newPlannedFinish) {
+              ticket.plannedFinish = normalizeDateValue(item.newPlannedFinish);
+            }
+            if (item.techChanged && item.newTech) {
+              ticket.tech = formatMultiTechList(item.newTech);
+              ticket.tech.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+            }
+            if (item.hoursChanged && item.newHours !== '') {
+              ticket.techHours = normalizeHoursField(item.newHours);
+            }
             updatedCount++;
           }
         });
 
         if (updatedCount > 0) {
           saveState();
+          refreshDropdownOptions();
           renderTable();
           showToast(`Updated Planned Finish on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
         }
@@ -5078,9 +5270,13 @@
         state.pfHeaders = Array.from({ length: maxCols }, (_, i) => String(rawHeaderRow[i] ?? '').trim());
 
         const autoMap = buildAutoColumnMap(state.pfHeaders);
+        const resIdx = findResourceIdColumnIndex(state.pfHeaders, aoa, state.pfHeaderRowIdx);
+        const hrsIdx = findWorkHoursColumnIndex(state.pfHeaders);
         state.pfColMap = {
           requestNo: autoMap.requestNo ?? -1,
-          plannedFinish: autoMap.plannedFinish ?? -1
+          plannedFinish: autoMap.plannedFinish ?? -1,
+          resourceId: resIdx,
+          workHours: hrsIdx
         };
 
         els.pfStagingPanel.classList.add('open');
@@ -5312,48 +5508,15 @@
           ticketsByReq.get(normReq).push(t);
         });
 
-        const incomingByReq = new Map();
-        const unmatchedSamples = new Set();
-        let unmatched = 0;
-
-        for (let r = startRow; r < aoa.length; r++) {
-          const row = aoa[r] || [];
-          const rawReq = reqIdx >= 0 ? row[reqIdx] : '';
-          const rawRes = resIdx >= 0 ? row[resIdx] : '';
-          const rawHrs = hasHoursCol ? row[hrsIdx] : '';
-
-          const formattedReq = formatRequestNo(rawReq);
-          if (!formattedReq) continue;
-
-          const firstName = formatAgentFirstName(rawRes);
-          const rowHours = hasHoursCol ? parseHoursInput(rawHrs) : 0;
-
-          if (!firstName && (!hasHoursCol || rowHours === 0)) continue;
-
-          const key = formattedReq.toLowerCase();
-          if (!ticketsByReq.has(key)) {
-            unmatched++;
-            if (unmatchedSamples.size < 4) unmatchedSamples.add(formattedReq);
-            continue;
-          }
-
-          if (!incomingByReq.has(key)) {
-            incomingByReq.set(key, {
-              formattedReq,
-              newTech: firstName,
-              totalWorkHours: 0,
-              entryCount: 0
-            });
-          }
-          const agg = incomingByReq.get(key);
-          if (firstName) {
-            agg.newTech = firstName;
-          }
-          if (hasHoursCol) {
-            agg.totalWorkHours = Math.round((agg.totalWorkHours + rowHours) * 100) / 100;
-          }
-          agg.entryCount += 1;
-        }
+        const validReqKeys = new Set(ticketsByReq.keys());
+        const { aggByReq: incomingByReq, unmatched, unmatchedSamples } = aggregateTechAndHoursByRequest(
+          aoa,
+          startRow,
+          reqIdx,
+          resIdx,
+          hrsIdx,
+          validReqKeys
+        );
 
         const matches = [];
         let alreadyCurrent = 0;
@@ -5361,13 +5524,13 @@
         incomingByReq.forEach((entry, reqKey) => {
           const matchedTickets = ticketsByReq.get(reqKey) || [];
           matchedTickets.forEach(ticket => {
-            const currentTech = String(ticket.tech || '').trim();
-            const currentHours = parseHoursInput(ticket.techHours);
-            const targetTech = entry.newTech || currentTech;
-            const targetHours = hasHoursCol ? entry.totalWorkHours : currentHours;
+            const currentTech = formatMultiTechList(ticket.tech);
+            const currentHoursStr = formatHoursDisplay(ticket.techHours);
+            const targetTech = entry.techListStr || currentTech;
+            const targetHoursStr = hasHoursCol && entry.hoursListStr !== '' ? entry.hoursListStr : currentHoursStr;
 
-            const techChanged = Boolean(entry.newTech) && currentTech.toLowerCase() !== entry.newTech.toLowerCase();
-            const hoursChanged = hasHoursCol && Math.abs(currentHours - targetHours) > 0.001;
+            const techChanged = Boolean(entry.techListStr) && currentTech.toLowerCase() !== targetTech.toLowerCase();
+            const hoursChanged = hasHoursCol && entry.hoursListStr !== '' && currentHoursStr !== targetHoursStr;
 
             if (!techChanged && !hoursChanged) {
               alreadyCurrent++;
@@ -5384,8 +5547,8 @@
               currentTech,
               newTech: targetTech,
               techChanged,
-              currentHours,
-              newHours: targetHours,
+              currentHours: currentHoursStr,
+              newHours: targetHoursStr,
               hoursChanged,
               hasHoursCol,
               entryCount: entry.entryCount
@@ -5395,7 +5558,7 @@
 
         state.techMatches = matches;
         state.techUnmatchedCount = unmatched;
-        state.techUnmatchedSamples = Array.from(unmatchedSamples);
+        state.techUnmatchedSamples = unmatchedSamples;
         state.techAlreadyCurrentCount = alreadyCurrent;
         renderTechMappingControls();
         renderTechStagingTable();
@@ -5456,12 +5619,12 @@
                 <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
                 <td><span style="color:var(--text-secondary);">${escapeHtml(r.currentTech || '(Blank)')}</span></td>
                 <td>
-                  <input type="text" class="cell-edit" data-tech-field="newTech" list="dlTechnicians" value="${escapeHtml(r.newTech)}" style="${r.techChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} max-width:115px;" />
+                  <input type="text" class="cell-edit" data-tech-field="newTech" list="dlTechnicians" value="${escapeHtml(r.newTech)}" style="${r.techChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} min-width:110px; max-width:165px;" />
                 </td>
-                <td class="num-col col-compact"><span class="cell-mono" style="color:var(--text-secondary);">${formatHoursDisplay(r.currentHours)}</span></td>
+                <td class="num-col col-compact"><span class="cell-mono" style="color:var(--text-secondary);">${escapeHtml(r.currentHours)}</span></td>
                 <td class="num-col col-compact">
                   <div style="display:inline-flex; align-items:center; justify-content:flex-end; gap:4px;">
-                    <input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-tech-field="newHours" value="${formatHoursDisplay(r.newHours)}" style="${r.hoursChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'}" />
+                    <input type="text" class="cell-edit cell-hours" data-tech-field="newHours" value="${escapeHtml(r.newHours)}" style="${r.hoursChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} width:82px; min-width:74px;" />
                     ${entryPill}
                   </div>
                 </td>
@@ -5495,13 +5658,13 @@
 
           const ticket = state.tickets.find(t => t.id === item.ticketId);
           if (ticket) {
-            const cleanTech = formatAgentFirstName(item.newTech);
+            const cleanTech = formatMultiTechList(item.newTech);
             if (cleanTech) {
               ticket.tech = cleanTech;
-              learnDropdownValue('technicians', cleanTech);
+              cleanTech.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
             }
             if (item.hasHoursCol || item.hoursChanged) {
-              ticket.techHours = parseHoursInput(item.newHours);
+              ticket.techHours = normalizeHoursField(item.newHours);
             }
             updatedCount++;
           }
@@ -6847,12 +7010,12 @@
 
           const techField = e.target.getAttribute('data-tech-field');
           if (techField === 'newTech') {
-            item.newTech = formatAgentFirstName(e.target.value);
+            item.newTech = formatMultiTechList(e.target.value);
             item.techChanged = Boolean(item.newTech) && item.currentTech.toLowerCase() !== item.newTech.toLowerCase();
             renderTechStagingTable();
           } else if (techField === 'newHours') {
-            item.newHours = parseHoursInput(e.target.value);
-            item.hoursChanged = Math.abs(item.currentHours - item.newHours) > 0.001;
+            item.newHours = normalizeHoursField(e.target.value);
+            item.hoursChanged = String(item.currentHours) !== String(item.newHours);
             renderTechStagingTable();
           }
         });

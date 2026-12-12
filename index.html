@@ -1798,6 +1798,12 @@
           <button type="button" class="btn" id="btnToggleMapping" style="padding:5px 10px; font-size:0.75rem;">
             Column Mapping
           </button>
+          <button type="button" class="btn" id="btnSyncUpdatesOnly" style="padding:5px 10px; font-size:0.75rem; border-color:rgba(245,158,11,0.55); color:#fbbf24; background:rgba(245,158,11,0.12);" title="Sync Status, Last Response & Truck Down updates for matching existing tickets only">
+            ↻ Sync Updates (<span id="stageUpdatesCount">0</span>)
+          </button>
+          <button type="button" class="btn" id="btnAddNewOnly" style="padding:5px 10px; font-size:0.75rem; border-color:rgba(56,189,248,0.55); color:#38bdf8; background:rgba(56,189,248,0.12);" title="Authorize and add only brand-new non-duplicate tickets">
+            + Add Non-Duplicates (<span id="stageNewCount">0</span>)
+          </button>
           <button type="button" class="btn btn-primary" id="btnAuthorizeSelected" style="padding:5px 10px; font-size:0.75rem;">
             ✓ Authorize Selected (<span id="selectedStageCount">0</span>)
           </button>
@@ -2389,6 +2395,10 @@
         mappingHeaderRowNote: document.getElementById('mappingHeaderRowNote'),
         chkStageSelectAll: document.getElementById('chkStageSelectAll'),
         stagingTbody: document.getElementById('stagingTbody'),
+        btnSyncUpdatesOnly: document.getElementById('btnSyncUpdatesOnly'),
+        stageUpdatesCount: document.getElementById('stageUpdatesCount'),
+        btnAddNewOnly: document.getElementById('btnAddNewOnly'),
+        stageNewCount: document.getElementById('stageNewCount'),
         btnAuthorizeSelected: document.getElementById('btnAuthorizeSelected'),
         selectedStageCount: document.getElementById('selectedStageCount'),
         btnAuthorizeAll: document.getElementById('btnAuthorizeAll'),
@@ -2577,11 +2587,11 @@
       function resolveSchedulingStatusOverride(rawSchedVal) {
         if (rawSchedVal === null || rawSchedVal === undefined) return null;
         const s = String(rawSchedVal).trim().toLowerCase().replace(/\s+/g, ' ');
-        if (!s) return null;
-        if (s.includes('job completed') || s.includes('job complete') || s === 'completed') return 'Completed';
-        if (s.includes('technician scheduled') || s.includes('tech scheduled') || s === 'scheduled') return 'Scheduled';
-        if (s.includes('ready for scheduling') || s.includes('ready to schedule') || s.includes('ready for sched')) return 'Open';
-        return null;
+        if (!s || s === '-' || s === '—' || s === 'n/a' || s === 'none' || s === 'null') return null;
+        if (s.includes('job completed') || s.includes('job complete') || s.includes('complet') || s.includes('done') || s.includes('finish')) return 'Completed';
+        if (s.includes('technician scheduled') || s.includes('tech scheduled') || s.includes('dispatch') || s.includes('assign')) return 'Scheduled';
+        if (s.includes('ready for scheduling') || s.includes('ready to schedule') || s.includes('ready for sched') || s.includes('unscheduled')) return 'Open';
+        return normalizeStatusValue(rawSchedVal);
       }
 
       function normalizeInvoicedValue(val, fallbackStatus = '') {
@@ -3653,7 +3663,7 @@
 
           headers.forEach((h, idx) => {
             if (usedCols.has(idx)) return;
-            const norm = String(h || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (!norm) return;
 
             // Avoid matching generic "status" to "current scheduling status"
@@ -3883,7 +3893,19 @@
           : '';
         els.stagingCountLabel.textContent = `${rows.length} line${rows.length === 1 ? '' : 's'} pending review${skippedNote}`;
 
+        let updatesCount = 0;
+        let newCount = 0;
+        rows.forEach(r => {
+          if (findMatchingTicketInLedger(r)) updatesCount++;
+          else newCount++;
+        });
+
         const selectedCount = rows.filter(r => r.selected).length;
+        if (els.stageUpdatesCount) els.stageUpdatesCount.textContent = updatesCount;
+        if (els.stageNewCount) els.stageNewCount.textContent = newCount;
+        if (els.btnSyncUpdatesOnly) els.btnSyncUpdatesOnly.disabled = updatesCount === 0;
+        if (els.btnAddNewOnly) els.btnAddNewOnly.disabled = newCount === 0;
+
         els.selectedStageCount.textContent = selectedCount;
         els.btnAuthorizeSelected.disabled = selectedCount === 0;
         els.btnAuthorizeAll.disabled = rows.length === 0;
@@ -3922,6 +3944,23 @@
                 <td style="text-align:center;">
                   <input type="checkbox" class="staging-checkbox stage-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select row" />
                 </td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:5px;">
+                    <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Ticket #" style="min-width:80px;" />
+                    ${tdBadge}
+                    ${isDup ? `<span class="dup-badge" title="Matches existing ticket ${escapeHtml(existingMatch.ticketNo)} — will sync Status, Last Response & Truck Down">UPDATE</span>` : ''}
+                  </div>
+                </td>
+                <td><input type="text" class="cell-edit cell-mono" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" style="min-width:86px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer Name" style="min-width:140px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:78px;" /></td>
+                <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" style="min-width:68px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Agent" style="max-width:110px;" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="plannedFinish" value="${escapeHtml(r.plannedFinish)}" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="lastResponse" value="${escapeHtml(r.lastResponse || '')}" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="expectedRev" value="${Number(r.expectedRev || 0).toFixed(2)}" style="min-width:86px;" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="actualRev" value="${Number(r.actualRev || 0).toFixed(2)}" style="min-width:86px;" /></td>
                 <td>
                   <div style="display:flex; align-items:center; gap:4px;">
                     <select class="cell-edit" data-stage-field="status" style="min-width:110px;">
@@ -4013,8 +4052,14 @@
         showToast(`Authorized & added ticket ${finalTicketNo}.`, 'success');
       }
 
-      function authorizeBatch(onlySelected = false) {
-        const targets = state.stagingRows.filter(r => (!onlySelected || r.selected));
+      function authorizeBatch(mode = 'ALL') {
+        // mode: 'ALL' | 'SELECTED' | 'UPDATES_ONLY' | 'NEW_ONLY'
+        const targets = state.stagingRows.filter(r => {
+          if (mode === 'SELECTED') return r.selected;
+          if (mode === 'UPDATES_ONLY') return Boolean(findMatchingTicketInLedger(r));
+          if (mode === 'NEW_ONLY') return !Boolean(findMatchingTicketInLedger(r));
+          return true;
+        });
         if (targets.length === 0) return;
 
         let addedCount = 0;
@@ -4023,12 +4068,22 @@
         const remaining = [];
 
         state.stagingRows.forEach(row => {
-          if (onlySelected && !row.selected) {
+          const existingMatch = findMatchingTicketInLedger(row);
+          const isMatch = Boolean(existingMatch);
+
+          if (mode === 'SELECTED' && !row.selected) {
+            remaining.push(row);
+            return;
+          }
+          if (mode === 'UPDATES_ONLY' && !isMatch) {
+            remaining.push(row);
+            return;
+          }
+          if (mode === 'NEW_ONLY' && isMatch) {
             remaining.push(row);
             return;
           }
 
-          const existingMatch = findMatchingTicketInLedger(row);
           if (existingMatch) {
             applyStagedRowUpdateToExisting(existingMatch, row);
             updatedCount++;
@@ -4078,7 +4133,7 @@
         if (addedCount > 0 || updatedCount > 0) {
           const parts = [];
           if (addedCount > 0) parts.push(`added ${addedCount} new`);
-          if (updatedCount > 0) parts.push(`updated ${updatedCount} existing (Status, Last Response & Truck Down)`);
+          if (updatedCount > 0) parts.push(`synced ${updatedCount} existing (Status, Last Response & Truck Down)`);
           if (skippedCount > 0) parts.push(`${skippedCount} skipped missing Ticket # or Customer`);
           showToast(`Processed staged rows: ${parts.join(', ')}.`, 'success');
         } else if (skippedCount > 0) {
@@ -4774,8 +4829,10 @@
           }
         });
 
-        els.btnAuthorizeSelected.addEventListener('click', () => authorizeBatch(true));
-        els.btnAuthorizeAll.addEventListener('click', () => authorizeBatch(false));
+        els.btnSyncUpdatesOnly.addEventListener('click', () => authorizeBatch('UPDATES_ONLY'));
+        els.btnAddNewOnly.addEventListener('click', () => authorizeBatch('NEW_ONLY'));
+        els.btnAuthorizeSelected.addEventListener('click', () => authorizeBatch('SELECTED'));
+        els.btnAuthorizeAll.addEventListener('click', () => authorizeBatch('ALL'));
         els.btnClearStaging.addEventListener('click', () => {
           state.stagingRows = [];
           state.stagingWorkbook = null;

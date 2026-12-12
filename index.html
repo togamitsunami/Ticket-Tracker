@@ -2610,6 +2610,21 @@
       }
 
       /**
+       * Extracts and returns only the first name for an Agent.
+       * Handles both "First Last" and "Last, First" formats cleanly.
+       */
+      function formatAgentFirstName(val) {
+        if (val === null || val === undefined) return '';
+        const s = String(val).trim();
+        if (!s) return '';
+        if (s.includes(',')) {
+          const afterComma = s.split(',')[1]?.trim() || '';
+          return afterComma.split(/\s+/)[0] || s.split(',')[0].trim();
+        }
+        return s.split(/\s+/)[0];
+      }
+
+      /**
        * Scrubs Request No left-to-right:
        * - Prioritizes the first "Req ###" / "Request ###" match from left to right
        * - Strips periods ("Req. 42" -> "Req 042"), "#" signs, and trailing notes
@@ -2816,11 +2831,13 @@
               let migrated = false;
               state.tickets = parsed.map(t => {
                 const scrubbedReq = formatRequestNo(t.requestNo || '');
+                const normOwner = formatAgentFirstName(t.owner || '');
                 const normInv = normalizeInvoicedValue(t.invoiced, t.status);
                 const normResp = normalizeDateValue(t.lastResponse) || normalizeDateValue(t.dateCreated) || '';
                 const normTD = normalizeTruckDownValue(t.truckDown);
                 if (
                   scrubbedReq !== (t.requestNo || '') ||
+                  normOwner !== (t.owner || '') ||
                   normInv !== t.invoiced ||
                   normResp !== (t.lastResponse || '') ||
                   normTD !== Boolean(t.truckDown)
@@ -2830,6 +2847,7 @@
                 return {
                   ...t,
                   requestNo: scrubbedReq,
+                  owner: normOwner,
                   invoiced: normInv,
                   lastResponse: normResp,
                   truckDown: normTD
@@ -2858,12 +2876,23 @@
           const rawOwners = localStorage.getItem(STORAGE_KEYS.OWNERS);
           if (rawOwners) {
             const parsed = JSON.parse(rawOwners);
-            if (Array.isArray(parsed)) state.owners = parsed;
+            if (Array.isArray(parsed)) {
+              const seen = new Set();
+              const deduped = [];
+              parsed.forEach(o => {
+                const first = formatAgentFirstName(o);
+                if (first && !seen.has(first.toLowerCase())) {
+                  seen.add(first.toLowerCase());
+                  deduped.push(first);
+                }
+              });
+              state.owners = deduped.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+            }
           }
 
           const lastOwner = localStorage.getItem(STORAGE_KEYS.LAST_OWNER);
           if (lastOwner && els.inOwner) {
-            els.inOwner.value = lastOwner;
+            els.inOwner.value = formatAgentFirstName(lastOwner);
           }
         } catch (err) {
           console.error('Failed to load state:', err);
@@ -3604,7 +3633,7 @@
           customer: String(ticketObj.customer || '').trim(),
           tech: String(ticketObj.tech || '').trim(),
           techHours: parseHoursInput(ticketObj.techHours),
-          owner: String(ticketObj.owner || '').trim(),
+          owner: formatAgentFirstName(ticketObj.owner),
           dateCreated: normCreated,
           plannedFinish: normalizeDateValue(ticketObj.plannedFinish),
           lastResponse: normResponse,
@@ -3652,7 +3681,7 @@
           ticket.tech = val;
           if (val) learnDropdownValue('technicians', val);
         } else if (field === 'owner') {
-          const val = String(rawValue || '').trim();
+          const val = formatAgentFirstName(rawValue);
           ticket.owner = val;
           if (val) learnDropdownValue('owners', val);
         } else if (field === 'techHours') {
@@ -3913,7 +3942,7 @@
           const tech = String(getVal('tech') || '').trim();
           const rawTechHours = getVal('techHours');
           const techHours = rawTechHours === '' || rawTechHours === null || rawTechHours === undefined ? 0 : parseHoursInput(rawTechHours);
-          const owner = String(getVal('owner') || '').trim();
+          const owner = formatAgentFirstName(getVal('owner'));
           const dateCreated = normalizeDateValue(getVal('dateCreated')) || getTodayISO();
           const plannedFinish = normalizeDateValue(getVal('plannedFinish'));
           const rawLastResp = normalizeDateValue(getVal('lastResponse'));
@@ -4552,7 +4581,7 @@
             return;
           }
 
-          const ownerVal = String(els.inOwner.value || '').trim();
+          const ownerVal = formatAgentFirstName(els.inOwner.value);
           if (ownerVal) {
             localStorage.setItem(STORAGE_KEYS.LAST_OWNER, ownerVal);
           }
@@ -4967,6 +4996,8 @@
               row[field] = parseCurrencyInput(e.target.value);
             } else if (field === 'ticketNo') {
               row.ticketNo = cleanIdString(e.target.value);
+            } else if (field === 'owner') {
+              row.owner = formatAgentFirstName(e.target.value);
             } else {
               row[field] = e.target.value;
             }

@@ -1508,13 +1508,13 @@
     <div class="kpi-card">
       <div class="kpi-label">Actual Revenue</div>
       <div class="kpi-value text-positive" id="kpiActualRev">$0.00</div>
-      <div class="kpi-sub">Realized / Billed total</div>
+      <div class="kpi-sub" id="kpiActualSub">Invoiced (Yes) jobs only</div>
     </div>
 
     <div class="kpi-card">
       <div class="kpi-label">Revenue Variance</div>
       <div class="kpi-value" id="kpiVariance">$0.00</div>
-      <div class="kpi-sub" id="kpiVariancePct">Actual vs. Expected</div>
+      <div class="kpi-sub" id="kpiVariancePct">Invoiced Actual vs. Expected</div>
     </div>
   </section>
 
@@ -2101,6 +2101,7 @@
         kpiCompletedNote: document.getElementById('kpiCompletedNote'),
         kpiExpectedRev: document.getElementById('kpiExpectedRev'),
         kpiActualRev: document.getElementById('kpiActualRev'),
+        kpiActualSub: document.getElementById('kpiActualSub'),
         kpiVariance: document.getElementById('kpiVariance'),
         kpiVariancePct: document.getElementById('kpiVariancePct'),
 
@@ -2681,9 +2682,14 @@
           t => t.status === 'Completed' || t.status === 'Invoiced'
         ).length;
 
+        const invoicedRows = visibleRows.filter(
+          t => normalizeInvoicedValue(t.invoiced, t.status) === 'Yes'
+        );
+
         const expSum = visibleRows.reduce((acc, t) => acc + (parseFloat(t.expectedRev) || 0), 0);
-        const actSum = visibleRows.reduce((acc, t) => acc + (parseFloat(t.actualRev) || 0), 0);
-        const variance = actSum - expSum;
+        const invoicedExpSum = invoicedRows.reduce((acc, t) => acc + (parseFloat(t.expectedRev) || 0), 0);
+        const actSum = invoicedRows.reduce((acc, t) => acc + (parseFloat(t.actualRev) || 0), 0);
+        const variance = actSum - invoicedExpSum;
 
         els.kpiTotalTickets.textContent = total;
         els.kpiFilteredNote.textContent =
@@ -2696,16 +2702,21 @@
 
         els.kpiExpectedRev.textContent = formatCurrency(expSum);
         els.kpiActualRev.textContent = formatCurrency(actSum);
+        if (els.kpiActualSub) {
+          els.kpiActualSub.textContent = `From ${invoicedRows.length} Invoiced (Yes) job${invoicedRows.length === 1 ? '' : 's'}`;
+        }
 
         els.kpiVariance.textContent = (variance >= 0 ? '+' : '') + formatCurrency(variance);
         els.kpiVariance.className =
           'kpi-value ' + (variance > 0 ? 'text-positive' : variance < 0 ? 'text-negative' : '');
 
-        if (expSum > 0) {
-          const pct = ((variance / expSum) * 100).toFixed(1);
-          els.kpiVariancePct.textContent = `${variance >= 0 ? '+' : ''}${pct}% vs. expected`;
+        if (invoicedExpSum > 0) {
+          const pct = ((variance / invoicedExpSum) * 100).toFixed(1);
+          els.kpiVariancePct.textContent = `${variance >= 0 ? '+' : ''}${pct}% on Invoiced (Yes) jobs`;
         } else {
-          els.kpiVariancePct.textContent = 'Actual vs. Expected';
+          els.kpiVariancePct.textContent = invoicedRows.length > 0
+            ? 'Invoiced Actual vs. Expected'
+            : 'No Invoiced (Yes) jobs in view';
         }
       }
 

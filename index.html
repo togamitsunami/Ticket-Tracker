@@ -125,13 +125,18 @@
       user-select: none;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       background-color: #334155;
       border-color: #475569;
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-primary {
@@ -140,7 +145,7 @@
       color: #ffffff;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background-color: var(--accent-primary-hover);
       border-color: var(--accent-primary-hover);
     }
@@ -151,8 +156,29 @@
       color: #34d399;
     }
 
-    .btn-success:hover {
+    .btn-success:hover:not(:disabled) {
       background-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-refresh-version {
+      background-color: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #38bdf8;
+    }
+
+    .btn-refresh-version:hover:not(:disabled) {
+      background-color: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    @keyframes spinIcon {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-refresh-version.spinning svg {
+      animation: spinIcon 0.7s linear infinite;
     }
 
     .btn-danger-ghost {
@@ -162,7 +188,7 @@
       padding: 5px 8px;
     }
 
-    .btn-danger-ghost:hover {
+    .btn-danger-ghost:hover:not(:disabled) {
       color: #f87171;
       background-color: rgba(239, 68, 68, 0.12);
     }
@@ -232,8 +258,10 @@
 
     .entry-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       margin-bottom: 8px;
       font-size: 0.75rem;
       color: var(--text-secondary);
@@ -250,7 +278,7 @@
       display: grid;
       grid-template-columns:
         minmax(95px, 0.8fr)   /* Ticket # */
-        minmax(95px, 0.8fr)   /* Request # */
+        minmax(98px, 0.85fr)  /* Request # */
         minmax(150px, 1.4fr)  /* Customer Name */
         minmax(105px, 0.9fr)  /* Tech Assigned */
         minmax(115px, 1fr)    /* Ticket Owner */
@@ -974,8 +1002,10 @@
     .mapping-bar-header {
       grid-column: 1 / -1;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       font-size: 0.72rem;
       color: var(--text-secondary);
       margin-bottom: 2px;
@@ -1088,6 +1118,13 @@
     </div>
 
     <div class="header-actions">
+      <button type="button" class="btn btn-refresh-version" id="btnPullLatest" title="Clear browser & service worker caches and reload the latest version (preserves your saved tickets & learned lists)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Pull Latest Version
+      </button>
+
       <button type="button" class="btn" id="btnManageLists" title="View or prune learned Customers, Technicians, and Owners">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -1168,7 +1205,7 @@
         </div>
         <div class="dropzone-text">
           <strong>Drop Excel (.xlsx, .xls) or CSV file here to auto-fill & stage tickets</strong>
-          <span>Auto-detects columns, dates & revenue — review and individually authorize each line before adding to your list</span>
+          <span>Auto-detects columns, formats Request No as "Req ###" (or "Req ####"), and lets you authorize each line individually</span>
         </div>
       </div>
       <div class="dropzone-actions">
@@ -1248,7 +1285,7 @@
     <div class="entry-card">
       <div class="entry-header">
         <strong>+ Quick Ticket Entry</strong>
-        <span>Type & press <b>Enter</b> to log ticket • Dropdowns learn automatically</span>
+        <span>Type & press <b>Enter</b> to log ticket • Request No auto-formats as <b>Req ###</b> (or <b>Req ####</b>)</span>
       </div>
 
       <form id="ticketEntryForm" class="entry-form" autocomplete="off">
@@ -1261,7 +1298,7 @@
         <!-- 2. Request No -->
         <div class="field-group">
           <label for="inRequestNo">Request No</label>
-          <input type="text" id="inRequestNo" class="field-input cell-mono" placeholder="e.g. REQ-889" />
+          <input type="text" id="inRequestNo" class="field-input cell-mono" placeholder="e.g. 42 → Req 042" />
         </div>
 
         <!-- 3. Customer Name (Learning Combobox) -->
@@ -1445,7 +1482,7 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- ========================================================================
-       APPLICATION LOGIC (PURE VANILLA JS + LOCALSTORAGE)
+       APPLICATION LOGIC (PURE VANILLA JS + LOCALSTORAGE + SHEETJS / CSV)
        ======================================================================== -->
   <script>
     (function () {
@@ -1531,6 +1568,7 @@
         kpiVariance: document.getElementById('kpiVariance'),
         kpiVariancePct: document.getElementById('kpiVariancePct'),
 
+        btnPullLatest: document.getElementById('btnPullLatest'),
         btnManageLists: document.getElementById('btnManageLists'),
         btnCopyExcel: document.getElementById('btnCopyExcel'),
         btnExportCsv: document.getElementById('btnExportCsv'),
@@ -1567,7 +1605,7 @@
       };
 
       /* ======================================================================
-         UTILITIES
+         UTILITIES & REQUEST NUMBER FORMATTER
          ====================================================================== */
       function getTodayISO() {
         const now = new Date();
@@ -1604,6 +1642,79 @@
         return 'status-' + String(status || 'Open').replace(/\s+/g, '-');
       }
 
+      function cleanStringId(val) {
+        if (val === null || val === undefined) return '';
+        let s = String(val).trim();
+        // Strip stray .0 suffix caused by Excel numeric ID formatting (e.g., "1042.0" -> "1042")
+        if (/^\d+\.0+$/.test(s)) {
+          s = s.replace(/\.0+$/, '');
+        }
+        return s;
+      }
+
+      /**
+       * Formats Request No as "Req ###" (zero-padded to 3 digits for 1-3 digit numbers)
+       * or "Req ####" when 4 or more digits are present.
+       * Examples:
+       *   "5"        -> "Req 005"
+       *   "42"       -> "Req 042"
+       *   "123"      -> "Req 123"
+       *   "1234"     -> "Req 1234"
+       *   "REQ-89"   -> "Req 089"
+       *   "42, 1234" -> "Req 042, Req 1234"
+       */
+      function formatRequestNo(val) {
+        const cleaned = cleanStringId(val);
+        if (!cleaned) return '';
+
+        const formatSingleToken = (token) => {
+          const trimmed = token.trim();
+          if (!trimmed) return '';
+
+          // Strip common prefixes like "Req", "Request", "#", "-", ":"
+          const stripped = trimmed
+            .replace(/^(?:request|req|crn|sr)[\s#:\-]*/i, '')
+            .replace(/\.0+$/, '')
+            .trim();
+
+          if (!stripped) return '';
+
+          // Pure digits: pad to at least 3 digits; keep 4+ digits intact
+          if (/^\d+$/.test(stripped)) {
+            const normalizedDigits = String(parseInt(stripped, 10));
+            const padded = normalizedDigits.length < 3
+              ? normalizedDigits.padStart(3, '0')
+              : normalizedDigits;
+            return `Req ${padded}`;
+          }
+
+          // Alphanumeric code containing digits (e.g., "89A" -> "Req 089A")
+          const alphaNumMatch = stripped.match(/^(\d+)([A-Za-z\-_]+)$/);
+          if (alphaNumMatch) {
+            const normalizedDigits = String(parseInt(alphaNumMatch[1], 10));
+            const padded = normalizedDigits.length < 3
+              ? normalizedDigits.padStart(3, '0')
+              : normalizedDigits;
+            return `Req ${padded}${alphaNumMatch[2]}`;
+          }
+
+          return /^req\s+/i.test(trimmed)
+            ? trimmed.replace(/^req\s+/i, 'Req ')
+            : `Req ${stripped}`;
+        };
+
+        // Support comma, semicolon, or slash separated multi-request cells
+        if (/[,;\/]/.test(cleaned)) {
+          return cleaned
+            .split(/[,;\/]/)
+            .map(formatSingleToken)
+            .filter(Boolean)
+            .join(', ');
+        }
+
+        return formatSingleToken(cleaned);
+      }
+
       function showToast(message, type = 'info', actionBtn = null) {
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
@@ -1637,26 +1748,32 @@
         try {
           const rawTickets = localStorage.getItem(STORAGE_KEYS.TICKETS);
           if (rawTickets) {
-            state.tickets = JSON.parse(rawTickets);
+            const parsed = JSON.parse(rawTickets);
+            if (Array.isArray(parsed)) {
+              state.tickets = parsed;
+            }
           }
 
           const rawCustomers = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
           if (rawCustomers) {
-            state.customers = JSON.parse(rawCustomers);
+            const parsed = JSON.parse(rawCustomers);
+            if (Array.isArray(parsed)) state.customers = parsed;
           }
 
           const rawTechs = localStorage.getItem(STORAGE_KEYS.TECHS);
           if (rawTechs) {
             const parsedTechs = JSON.parse(rawTechs);
-            // Merge defaults so AH, JC, JJ, MT, GP are always present unless explicitly removed
-            state.technicians = Array.from(new Set([...DEFAULT_TECHS, ...parsedTechs]));
+            if (Array.isArray(parsedTechs)) {
+              state.technicians = Array.from(new Set([...DEFAULT_TECHS, ...parsedTechs]));
+            }
           } else {
             state.technicians = [...DEFAULT_TECHS];
           }
 
           const rawOwners = localStorage.getItem(STORAGE_KEYS.OWNERS);
           if (rawOwners) {
-            state.owners = JSON.parse(rawOwners);
+            const parsed = JSON.parse(rawOwners);
+            if (Array.isArray(parsed)) state.owners = parsed;
           }
 
           const lastOwner = localStorage.getItem(STORAGE_KEYS.LAST_OWNER);
@@ -1694,7 +1811,6 @@
         const exists = list.some(item => item.toLowerCase() === val.toLowerCase());
         if (!exists) {
           list.push(val);
-          // Keep customers and owners sorted alphabetically; keep technicians crew-first then alphabetical
           if (listKey === 'customers' || listKey === 'owners') {
             list.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
           }
@@ -1704,7 +1820,6 @@
       }
 
       function refreshLearnedDatalists() {
-        // Update native <datalist> elements
         els.dlCustomers.innerHTML = state.customers
           .map(c => `<option value="${escapeHtml(c)}"></option>`)
           .join('');
@@ -1738,9 +1853,10 @@
       }
 
       /* ======================================================================
-         CUSTOM LEARNING COMBOBOX UI (FOR INSTANT CLICK + TYPE FILTERING)
+         CUSTOM LEARNING COMBOBOX UI (INSTANT CLICK + TYPE FILTERING)
          ====================================================================== */
       function setupLearningCombobox(inputEl, menuEl, listKey) {
+        if (!inputEl || !menuEl) return;
         let activeIndex = -1;
 
         function renderMenu(filterText = '') {
@@ -1838,7 +1954,7 @@
       }
 
       /* ======================================================================
-         FILTERING, SORTING & RENDERING
+         FILTERING, SORTING & RENDERING ACTIVE LEDGER TABLE
          ====================================================================== */
       function getFilteredAndSortedTickets() {
         const q = state.filterSearch.trim().toLowerCase();
@@ -1877,7 +1993,6 @@
           return true;
         });
 
-        // Sort
         const col = state.sortCol;
         const dir = state.sortDir === 'asc' ? 1 : -1;
 
@@ -1892,14 +2007,12 @@
           }
 
           if (col === 'dateCreated' || col === 'plannedFinish') {
-            // Empty dates sort last
             if (!valA && !valB) return 0;
             if (!valA) return 1;
             if (!valB) return -1;
             return valA.localeCompare(valB) * dir;
           }
 
-          // Natural alphanumeric sort for Ticket #, Request No, Customer, Tech, Owner, Status
           return String(valA || '').localeCompare(String(valB || ''), undefined, {
             numeric: true,
             sensitivity: 'base'
@@ -1987,7 +2100,7 @@
               <td colspan="11">
                 <div class="empty-state">
                   <p>${state.tickets.length === 0 ? 'No service tickets logged yet.' : 'No tickets match your current search or filter.'}</p>
-                  <span>${state.tickets.length === 0 ? 'Use the Quick Ticket Entry bar above to add your first job.' : 'Try adjusting your status, technician, or keyword filter.'}</span>
+                  <span>${state.tickets.length === 0 ? 'Drop an Excel/CSV file above or use Quick Ticket Entry to add your first job.' : 'Try adjusting your status, technician, or keyword filter.'}</span>
                 </div>
               </td>
             </tr>`;
@@ -2055,7 +2168,7 @@
       function handleAddTicket(e) {
         e.preventDefault();
 
-        const ticketNo = els.inTicketNo.value.trim();
+        const ticketNo = cleanStringId(els.inTicketNo.value);
         const customer = els.inCustomer.value.trim();
 
         if (!ticketNo || !customer) {
@@ -2063,7 +2176,7 @@
           return;
         }
 
-        const requestNo = els.inRequestNo.value.trim();
+        const requestNo = formatRequestNo(els.inRequestNo.value);
         const tech = els.inTech.value.trim();
         const owner = els.inOwner.value.trim();
         const dateCreated = els.inDateCreated.value || getTodayISO();
@@ -2100,7 +2213,7 @@
         refreshLearnedDatalists();
         renderTable();
 
-        // Reset rapid entry bar (keep Date Created = today and Owner = last owner for speed)
+        // Reset rapid entry bar
         els.inTicketNo.value = '';
         els.inRequestNo.value = '';
         els.inCustomer.value = '';
@@ -2122,6 +2235,10 @@
         if (field === 'expectedRev' || field === 'actualRev') {
           const parsed = rawValue === '' ? 0 : parseFloat(rawValue);
           ticket[field] = isNaN(parsed) ? 0 : parsed;
+        } else if (field === 'requestNo') {
+          ticket[field] = formatRequestNo(rawValue);
+        } else if (field === 'ticketNo') {
+          ticket[field] = cleanStringId(rawValue);
         } else {
           ticket[field] = rawValue.trim();
         }
@@ -2135,7 +2252,6 @@
           learnValue('owners', ticket.owner);
         }
 
-        // Immediately update status pill styling if status changed
         if (field === 'status' && targetEl) {
           targetEl.className = `status-select ${statusToClass(ticket.status)}`;
         }
@@ -2361,6 +2477,47 @@
         reader.readAsText(file);
       }
 
+      /**
+       * Preserves localStorage data, clears Cache API & Service Workers,
+       * and forces a cache-busting reload via _v= timestamp parameter.
+       */
+      async function pullLatestVersion() {
+        const btn = els.btnPullLatest;
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add('spinning');
+        }
+
+        // Persist current state in localStorage before clearing HTTP/SW caches
+        saveState();
+        showToast('Clearing cache & pulling latest version...', 'info');
+
+        try {
+          if ('caches' in window) {
+            const cacheNames = await caches.keys();
+            await Promise.all(cacheNames.map(name => caches.delete(name)));
+          }
+          if ('serviceWorker' in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations.map(reg => reg.unregister()));
+          }
+        } catch (err) {
+          console.warn('Cache/ServiceWorker cleanup note:', err);
+        }
+
+        // Short delay so the user sees feedback before navigating with cache-busting query param
+        setTimeout(() => {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('_v', Date.now().toString());
+            window.location.replace(url.toString());
+          } catch (e) {
+            const base = window.location.href.split('?')[0];
+            window.location.href = `${base}?_v=${Date.now()}`;
+          }
+        }, 450);
+      }
+
       /* ======================================================================
          EXCEL / CSV PARSING, FUZZY COLUMN MAPPING & INDIVIDUAL AUTHORIZATION
          ====================================================================== */
@@ -2390,16 +2547,6 @@
         status: 'Job Status'
       };
 
-      function cleanStringId(val) {
-        if (val === null || val === undefined) return '';
-        let s = String(val).trim();
-        // Strip stray .0 suffix caused by Excel numeric ID formatting (e.g., "1042.0" -> "1042")
-        if (/^\d+\.0+$/.test(s)) {
-          s = s.replace(/\.0+$/, '');
-        }
-        return s;
-      }
-
       function parseCurrencyCell(val) {
         if (val === null || val === undefined || val === '') return 0;
         if (typeof val === 'number') return isNaN(val) ? 0 : val;
@@ -2411,14 +2558,13 @@
       function normalizeSpreadsheetDate(val) {
         if (val === null || val === undefined || val === '') return '';
 
-        // Handle JS Date object (if cellDates: true)
         if (val instanceof Date && !isNaN(val.getTime())) {
           const offset = val.getTimezoneOffset();
           const local = new Date(val.getTime() - offset * 60000);
           return local.toISOString().split('T')[0];
         }
 
-        // Handle Excel Serial Date Number (e.g. 46367 -> 2026-12-11)
+        // Excel Serial Date Number (e.g. 46367 -> 2026-12-11)
         if (typeof val === 'number' && val > 20000 && val < 90000) {
           const utcDays = Math.floor(val - 25569);
           const utcValue = utcDays * 86400 * 1000;
@@ -2431,16 +2577,14 @@
         const str = String(val).trim();
         if (!str) return '';
 
-        // Already YYYY-MM-DD
         if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
           return str.slice(0, 10);
         }
 
-        // MM/DD/YYYY or M/D/YY
         const slashMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
         if (slashMatch) {
-          let month = slashMatch[1].padStart(2, '0');
-          let day = slashMatch[2].padStart(2, '0');
+          const month = slashMatch[1].padStart(2, '0');
+          const day = slashMatch[2].padStart(2, '0');
           let year = slashMatch[3];
           if (year.length === 2) year = '20' + year;
           return `${year}-${month}-${day}`;
@@ -2470,6 +2614,57 @@
         if (raw.includes('canc') || raw.includes('void')) return 'Cancelled';
 
         return 'Open';
+      }
+
+      /**
+       * Built-in RFC-4180 compliant CSV parser fallback when offline / CDN unavailable
+       */
+      function parseCsvFallback(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cell += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(cell);
+              cell = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(cell);
+              rows.push(row);
+              row = [];
+              cell = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(cell);
+              rows.push(row);
+              row = [];
+              cell = '';
+            } else {
+              cell += ch;
+            }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell);
+          rows.push(row);
+        }
+        return rows;
       }
 
       /**
@@ -2505,7 +2700,6 @@
           return text || `Column ${idx + 1}`;
         });
 
-        // Build fuzzy mapping from field -> column index
         const mapping = {};
         const usedCols = new Set();
 
@@ -2541,10 +2735,45 @@
         return { headerRowIndex: bestRowIdx, headers, mapping };
       }
 
+      function applyParsedRowsToStaging(rawRows, fileName) {
+        if (!rawRows || rawRows.length < 2) {
+          showToast('Selected worksheet has no data rows.', 'warning');
+          return;
+        }
+
+        state.rawSheetRows = rawRows;
+        const { headerRowIndex, headers, mapping } = detectHeaderRowAndMapping(rawRows);
+        state.headerRowIndex = headerRowIndex;
+        state.sheetHeaders = headers;
+        state.columnMap = mapping;
+
+        renderMappingBar();
+        rebuildStagedRowsFromMapping();
+
+        els.stagingFileLabel.textContent = fileName;
+        els.stagingPanel.classList.add('open');
+        showToast(`Loaded ${state.stagedTickets.length} rows into Staging Queue for review.`, 'success');
+      }
+
       function handleSpreadsheetFile(file) {
         if (!file) return;
+        const isCsv = /\.csv$/i.test(file.name);
+
+        // Fallback to native CSV reader if SheetJS CDN is unavailable
         if (typeof XLSX === 'undefined') {
-          showToast('Spreadsheet parser (SheetJS) failed to load. Check internet connection.', 'warning');
+          if (isCsv) {
+            const textReader = new FileReader();
+            textReader.onload = (ev) => {
+              state.workbook = null;
+              state.importFileName = file.name;
+              els.stagingSheetSelect.style.display = 'none';
+              const rows = parseCsvFallback(ev.target.result);
+              applyParsedRowsToStaging(rows, file.name);
+            };
+            textReader.readAsText(file);
+          } else {
+            showToast('Excel parser library is offline. Please save as .csv or connect to internet.', 'warning');
+          }
           return;
         }
 
@@ -2556,7 +2785,6 @@
             state.workbook = workbook;
             state.importFileName = file.name;
 
-            // Populate worksheet dropdown if multiple sheets exist
             if (workbook.SheetNames.length > 1) {
               els.stagingSheetSelect.innerHTML = workbook.SheetNames
                 .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
@@ -2576,33 +2804,16 @@
       }
 
       function loadWorksheetIntoStaging(sheetName) {
+        if (!state.workbook) return;
         const sheet = state.workbook.Sheets[sheetName];
         if (!sheet) return;
 
         const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-        if (!rawRows || rawRows.length < 2) {
-          showToast('Selected worksheet has no data rows.', 'warning');
-          return;
-        }
-
-        state.rawSheetRows = rawRows;
-        const { headerRowIndex, headers, mapping } = detectHeaderRowAndMapping(rawRows);
-        state.headerRowIndex = headerRowIndex;
-        state.sheetHeaders = headers;
-        state.columnMap = mapping;
-
-        renderMappingBar();
-        rebuildStagedRowsFromMapping();
-
-        els.stagingFileLabel.textContent = state.importFileName;
-        els.stagingPanel.classList.add('open');
-        showToast(`Loaded ${state.stagedTickets.length} rows into Staging Queue for review.`, 'success');
+        applyParsedRowsToStaging(rawRows, state.importFileName);
       }
 
       function renderMappingBar() {
         const headerNote = `Detected header row: Row ${state.headerRowIndex + 1}`;
-        els.mappingHeaderRowNote.textContent = headerNote;
-
         const optionsHtml =
           `<option value="-1">— Unmapped —</option>` +
           state.sheetHeaders
@@ -2629,7 +2840,6 @@
           </div>
           ${itemsHtml}`;
 
-        // Set selected values
         els.stagingMappingBar.querySelectorAll('select[data-map-field]').forEach(sel => {
           const field = sel.getAttribute('data-map-field');
           sel.value = state.columnMap[field] !== undefined ? String(state.columnMap[field]) : '-1';
@@ -2644,7 +2854,6 @@
 
         for (let r = startRow; r < state.rawSheetRows.length; r++) {
           const row = state.rawSheetRows[r] || [];
-          // Skip completely empty rows
           if (row.every(cell => String(cell || '').trim() === '')) continue;
 
           const getVal = (field) => {
@@ -2653,7 +2862,7 @@
           };
 
           const ticketNo = cleanStringId(getVal('ticketNo'));
-          const requestNo = cleanStringId(getVal('requestNo'));
+          const requestNo = formatRequestNo(getVal('requestNo'));
           const customer = String(getVal('customer') || '').trim();
           const tech = String(getVal('tech') || '').trim();
           const owner = String(getVal('owner') || '').trim();
@@ -2687,13 +2896,13 @@
       }
 
       function isDuplicateInLedger(stagedRow) {
-        const tNo = (stagedRow.ticketNo || '').trim().toLowerCase();
-        const rNo = (stagedRow.requestNo || '').trim().toLowerCase();
+        const tNo = cleanStringId(stagedRow.ticketNo).toLowerCase();
+        const rNo = formatRequestNo(stagedRow.requestNo).toLowerCase();
         if (!tNo && !rNo) return false;
 
         return state.tickets.some(existing => {
-          const exT = (existing.ticketNo || '').trim().toLowerCase();
-          const exR = (existing.requestNo || '').trim().toLowerCase();
+          const exT = cleanStringId(existing.ticketNo).toLowerCase();
+          const exR = formatRequestNo(existing.requestNo).toLowerCase();
           return (tNo && exT && tNo === exT) || (rNo && exR && rNo === exR);
         });
       }
@@ -2732,7 +2941,7 @@
                   </div>
                 </td>
                 <td>
-                  <input type="text" class="cell-edit cell-mono" data-sfield="requestNo" value="${escapeHtml(s.requestNo)}" placeholder="—" style="min-width:84px;" />
+                  <input type="text" class="cell-edit cell-mono" data-sfield="requestNo" value="${escapeHtml(s.requestNo)}" placeholder="—" style="min-width:88px;" />
                 </td>
                 <td>
                   <input type="text" class="cell-edit" data-sfield="customer" list="dlCustomers" value="${escapeHtml(s.customer)}" placeholder="Required" style="min-width:140px;" />
@@ -2778,7 +2987,7 @@
         if (idx === -1) return false;
 
         const item = state.stagedTickets[idx];
-        const ticketNo = (item.ticketNo || '').trim();
+        const ticketNo = cleanStringId(item.ticketNo);
         const customer = (item.customer || '').trim();
 
         if (!ticketNo || !customer) {
@@ -2791,7 +3000,7 @@
         const newTicket = {
           id: generateId(),
           ticketNo,
-          requestNo: (item.requestNo || '').trim(),
+          requestNo: formatRequestNo(item.requestNo),
           customer,
           tech: (item.tech || '').trim(),
           owner: (item.owner || '').trim(),
@@ -2804,12 +3013,10 @@
 
         state.tickets.unshift(newTicket);
 
-        // Learn Customer, Tech, and Owner into dropdown lists
         learnValue('customers', newTicket.customer);
         if (newTicket.tech) learnValue('technicians', newTicket.tech);
         if (newTicket.owner) learnValue('owners', newTicket.owner);
 
-        // Remove from staging queue
         state.stagedTickets.splice(idx, 1);
 
         if (!silent) {
@@ -2855,6 +3062,13 @@
       function initEventListeners() {
         // Entry Form Submit
         els.form.addEventListener('submit', handleAddTicket);
+
+        // Auto-format Request No on blur in Quick Ticket Entry
+        els.inRequestNo.addEventListener('blur', () => {
+          if (els.inRequestNo.value.trim()) {
+            els.inRequestNo.value = formatRequestNo(els.inRequestNo.value);
+          }
+        });
 
         // Excel / CSV Drag-and-Drop & Staging Listeners
         els.excelDropzone.addEventListener('click', (e) => {
@@ -2962,6 +3176,10 @@
 
           if (sfield === 'expectedRev' || sfield === 'actualRev') {
             item[sfield] = parseFloat(e.target.value) || 0;
+          } else if (sfield === 'requestNo') {
+            item[sfield] = formatRequestNo(e.target.value);
+          } else if (sfield === 'ticketNo') {
+            item[sfield] = cleanStringId(e.target.value);
           } else {
             item[sfield] = e.target.value.trim();
           }
@@ -2971,6 +3189,13 @@
           }
           if (sfield === 'ticketNo' || sfield === 'requestNo') {
             renderStagingTable();
+          }
+        });
+
+        els.stagingTbody.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && e.target.classList.contains('cell-edit')) {
+            e.preventDefault();
+            e.target.blur();
           }
         });
 
@@ -3006,7 +3231,7 @@
           renderTable();
         });
 
-        // Inline Cell Edits (change event handles blur/Enter on inputs and immediate change on selects/dates)
+        // Inline Cell Edits in Active Ledger
         els.tbody.addEventListener('change', (e) => {
           const field = e.target.getAttribute('data-field');
           if (!field) return;
@@ -3015,7 +3240,6 @@
           handleInlineCellUpdate(tr.getAttribute('data-id'), field, e.target.value, e.target);
         });
 
-        // Commit inline text/number edits when pressing Enter
         els.tbody.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && e.target.classList.contains('cell-edit')) {
             e.preventDefault();
@@ -3059,6 +3283,7 @@
         });
 
         // Header Data Portability & Modal Actions
+        els.btnPullLatest.addEventListener('click', pullLatestVersion);
         els.btnExportCsv.addEventListener('click', exportToCSV);
         els.btnCopyExcel.addEventListener('click', copyForExcel);
         els.btnBackupJson.addEventListener('click', backupJSON);
@@ -3100,13 +3325,19 @@
       }
 
       // Bootstrap Application
-      window.addEventListener('DOMContentLoaded', () => {
+      function bootstrap() {
         els.inDateCreated.value = getTodayISO();
         loadState();
         refreshLearnedDatalists();
         initEventListeners();
         renderTable();
-      });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrap);
+      } else {
+        bootstrap();
+      }
     })();
   </script>
 </body>

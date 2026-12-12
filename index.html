@@ -330,28 +330,6 @@
       font-size: 0.74rem;
     }
 
-    .entry-form {
-      display: grid;
-      grid-template-columns:
-        minmax(92px, 0.8fr)   /* Ticket # */
-        minmax(84px, 0.7fr)   /* Truck Down */
-        minmax(94px, 0.82fr)  /* Request # */
-        minmax(140px, 1.35fr) /* Customer Name */
-        minmax(95px, 0.85fr)  /* Tech Assigned */
-        minmax(78px, 0.65fr)  /* Tech Hours */
-        minmax(110px, 0.95fr) /* Agent */
-        minmax(118px, 0.9fr)  /* Date Created */
-        minmax(118px, 0.9fr)  /* Planned Finish */
-        minmax(118px, 0.9fr)  /* Last Response */
-        minmax(98px, 0.82fr)  /* Expected Rev */
-        minmax(98px, 0.82fr)  /* Actual Rev */
-        minmax(124px, 0.95fr) /* Job Status */
-        minmax(86px, 0.68fr)  /* Invoiced Y/N */
-        auto;                 /* Submit Button */
-      gap: 8px;
-      align-items: end;
-    }
-
     @media (max-width: 1680px) {
       .entry-form {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
@@ -709,6 +687,11 @@
         auto;                 /* Submit Button */
       gap: 8px;
       align-items: end;
+    }
+
+    .table-wrapper {
+      padding: 4px 20px 24px 20px;
+      flex: 1;
     }
 
     .table-container {
@@ -1433,7 +1416,7 @@
 
     .dropzone-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 10px;
     }
 
@@ -1470,6 +1453,18 @@
       box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.16);
     }
 
+    .dropzone-bar.dropzone-tech {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.09) 0%, rgba(30, 41, 59, 0.95) 100%);
+      border-color: #78552b;
+    }
+
+    .dropzone-bar.dropzone-tech:hover,
+    .dropzone-bar.dropzone-tech.drag-over {
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(30, 41, 59, 0.98) 100%);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+    }
+
     .dropzone-info {
       display: flex;
       align-items: center;
@@ -1495,6 +1490,12 @@
       background: rgba(168, 85, 247, 0.16);
       border-color: rgba(192, 132, 252, 0.45);
       color: #c084fc;
+    }
+
+    .dropzone-icon.tech-icon {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fbbf24;
     }
 
     .dropzone-text strong {
@@ -1944,7 +1945,7 @@
   </section>
 
   <!-- ========================================================================
-       EXCEL / CSV DRAG-AND-DROP IMPORT & INDIVIDUAL AUTHORIZATION STAGING
+       EXCEL / CSV DRAG-AND-DROP IMPORT & INDIVIDUAL AUTHORIZATION MODULE
        ======================================================================== -->
   <section class="import-section" aria-label="Excel and CSV Spreadsheet Import">
     <div class="dropzone-grid">
@@ -1986,6 +1987,78 @@
           </button>
           <input type="file" id="filePfExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
         </div>
+      </div>
+
+      <div class="dropzone-bar dropzone-tech" id="techDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to sync Technician first name and summed Work Hours by Request No">
+        <div class="dropzone-info">
+          <div class="dropzone-icon tech-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong>Drop Dispatch Sheet to Sync Technician &amp; Hours by Request No</strong>
+            <span>Maps "Resource ID" → Tech first name &amp; sums "Work Hours" per Request No</span>
+          </div>
+        </div>
+        <div class="dropzone-actions">
+          <button type="button" class="btn" id="btnBrowseTechExcel" style="border-color: rgba(251, 191, 36, 0.5); color: #fde68a; background: rgba(245, 158, 11, 0.16);">
+            Browse Dispatch
+          </button>
+          <input type="file" id="fileTechExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Technician & Work Hours Sync Preview Panel (Visible when dispatch sheet is dropped) -->
+    <div class="staging-panel" id="techStagingPanel" style="border-color: #fbbf24;">
+      <div class="staging-header" style="background: linear-gradient(90deg, rgba(245, 158, 11, 0.2) 0%, rgba(22, 32, 51, 0.95) 100%);">
+        <div class="staging-title-group">
+          <span class="staging-badge" style="background: rgba(245, 158, 11, 0.22); border-color: rgba(251, 191, 36, 0.5); color: #fde68a;">Technician &amp; Hours Sync</span>
+          <span class="staging-file-meta" id="techFileLabel">dispatch.xlsx</span>
+          <select id="techSheetSelect" class="filter-select" style="height:28px; font-size:0.76rem; display:none;" aria-label="Select Dispatch Worksheet"></select>
+          <span style="font-size:0.76rem; color:var(--text-secondary);" id="techCountLabel">0 matched updates</span>
+        </div>
+
+        <div class="staging-toolbar">
+          <button type="button" class="btn" id="btnToggleTechMapping" style="padding:5px 10px; font-size:0.75rem;">
+            Column Mapping
+          </button>
+          <button type="button" class="btn btn-primary" id="btnApplySelectedTech" style="padding:5px 10px; font-size:0.75rem; background:#d97706; border-color:#d97706;">
+            ✓ Apply Selected (<span id="selectedTechCount">0</span>)
+          </button>
+          <button type="button" class="btn btn-success" id="btnApplyAllTech" style="padding:5px 10px; font-size:0.75rem;">
+            ✓✓ Apply All Updates
+          </button>
+          <button type="button" class="btn btn-danger-ghost" id="btnClearTechStaging" style="font-size:0.75rem; color:#f87171;">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Column Mapping Bar for Technician & Work Hours Sync -->
+      <div class="mapping-bar" id="techMappingBar" style="display:none;"></div>
+
+      <!-- Matched Technician & Hours Updates Table -->
+      <div class="staging-table-wrap" style="max-height: 240px;">
+        <table class="staging-table">
+          <thead>
+            <tr>
+              <th class="no-sort" style="width:32px; text-align:center;">
+                <input type="checkbox" id="chkTechSelectAll" class="staging-checkbox" title="Select / Deselect All" />
+              </th>
+              <th class="no-sort col-compact">Request No</th>
+              <th class="no-sort col-compact">Matched Ticket #</th>
+              <th class="no-sort col-customer">Customer Name</th>
+              <th class="no-sort">Current Tech</th>
+              <th class="no-sort">New Tech (First Name)</th>
+              <th class="no-sort num-col col-compact">Curr Hrs</th>
+              <th class="no-sort num-col col-compact">Summed Work Hrs</th>
+              <th class="no-sort" style="text-align:right; min-width:118px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="techStagingTbody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -2598,7 +2671,18 @@
         pfMatches: [],
         pfUnmatchedCount: 0,
         pfAlreadyCurrentCount: 0,
-        showPfMappingBar: false
+        showPfMappingBar: false,
+        // Technician & Work Hours Sync Dropzone State (Resource ID -> Technician First Name, Work Hours -> Summed Tech Hours)
+        techWorkbook: null,
+        techFileName: '',
+        techRawRows: [],
+        techHeaders: [],
+        techHeaderRowIdx: 0,
+        techColMap: { requestNo: -1, resourceId: -1, workHours: -1 },
+        techMatches: [],
+        techUnmatchedCount: 0,
+        techAlreadyCurrentCount: 0,
+        showTechMappingBar: false
       };
 
       // Canonical Field Metadata for Auto-Mapping & Display
@@ -2708,10 +2792,12 @@
         monthlySection: document.getElementById('monthlySection'),
         monthlyTbody: document.getElementById('monthlyTbody'),
 
-        // Staging & Excel Dropzone References
+        // Main Spreadsheet Import Dropzone & Staging
         excelDropzone: document.getElementById('excelDropzone'),
         btnBrowseExcel: document.getElementById('btnBrowseExcel'),
         fileExcelInput: document.getElementById('fileExcelInput'),
+
+        // Planned Finish Sync Dropzone & Staging
         pfDropzone: document.getElementById('pfDropzone'),
         btnBrowsePfExcel: document.getElementById('btnBrowsePfExcel'),
         filePfExcelInput: document.getElementById('filePfExcelInput'),
@@ -2727,6 +2813,23 @@
         selectedPfCount: document.getElementById('selectedPfCount'),
         btnApplyAllPf: document.getElementById('btnApplyAllPf'),
         btnClearPfStaging: document.getElementById('btnClearPfStaging'),
+
+        // Technician Sync Dropzone & Staging
+        techDropzone: document.getElementById('techDropzone'),
+        btnBrowseTechExcel: document.getElementById('btnBrowseTechExcel'),
+        fileTechExcelInput: document.getElementById('fileTechExcelInput'),
+        techStagingPanel: document.getElementById('techStagingPanel'),
+        techFileLabel: document.getElementById('techFileLabel'),
+        techSheetSelect: document.getElementById('techSheetSelect'),
+        techCountLabel: document.getElementById('techCountLabel'),
+        btnToggleTechMapping: document.getElementById('btnToggleTechMapping'),
+        techMappingBar: document.getElementById('techMappingBar'),
+        chkTechSelectAll: document.getElementById('chkTechSelectAll'),
+        techStagingTbody: document.getElementById('techStagingTbody'),
+        btnApplySelectedTech: document.getElementById('btnApplySelectedTech'),
+        selectedTechCount: document.getElementById('selectedTechCount'),
+        btnApplyAllTech: document.getElementById('btnApplyAllTech'),
+        btnClearTechStaging: document.getElementById('btnClearTechStaging'),
         stagingPanel: document.getElementById('stagingPanel'),
         stagingFileLabel: document.getElementById('stagingFileLabel'),
         stagingSheetSelect: document.getElementById('stagingSheetSelect'),
@@ -2825,7 +2928,7 @@
       }
 
       /**
-       * Extracts and returns only the first name for an Agent.
+       * Extracts and returns only the first name for an Agent or Technician.
        * Handles both "First Last" and "Last, First" formats cleanly.
        */
       function formatAgentFirstName(val) {
@@ -2882,7 +2985,14 @@
       function parseHoursInput(val) {
         if (val === null || val === undefined || val === '') return 0;
         if (typeof val === 'number') return isNaN(val) ? 0 : Math.max(0, Math.round(val * 100) / 100);
-        const cleaned = String(val).replace(/[^0-9.-]/g, '');
+        const s = String(val).trim();
+        // Support "HH:MM" duration format if present in dispatch exports
+        const colonMatch = s.match(/^(\d+):(\d{1,2})(?::\d{1,2})?$/);
+        if (colonMatch) {
+          const hrs = parseInt(colonMatch[1], 10) + parseInt(colonMatch[2], 10) / 60;
+          return Math.max(0, Math.round(hrs * 100) / 100);
+        }
+        const cleaned = s.replace(/[^0-9.-]/g, '');
         const parsed = parseFloat(cleaned);
         return isNaN(parsed) ? 0 : Math.max(0, Math.round(parsed * 100) / 100);
       }
@@ -4097,6 +4207,10 @@
           row.forEach(cell => {
             const txt = String(cell || '').trim().toLowerCase();
             if (!txt) return;
+            if (txt.includes('resource id') || txt.includes('work hours') || txt === 'hours') {
+              score += 2;
+              return;
+            }
             for (const key of Object.keys(HEADER_SYNONYMS)) {
               if (HEADER_SYNONYMS[key].some(syn => txt === syn || txt.includes(syn))) {
                 score += 2;
@@ -4623,7 +4737,7 @@
 
         const fields = [
           { key: 'requestNo', label: 'Request No Column' },
-          { key: 'plannedFinish', label: 'Planned Finish Column' }
+          { key: 'plannedFinish', label: 'Planned Finish Date Column' }
         ];
 
         const itemsHtml = fields
@@ -4651,7 +4765,7 @@
         bar.innerHTML = `
           <div class="mapping-bar-header">
             <span><strong>Schedule Sheet Column Mapping</strong> — Detected header on row ${state.pfHeaderRowIdx + 1}:</span>
-            <span>Matches existing tickets by Request No</span>
+            <span>Matches Request No against existing tickets &amp; updates Planned Finish</span>
           </div>
           ${itemsHtml}`;
       }
@@ -4662,7 +4776,6 @@
         const reqIdx = state.pfColMap.requestNo;
         const pfIdx = state.pfColMap.plannedFinish;
 
-        // Build lookup of Request No -> array of matching active tickets
         const ticketsByReq = new Map();
         state.tickets.forEach(t => {
           const normReq = formatRequestNo(t.requestNo).toLowerCase();
@@ -4671,7 +4784,6 @@
           ticketsByReq.get(normReq).push(t);
         });
 
-        // Deduplicate spreadsheet rows by Request No (last non-empty Planned Finish wins)
         const incomingByReq = new Map();
         let unmatched = 0;
 
@@ -4765,7 +4877,7 @@
                 <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
                 <td><span class="cell-mono" style="color:var(--text-secondary);">${escapeHtml(r.currentPlannedFinish || '(Blank)')}</span></td>
                 <td>
-                  <input type="date" class="cell-edit cell-date" data-pf-field="newPlannedFinish" value="${escapeHtml(r.newPlannedFinish)}" style="color:#34d399; font-weight:600;" />
+                  <input type="date" class="cell-edit cell-date" data-pf-field="newPlannedFinish" value="${escapeHtml(r.newPlannedFinish)}" style="color:#34d399; font-weight:700;" />
                 </td>
                 <td style="text-align:right; white-space:nowrap;">
                   <button type="button" class="btn-authorize btn-apply-single-pf" title="Update Planned Finish on ticket ${escapeHtml(r.ticketNo)}">
@@ -4796,9 +4908,8 @@
           }
 
           const ticket = state.tickets.find(t => t.id === item.ticketId);
-          const validDate = normalizeDateValue(item.newPlannedFinish);
-          if (ticket && validDate) {
-            ticket.plannedFinish = validDate;
+          if (ticket && item.newPlannedFinish) {
+            ticket.plannedFinish = normalizeDateValue(item.newPlannedFinish);
             updatedCount++;
           }
         });
@@ -4806,7 +4917,7 @@
         if (updatedCount > 0) {
           saveState();
           renderTable();
-          showToast(`Updated Planned Finish date on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
+          showToast(`Updated Planned Finish on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
         }
 
         state.pfMatches = remaining;
@@ -4875,6 +4986,371 @@
           } catch (err) {
             console.error('Schedule spreadsheet parse error:', err);
             showToast('Could not parse schedule spreadsheet. Verify format and try again.', 'warning');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      /* ======================================================================
+         TECHNICIAN & WORK HOURS SYNC DROPZONE (RESOURCE ID & SUMMED WORK HOURS BY REQUEST NO)
+         ====================================================================== */
+      function findResourceIdColumnIndex(headers) {
+        let exactIdx = -1;
+        let partialIdx = -1;
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          if (norm === 'resource id' || norm === 'resourceid') {
+            if (exactIdx === -1) exactIdx = idx;
+          } else if (norm.includes('resource id') && partialIdx === -1) {
+            partialIdx = idx;
+          }
+        });
+        if (exactIdx !== -1) return exactIdx;
+        if (partialIdx !== -1) return partialIdx;
+        const fallback = buildAutoColumnMap(headers);
+        return fallback.tech ?? -1;
+      }
+
+      function findWorkHoursColumnIndex(headers) {
+        let bestIdx = -1;
+        let bestRank = 0;
+        const exactSyns = ['work hours', 'workhours', 'work hrs', 'tech hours', 'labor hours', 'actual hours', 'hours'];
+        const partialSyns = ['work hour', 'work hr', 'labor hour', 'actual hour', 'hours', 'hrs'];
+
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          for (const syn of exactSyns) {
+            if (norm === syn && bestRank < 3) {
+              bestRank = 3;
+              bestIdx = idx;
+            }
+          }
+          for (const syn of partialSyns) {
+            if (norm.includes(syn) && bestRank < 2) {
+              bestRank = 2;
+              bestIdx = idx;
+            }
+          }
+        });
+        return bestIdx;
+      }
+
+      function renderTechMappingControls() {
+        const bar = els.techMappingBar;
+        if (!bar) return;
+        bar.style.display = state.showTechMappingBar ? 'grid' : 'none';
+        if (!state.showTechMappingBar) return;
+
+        const fields = [
+          { key: 'requestNo', label: 'Request No Column' },
+          { key: 'resourceId', label: 'Resource ID (Technician) Column' },
+          { key: 'workHours', label: 'Work Hours Column (Summed)' }
+        ];
+
+        const itemsHtml = fields
+          .map(f => {
+            const currentIdx = state.techColMap[f.key] ?? -1;
+            const optsHtml =
+              `<option value="-1">— Ignore —</option>` +
+              state.techHeaders
+                .map(
+                  (h, idx) =>
+                    `<option value="${idx}" ${currentIdx === idx ? 'selected' : ''}>Col ${idx + 1}: ${escapeHtml(h || '(Blank)')}</option>`
+                )
+                .join('');
+
+            return `
+              <div class="mapping-item">
+                <label>${escapeHtml(f.label)}</label>
+                <select class="mapping-select ${currentIdx >= 0 ? 'mapped' : ''}" data-tech-map-field="${f.key}">
+                  ${optsHtml}
+                </select>
+              </div>`;
+          })
+          .join('');
+
+        bar.innerHTML = `
+          <div class="mapping-bar-header">
+            <span><strong>Dispatch Sheet Column Mapping</strong> — Detected header on row ${state.techHeaderRowIdx + 1}:</span>
+            <span>Extracts Technician first name from Resource ID &amp; sums Work Hours per Request No</span>
+          </div>
+          ${itemsHtml}`;
+      }
+
+      function rebuildTechMatchesFromRaw() {
+        const aoa = state.techRawRows;
+        const startRow = state.techHeaderRowIdx + 1;
+        const reqIdx = state.techColMap.requestNo;
+        const resIdx = state.techColMap.resourceId;
+        const hrsIdx = state.techColMap.workHours;
+        const hasHoursCol = hrsIdx !== undefined && hrsIdx >= 0;
+
+        const ticketsByReq = new Map();
+        state.tickets.forEach(t => {
+          const normReq = formatRequestNo(t.requestNo).toLowerCase();
+          if (!normReq) return;
+          if (!ticketsByReq.has(normReq)) ticketsByReq.set(normReq, []);
+          ticketsByReq.get(normReq).push(t);
+        });
+
+        const incomingByReq = new Map();
+        let unmatched = 0;
+
+        for (let r = startRow; r < aoa.length; r++) {
+          const row = aoa[r] || [];
+          const rawReq = reqIdx >= 0 ? row[reqIdx] : '';
+          const rawRes = resIdx >= 0 ? row[resIdx] : '';
+          const rawHrs = hasHoursCol ? row[hrsIdx] : '';
+
+          const formattedReq = formatRequestNo(rawReq);
+          if (!formattedReq) continue;
+
+          const firstName = formatAgentFirstName(rawRes);
+          const rowHours = hasHoursCol ? parseHoursInput(rawHrs) : 0;
+
+          if (!firstName && (!hasHoursCol || rowHours === 0)) continue;
+
+          const key = formattedReq.toLowerCase();
+          if (!ticketsByReq.has(key)) {
+            unmatched++;
+            continue;
+          }
+
+          if (!incomingByReq.has(key)) {
+            incomingByReq.set(key, {
+              formattedReq,
+              newTech: firstName,
+              totalWorkHours: 0,
+              entryCount: 0
+            });
+          }
+          const agg = incomingByReq.get(key);
+          if (firstName) {
+            agg.newTech = firstName;
+          }
+          if (hasHoursCol) {
+            agg.totalWorkHours = Math.round((agg.totalWorkHours + rowHours) * 100) / 100;
+          }
+          agg.entryCount += 1;
+        }
+
+        const matches = [];
+        let alreadyCurrent = 0;
+
+        incomingByReq.forEach((entry, reqKey) => {
+          const matchedTickets = ticketsByReq.get(reqKey) || [];
+          matchedTickets.forEach(ticket => {
+            const currentTech = String(ticket.tech || '').trim();
+            const currentHours = parseHoursInput(ticket.techHours);
+            const targetTech = entry.newTech || currentTech;
+            const targetHours = hasHoursCol ? entry.totalWorkHours : currentHours;
+
+            const techChanged = Boolean(entry.newTech) && currentTech.toLowerCase() !== entry.newTech.toLowerCase();
+            const hoursChanged = hasHoursCol && Math.abs(currentHours - targetHours) > 0.001;
+
+            if (!techChanged && !hoursChanged) {
+              alreadyCurrent++;
+              return;
+            }
+
+            matches.push({
+              techMatchId: 'tc_' + ticket.id + '_' + Math.random().toString(36).slice(2, 6),
+              selected: true,
+              ticketId: ticket.id,
+              ticketNo: ticket.ticketNo,
+              requestNo: formatRequestNo(ticket.requestNo) || entry.formattedReq,
+              customer: ticket.customer || '',
+              currentTech,
+              newTech: targetTech,
+              techChanged,
+              currentHours,
+              newHours: targetHours,
+              hoursChanged,
+              hasHoursCol,
+              entryCount: entry.entryCount
+            });
+          });
+        });
+
+        state.techMatches = matches;
+        state.techUnmatchedCount = unmatched;
+        state.techAlreadyCurrentCount = alreadyCurrent;
+        renderTechMappingControls();
+        renderTechStagingTable();
+      }
+
+      function renderTechStagingTable() {
+        const rows = state.techMatches;
+        const notes = [];
+        if (state.techAlreadyCurrentCount > 0) {
+          notes.push(`${state.techAlreadyCurrentCount} already up-to-date`);
+        }
+        if (state.techUnmatchedCount > 0) {
+          notes.push(`${state.techUnmatchedCount} unmatched Request No`);
+        }
+        const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+        els.techCountLabel.textContent = `${rows.length} ticket update${rows.length === 1 ? '' : 's'} ready${suffix}`;
+
+        const selectedCount = rows.filter(r => r.selected).length;
+        els.selectedTechCount.textContent = selectedCount;
+        els.btnApplySelectedTech.disabled = selectedCount === 0;
+        els.btnApplyAllTech.disabled = rows.length === 0;
+        els.chkTechSelectAll.checked = rows.length > 0 && selectedCount === rows.length;
+
+        if (rows.length === 0) {
+          els.techStagingTbody.innerHTML = `
+            <tr>
+              <td colspan="9" style="text-align:center; padding:16px; color:var(--text-muted);">
+                ${state.techAlreadyCurrentCount > 0 || state.techUnmatchedCount > 0
+                  ? `No new Technician or Work Hours changes needed (${notes.join(', ')}).`
+                  : 'All matched Technician & Work Hours updates have been applied.'}
+              </td>
+            </tr>`;
+          return;
+        }
+
+        els.techStagingTbody.innerHTML = rows
+          .map(r => {
+            const entryPill = r.entryCount > 1
+              ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.entryCount} dispatch rows for ${escapeHtml(r.requestNo)}">${r.entryCount} rows</span>`
+              : '';
+            return `
+              <tr data-tech-match-id="${escapeHtml(r.techMatchId)}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="staging-checkbox tech-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select Technician & Hours update" />
+                </td>
+                <td class="col-compact"><span class="cell-mono" style="font-weight:700; color:#fde68a;">${escapeHtml(r.requestNo)}</span></td>
+                <td class="col-compact"><span class="cell-mono">${escapeHtml(r.ticketNo)}</span></td>
+                <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
+                <td><span style="color:var(--text-secondary);">${escapeHtml(r.currentTech || '(Blank)')}</span></td>
+                <td>
+                  <input type="text" class="cell-edit" data-tech-field="newTech" list="dlTechnicians" value="${escapeHtml(r.newTech)}" style="${r.techChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} max-width:115px;" />
+                </td>
+                <td class="num-col col-compact"><span class="cell-mono" style="color:var(--text-secondary);">${formatHoursDisplay(r.currentHours)}</span></td>
+                <td class="num-col col-compact">
+                  <div style="display:inline-flex; align-items:center; justify-content:flex-end; gap:4px;">
+                    <input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-tech-field="newHours" value="${formatHoursDisplay(r.newHours)}" style="${r.hoursChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'}" />
+                    ${entryPill}
+                  </div>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="btn-authorize btn-apply-single-tech" title="Update Technician & Hours on ticket ${escapeHtml(r.ticketNo)}">
+                    ↻ Update
+                  </button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single-tech" title="Dismiss" style="padding:4px 6px;">✕</button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function applyTechUpdates(mode = 'ALL', singleMatchId = null) {
+        if (state.techMatches.length === 0) return;
+
+        let updatedCount = 0;
+        const remaining = [];
+
+        state.techMatches.forEach(item => {
+          const shouldApply =
+            mode === 'ALL' ||
+            (mode === 'SELECTED' && item.selected) ||
+            (mode === 'SINGLE' && item.techMatchId === singleMatchId);
+
+          if (!shouldApply) {
+            remaining.push(item);
+            return;
+          }
+
+          const ticket = state.tickets.find(t => t.id === item.ticketId);
+          if (ticket) {
+            const cleanTech = formatAgentFirstName(item.newTech);
+            if (cleanTech) {
+              ticket.tech = cleanTech;
+              learnDropdownValue('technicians', cleanTech);
+            }
+            if (item.hasHoursCol || item.hoursChanged) {
+              ticket.techHours = parseHoursInput(item.newHours);
+            }
+            updatedCount++;
+          }
+        });
+
+        if (updatedCount > 0) {
+          saveState();
+          refreshDropdownOptions();
+          renderTable();
+          showToast(`Updated Technician & Work Hours on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
+        }
+
+        state.techMatches = remaining;
+        renderTechStagingTable();
+        if (state.techMatches.length === 0 && updatedCount > 0) {
+          els.techStagingPanel.classList.remove('open');
+        }
+      }
+
+      function loadTechWorksheetData(aoa) {
+        if (!Array.isArray(aoa) || aoa.length === 0) {
+          showToast('Dispatch spreadsheet appears empty.', 'warning');
+          return;
+        }
+        state.techRawRows = aoa;
+        state.techHeaderRowIdx = detectHeaderRowIndex(aoa);
+        const rawHeaderRow = aoa[state.techHeaderRowIdx] || [];
+        const maxCols = aoa.reduce((m, r) => Math.max(m, (r || []).length), rawHeaderRow.length);
+        state.techHeaders = Array.from({ length: maxCols }, (_, i) => String(rawHeaderRow[i] ?? '').trim());
+
+        const autoMap = buildAutoColumnMap(state.techHeaders);
+        state.techColMap = {
+          requestNo: autoMap.requestNo ?? -1,
+          resourceId: findResourceIdColumnIndex(state.techHeaders),
+          workHours: findWorkHoursColumnIndex(state.techHeaders)
+        };
+
+        els.techStagingPanel.classList.add('open');
+        rebuildTechMatchesFromRaw();
+      }
+
+      function handleTechSpreadsheetFile(file) {
+        if (!file) return;
+        state.techFileName = file.name;
+        els.techFileLabel.textContent = file.name;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = e.target.result;
+            if (typeof XLSX !== 'undefined') {
+              const wb = XLSX.read(data, { type: 'array', cellDates: true });
+              state.techWorkbook = wb;
+
+              if (wb.SheetNames.length > 1) {
+                els.techSheetSelect.style.display = 'inline-block';
+                els.techSheetSelect.innerHTML = wb.SheetNames.map(
+                  name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+                ).join('');
+              } else {
+                els.techSheetSelect.style.display = 'none';
+              }
+
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              loadTechWorksheetData(aoa);
+              showToast(`Analyzed ${file.name}: ${state.techMatches.length} Technician & Hours update(s) matched.`, 'success');
+            } else if (file.name.toLowerCase().endsWith('.csv')) {
+              const text = new TextDecoder().decode(new Uint8Array(data));
+              const aoa = parseFallbackCSV(text);
+              els.techSheetSelect.style.display = 'none';
+              loadTechWorksheetData(aoa);
+              showToast(`Analyzed CSV: ${state.techMatches.length} Technician & Hours update(s) matched.`, 'success');
+            } else {
+              showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
+            }
+          } catch (err) {
+            console.error('Dispatch spreadsheet parse error:', err);
+            showToast('Could not parse dispatch spreadsheet. Verify format and try again.', 'warning');
           }
         };
         reader.readAsArrayBuffer(file);
@@ -5522,6 +5998,16 @@
           }
         });
 
+        els.stagingSheetSelect.addEventListener('change', (e) => {
+          const sheetName = e.target.value;
+          if (!state.stagingWorkbook || !sheetName) return;
+          const ws = state.stagingWorkbook.Sheets[sheetName];
+          if (ws) {
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            loadWorksheetData(aoa);
+          }
+        });
+
         // Planned Finish Sync Dropzone & Staging Controls
         els.btnBrowsePfExcel.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -5635,6 +6121,127 @@
           state.pfMatches = [];
           state.pfWorkbook = null;
           els.pfStagingPanel.classList.remove('open');
+        });
+
+        // Technician Sync Dropzone & Staging Controls
+        els.btnBrowseTechExcel.addEventListener('click', (e) => {
+          e.stopPropagation();
+          els.fileTechExcelInput.value = '';
+          els.fileTechExcelInput.click();
+        });
+
+        els.techDropzone.addEventListener('click', () => {
+          els.fileTechExcelInput.value = '';
+          els.fileTechExcelInput.click();
+        });
+
+        els.fileTechExcelInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleTechSpreadsheetFile(e.target.files[0]);
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+          els.techDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.techDropzone.classList.add('drag-over');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+          els.techDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.techDropzone.classList.remove('drag-over');
+          });
+        });
+
+        els.techDropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files[0]) {
+            handleTechSpreadsheetFile(files[0]);
+          }
+        });
+
+        els.techSheetSelect.addEventListener('change', (e) => {
+          const sheetName = e.target.value;
+          if (!state.techWorkbook || !sheetName) return;
+          const ws = state.techWorkbook.Sheets[sheetName];
+          if (ws) {
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            loadTechWorksheetData(aoa);
+          }
+        });
+
+        els.btnToggleTechMapping.addEventListener('click', () => {
+          state.showTechMappingBar = !state.showTechMappingBar;
+          renderTechMappingControls();
+        });
+
+        els.techMappingBar.addEventListener('change', (e) => {
+          const sel = e.target.closest('select[data-tech-map-field]');
+          if (!sel) return;
+          const key = sel.getAttribute('data-tech-map-field');
+          state.techColMap[key] = parseInt(sel.value, 10);
+          rebuildTechMatchesFromRaw();
+        });
+
+        els.chkTechSelectAll.addEventListener('change', (e) => {
+          const checked = e.target.checked;
+          state.techMatches.forEach(r => {
+            r.selected = checked;
+          });
+          renderTechStagingTable();
+        });
+
+        els.techStagingTbody.addEventListener('change', (e) => {
+          const tr = e.target.closest('tr[data-tech-match-id]');
+          if (!tr) return;
+          const matchId = tr.getAttribute('data-tech-match-id');
+          const item = state.techMatches.find(r => r.techMatchId === matchId);
+          if (!item) return;
+
+          if (e.target.classList.contains('tech-row-chk')) {
+            item.selected = e.target.checked;
+            renderTechStagingTable();
+            return;
+          }
+
+          const techField = e.target.getAttribute('data-tech-field');
+          if (techField === 'newTech') {
+            item.newTech = formatAgentFirstName(e.target.value);
+            item.techChanged = Boolean(item.newTech) && item.currentTech.toLowerCase() !== item.newTech.toLowerCase();
+            renderTechStagingTable();
+          } else if (techField === 'newHours') {
+            item.newHours = parseHoursInput(e.target.value);
+            item.hoursChanged = Math.abs(item.currentHours - item.newHours) > 0.001;
+            renderTechStagingTable();
+          }
+        });
+
+        els.techStagingTbody.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr[data-tech-match-id]');
+          if (!tr) return;
+          const matchId = tr.getAttribute('data-tech-match-id');
+
+          if (e.target.closest('.btn-apply-single-tech')) {
+            applyTechUpdates('SINGLE', matchId);
+          } else if (e.target.closest('.btn-discard-single-tech')) {
+            state.techMatches = state.techMatches.filter(r => r.techMatchId !== matchId);
+            renderTechStagingTable();
+            if (state.techMatches.length === 0) {
+              els.techStagingPanel.classList.remove('open');
+            }
+          }
+        });
+
+        els.btnApplySelectedTech.addEventListener('click', () => applyTechUpdates('SELECTED'));
+        els.btnApplyAllTech.addEventListener('click', () => applyTechUpdates('ALL'));
+        els.btnClearTechStaging.addEventListener('click', () => {
+          state.techMatches = [];
+          state.techWorkbook = null;
+          els.techStagingPanel.classList.remove('open');
         });
 
         els.btnToggleMapping.addEventListener('click', () => {

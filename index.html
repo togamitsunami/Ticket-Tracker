@@ -6474,6 +6474,7 @@
         refreshDropdownOptions();
         bindEvents();
         renderTable();
+        updateSaveTimestampUI();
 
         // Keep Truck Down elapsed day counters & stale response flags current across date changes / tab focus
         let lastKnownDay = getTodayISO();

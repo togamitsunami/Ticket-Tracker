@@ -1465,6 +1465,18 @@
       box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
     }
 
+    .dropzone-bar.dropzone-inv {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, rgba(30, 41, 59, 0.95) 100%);
+      border-color: #2c6e58;
+    }
+
+    .dropzone-bar.dropzone-inv:hover,
+    .dropzone-bar.dropzone-inv.drag-over {
+      border-color: #34d399;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(30, 41, 59, 0.98) 100%);
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+    }
+
     .dropzone-info {
       display: flex;
       align-items: center;
@@ -1496,6 +1508,12 @@
       background: rgba(245, 158, 11, 0.16);
       border-color: rgba(251, 191, 36, 0.45);
       color: #fbbf24;
+    }
+
+    .dropzone-icon.inv-icon {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #34d399;
     }
 
     .dropzone-text strong {
@@ -2007,6 +2025,76 @@
           </button>
           <input type="file" id="fileTechExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
         </div>
+      </div>
+
+      <div class="dropzone-bar dropzone-inv" id="invDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to calculate and sync Actual Revenue by Request ID">
+        <div class="dropzone-info">
+          <div class="dropzone-icon inv-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong>Drop Invoice Sheet to Sync Actual Revenue by Request ID</strong>
+            <span>Sums (Quantity to Invoice × Sales Price Amount/Currency Rate) per Request ID</span>
+          </div>
+        </div>
+        <div class="dropzone-actions">
+          <button type="button" class="btn" id="btnBrowseInvExcel" style="border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; background: rgba(16, 185, 129, 0.16);">
+            Browse Invoices
+          </button>
+          <input type="file" id="fileInvExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoiced / Actual Revenue Sync Preview Panel (Visible when invoice sheet is dropped) -->
+    <div class="staging-panel" id="invStagingPanel" style="border-color: #34d399;">
+      <div class="staging-header" style="background: linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, rgba(22, 32, 51, 0.95) 100%);">
+        <div class="staging-title-group">
+          <span class="staging-badge" style="background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0;">Actual Revenue Sync</span>
+          <span class="staging-file-meta" id="invFileLabel">invoices.xlsx</span>
+          <select id="invSheetSelect" class="filter-select" style="height:28px; font-size:0.76rem; display:none;" aria-label="Select Invoice Worksheet"></select>
+          <span style="font-size:0.76rem; color:var(--text-secondary);" id="invCountLabel">0 matched updates</span>
+        </div>
+
+        <div class="staging-toolbar">
+          <button type="button" class="btn" id="btnToggleInvMapping" style="padding:5px 10px; font-size:0.75rem;">
+            Column Mapping
+          </button>
+          <button type="button" class="btn btn-primary" id="btnApplySelectedInv" style="padding:5px 10px; font-size:0.75rem; background:#059669; border-color:#059669;">
+            ✓ Apply Selected (<span id="selectedInvCount">0</span>)
+          </button>
+          <button type="button" class="btn btn-success" id="btnApplyAllInv" style="padding:5px 10px; font-size:0.75rem;">
+            ✓✓ Apply All Updates
+          </button>
+          <button type="button" class="btn btn-danger-ghost" id="btnClearInvStaging" style="font-size:0.75rem; color:#f87171;">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Column Mapping Bar for Invoiced / Actual Revenue Sync -->
+      <div class="mapping-bar" id="invMappingBar" style="display:none;"></div>
+
+      <!-- Matched Actual Revenue Updates Table -->
+      <div class="staging-table-wrap" style="max-height: 240px;">
+        <table class="staging-table">
+          <thead>
+            <tr>
+              <th class="no-sort" style="width:32px; text-align:center;">
+                <input type="checkbox" id="chkInvSelectAll" class="staging-checkbox" title="Select / Deselect All" />
+              </th>
+              <th class="no-sort col-compact">Request No</th>
+              <th class="no-sort col-compact">Matched Ticket #</th>
+              <th class="no-sort col-customer">Customer Name</th>
+              <th class="no-sort num-col">Current Actual Rev</th>
+              <th class="no-sort num-col">Summed Invoiced Total ($)</th>
+              <th class="no-sort" style="text-align:right; min-width:118px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="invStagingTbody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -2682,7 +2770,19 @@
         techMatches: [],
         techUnmatchedCount: 0,
         techAlreadyCurrentCount: 0,
-        showTechMappingBar: false
+        showTechMappingBar: false,
+        // Invoiced / Actual Revenue Sync Dropzone State (Quantity to Invoice * Sales Price Amount/Currency Rate summed by Request ID)
+        invWorkbook: null,
+        invFileName: '',
+        invRawRows: [],
+        invHeaders: [],
+        invHeaderRowIdx: 0,
+        invColMap: { requestNo: -1, qtyToInvoice: -1, salesPrice: -1 },
+        invMatches: [],
+        invUnmatchedCount: 0,
+        invUnmatchedSamples: [],
+        invAlreadyCurrentCount: 0,
+        showInvMappingBar: false
       };
 
       // Canonical Field Metadata for Auto-Mapping & Display
@@ -2830,6 +2930,24 @@
         selectedTechCount: document.getElementById('selectedTechCount'),
         btnApplyAllTech: document.getElementById('btnApplyAllTech'),
         btnClearTechStaging: document.getElementById('btnClearTechStaging'),
+
+        // Invoiced / Actual Revenue Sync Dropzone & Staging
+        invDropzone: document.getElementById('invDropzone'),
+        btnBrowseInvExcel: document.getElementById('btnBrowseInvExcel'),
+        fileInvExcelInput: document.getElementById('fileInvExcelInput'),
+        invStagingPanel: document.getElementById('invStagingPanel'),
+        invFileLabel: document.getElementById('invFileLabel'),
+        invSheetSelect: document.getElementById('invSheetSelect'),
+        invCountLabel: document.getElementById('invCountLabel'),
+        btnToggleInvMapping: document.getElementById('btnToggleInvMapping'),
+        invMappingBar: document.getElementById('invMappingBar'),
+        chkInvSelectAll: document.getElementById('chkInvSelectAll'),
+        invStagingTbody: document.getElementById('invStagingTbody'),
+        btnApplySelectedInv: document.getElementById('btnApplySelectedInv'),
+        selectedInvCount: document.getElementById('selectedInvCount'),
+        btnApplyAllInv: document.getElementById('btnApplyAllInv'),
+        btnClearInvStaging: document.getElementById('btnClearInvStaging'),
+
         stagingPanel: document.getElementById('stagingPanel'),
         stagingFileLabel: document.getElementById('stagingFileLabel'),
         stagingSheetSelect: document.getElementById('stagingSheetSelect'),
@@ -2995,6 +3113,14 @@
         const cleaned = s.replace(/[^0-9.-]/g, '');
         const parsed = parseFloat(cleaned);
         return isNaN(parsed) ? 0 : Math.max(0, Math.round(parsed * 100) / 100);
+      }
+
+      function parseNumericQuantity(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return isNaN(val) ? 0 : val;
+        const cleaned = String(val).replace(/[^0-9.-]/g, '');
+        const parsed = parseFloat(cleaned);
+        return isNaN(parsed) ? 0 : parsed;
       }
 
       function formatHoursDisplay(val) {
@@ -4207,7 +4333,14 @@
           row.forEach(cell => {
             const txt = String(cell || '').trim().toLowerCase();
             if (!txt) return;
-            if (txt.includes('resource id') || txt.includes('work hours') || txt === 'hours') {
+            if (
+              txt.includes('resource id') ||
+              txt.includes('work hours') ||
+              txt === 'hours' ||
+              txt.includes('quantity to invoice') ||
+              txt.includes('sales price amount/currency rate') ||
+              txt.includes('sales price amount')
+            ) {
               score += 2;
               return;
             }
@@ -5470,6 +5603,389 @@
       }
 
       /* ======================================================================
+         INVOICED / ACTUAL REVENUE SYNC DROPZONE
+         (SUM OF QUANTITY TO INVOICE * SALES PRICE AMOUNT/CURRENCY RATE BY REQUEST ID)
+         ====================================================================== */
+      function findQtyToInvoiceColumnIndex(headers) {
+        let bestIdx = -1;
+        let bestRank = 0;
+        const exactSyns = ['quantity to invoice', 'qty to invoice', 'invoiced quantity', 'invoiced qty', 'invoice quantity', 'invoice qty', 'quantity', 'qty'];
+        const partialSyns = ['quantity to inv', 'qty to inv', 'quantity', 'qty'];
+
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          for (const syn of exactSyns) {
+            if (norm === syn && bestRank < 4) {
+              bestRank = 4;
+              bestIdx = idx;
+            }
+          }
+          for (const syn of partialSyns) {
+            if (norm.includes(syn) && bestRank < 3) {
+              bestRank = 3;
+              bestIdx = idx;
+            }
+          }
+        });
+        return bestIdx;
+      }
+
+      function findSalesPriceRateColumnIndex(headers) {
+        let bestIdx = -1;
+        let bestRank = 0;
+        const exactSyns = [
+          'sales price amount/currency rate',
+          'sales price amount / currency rate',
+          'sales price amount',
+          'sales price',
+          'currency rate',
+          'unit price',
+          'price'
+        ];
+        const partialSyns = ['sales price amount', 'sales price', 'currency rate', 'unit price', 'price'];
+
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          for (const syn of exactSyns) {
+            if (norm === syn && bestRank < 4) {
+              bestRank = 4;
+              bestIdx = idx;
+            }
+          }
+          for (const syn of partialSyns) {
+            if (norm.includes(syn) && bestRank < 3) {
+              bestRank = 3;
+              bestIdx = idx;
+            }
+          }
+        });
+        return bestIdx;
+      }
+
+      function renderInvMappingControls() {
+        const bar = els.invMappingBar;
+        if (!bar) return;
+        bar.style.display = state.showInvMappingBar ? 'grid' : 'none';
+        if (!state.showInvMappingBar) return;
+
+        const fields = [
+          { key: 'requestNo', label: 'Request ID / No Column' },
+          { key: 'qtyToInvoice', label: 'Quantity to Invoice Column' },
+          { key: 'salesPrice', label: 'Sales Price Amount/Currency Rate Column' }
+        ];
+
+        const itemsHtml = fields
+          .map(f => {
+            const currentIdx = state.invColMap[f.key] ?? -1;
+            const optsHtml =
+              `<option value="-1">— Ignore —</option>` +
+              state.invHeaders
+                .map(
+                  (h, idx) =>
+                    `<option value="${idx}" ${currentIdx === idx ? 'selected' : ''}>Col ${idx + 1}: ${escapeHtml(h || '(Blank)')}</option>`
+                )
+                .join('');
+
+            return `
+              <div class="mapping-item">
+                <label>${escapeHtml(f.label)}</label>
+                <select class="mapping-select ${currentIdx >= 0 ? 'mapped' : ''}" data-inv-map-field="${f.key}">
+                  ${optsHtml}
+                </select>
+              </div>`;
+          })
+          .join('');
+
+        bar.innerHTML = `
+          <div class="mapping-bar-header">
+            <span><strong>Invoice Sheet Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
+            <span>Computes Σ (Quantity to Invoice × Sales Price Amount/Currency Rate) per Request ID</span>
+          </div>
+          ${itemsHtml}`;
+      }
+
+      function rebuildInvMatchesFromRaw() {
+        const aoa = state.invRawRows;
+        const startRow = state.invHeaderRowIdx + 1;
+        const reqIdx = state.invColMap.requestNo;
+        const qtyIdx = state.invColMap.qtyToInvoice;
+        const priceIdx = state.invColMap.salesPrice;
+        const hasCalcCols = reqIdx >= 0 && qtyIdx >= 0 && priceIdx >= 0;
+
+        const ticketsByReq = new Map();
+        state.tickets.forEach(t => {
+          const normReq = formatRequestNo(t.requestNo).toLowerCase();
+          if (!normReq) return;
+          if (!ticketsByReq.has(normReq)) ticketsByReq.set(normReq, []);
+          ticketsByReq.get(normReq).push(t);
+        });
+
+        const incomingByReq = new Map();
+        const unmatchedSamples = new Set();
+        let unmatched = 0;
+
+        if (hasCalcCols) {
+          for (let r = startRow; r < aoa.length; r++) {
+            const row = aoa[r] || [];
+            const formattedReq = formatRequestNo(row[reqIdx]);
+            if (!formattedReq) continue;
+
+            const qty = parseNumericQuantity(row[qtyIdx]);
+            const unitPrice = parseCurrencyInput(row[priceIdx]);
+            const lineTotal = qty * unitPrice;
+
+            if (qty === 0 && unitPrice === 0) continue;
+
+            const key = formattedReq.toLowerCase();
+            if (!ticketsByReq.has(key)) {
+              unmatched++;
+              if (unmatchedSamples.size < 4) unmatchedSamples.add(formattedReq);
+              continue;
+            }
+
+            if (!incomingByReq.has(key)) {
+              incomingByReq.set(key, {
+                formattedReq,
+                totalInvoiced: 0,
+                lineCount: 0
+              });
+            }
+            const agg = incomingByReq.get(key);
+            agg.totalInvoiced += lineTotal;
+            agg.lineCount += 1;
+          }
+        }
+
+        const matches = [];
+        let alreadyCurrent = 0;
+
+        incomingByReq.forEach((entry, reqKey) => {
+          const cleanTotal = Math.round(entry.totalInvoiced * 100) / 100;
+          const matchedTickets = ticketsByReq.get(reqKey) || [];
+          matchedTickets.forEach(ticket => {
+            const currentActual = parseCurrencyInput(ticket.actualRev);
+            if (Math.abs(currentActual - cleanTotal) < 0.005) {
+              alreadyCurrent++;
+              return;
+            }
+            matches.push({
+              invMatchId: 'iv_' + ticket.id + '_' + Math.random().toString(36).slice(2, 6),
+              selected: true,
+              ticketId: ticket.id,
+              ticketNo: ticket.ticketNo,
+              requestNo: formatRequestNo(ticket.requestNo) || entry.formattedReq,
+              customer: ticket.customer || '',
+              currentActualRev: currentActual,
+              newActualRev: cleanTotal,
+              lineCount: entry.lineCount
+            });
+          });
+        });
+
+        state.invMatches = matches;
+        state.invUnmatchedCount = unmatched;
+        state.invUnmatchedSamples = Array.from(unmatchedSamples);
+        state.invAlreadyCurrentCount = alreadyCurrent;
+        renderInvMappingControls();
+        renderInvStagingTable();
+      }
+
+      function renderInvStagingTable() {
+        const rows = state.invMatches;
+        const notes = [];
+        if (state.invAlreadyCurrentCount > 0) {
+          notes.push(`${state.invAlreadyCurrentCount} already up-to-date`);
+        }
+        if (state.invUnmatchedCount > 0) {
+          const sampleStr = (state.invUnmatchedSamples || []).length > 0
+            ? ` e.g. ${state.invUnmatchedSamples.join(', ')}`
+            : '';
+          notes.push(`${state.invUnmatchedCount} unmatched Request ID${sampleStr}`);
+        }
+        const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+        els.invCountLabel.textContent = `${rows.length} ticket update${rows.length === 1 ? '' : 's'} ready${suffix}`;
+
+        const selectedCount = rows.filter(r => r.selected).length;
+        els.selectedInvCount.textContent = selectedCount;
+        els.btnApplySelectedInv.disabled = selectedCount === 0;
+        els.btnApplyAllInv.disabled = rows.length === 0;
+        els.chkInvSelectAll.checked = rows.length > 0 && selectedCount === rows.length;
+
+        if (rows.length === 0) {
+          const reqColName = state.invColMap.requestNo >= 0 ? `Col ${state.invColMap.requestNo + 1} (${state.invHeaders[state.invColMap.requestNo] || 'Blank'})` : 'Unmapped';
+          const qtyColName = state.invColMap.qtyToInvoice >= 0 ? `Col ${state.invColMap.qtyToInvoice + 1} (${state.invHeaders[state.invColMap.qtyToInvoice] || 'Blank'})` : 'Unmapped';
+          const priceColName = state.invColMap.salesPrice >= 0 ? `Col ${state.invColMap.salesPrice + 1} (${state.invHeaders[state.invColMap.salesPrice] || 'Blank'})` : 'Unmapped';
+          const diagMsg = `Mapped: Request = ${reqColName} • Qty = ${qtyColName} • Sales Price/Rate = ${priceColName}`;
+
+          els.invStagingTbody.innerHTML = `
+            <tr>
+              <td colspan="7" style="text-align:center; padding:14px; color:var(--text-muted); line-height:1.5;">
+                <div>${state.invAlreadyCurrentCount > 0 || state.invUnmatchedCount > 0
+                  ? `No new Actual Revenue changes needed (${notes.join(', ')}).`
+                  : 'No matching Request IDs found between this invoice sheet and your active tickets.'}</div>
+                <div style="font-size:0.72rem; color:#94a3b8; margin-top:4px; font-family:var(--font-mono);">${escapeHtml(diagMsg)}</div>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        els.invStagingTbody.innerHTML = rows
+          .map(r => {
+            const linePill = r.lineCount > 1
+              ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.lineCount} invoice lines for ${escapeHtml(r.requestNo)}">${r.lineCount} lines</span>`
+              : '';
+            return `
+              <tr data-inv-match-id="${escapeHtml(r.invMatchId)}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="staging-checkbox inv-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select Actual Revenue update" />
+                </td>
+                <td class="col-compact"><span class="cell-mono" style="font-weight:700; color:#a7f3d0;">${escapeHtml(r.requestNo)}</span></td>
+                <td class="col-compact"><span class="cell-mono">${escapeHtml(r.ticketNo)}</span></td>
+                <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
+                <td class="num-col"><span class="cell-mono" style="color:var(--text-secondary);">${formatCurrency(r.currentActualRev)}</span></td>
+                <td class="num-col">
+                  <div style="display:inline-flex; align-items:center; justify-content:flex-end; gap:5px;">
+                    <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-inv-field="newActualRev" value="${Number(r.newActualRev || 0).toFixed(2)}" style="color:#34d399; font-weight:700; min-width:96px;" />
+                    ${linePill}
+                  </div>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="btn-authorize btn-apply-single-inv" title="Update Actual Revenue on ticket ${escapeHtml(r.ticketNo)}">
+                    ↻ Update
+                  </button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single-inv" title="Dismiss" style="padding:4px 6px;">✕</button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function applyInvUpdates(mode = 'ALL', singleMatchId = null) {
+        if (state.invMatches.length === 0) return;
+
+        let updatedCount = 0;
+        const remaining = [];
+
+        state.invMatches.forEach(item => {
+          const shouldApply =
+            mode === 'ALL' ||
+            (mode === 'SELECTED' && item.selected) ||
+            (mode === 'SINGLE' && item.invMatchId === singleMatchId);
+
+          if (!shouldApply) {
+            remaining.push(item);
+            return;
+          }
+
+          const ticket = state.tickets.find(t => t.id === item.ticketId);
+          if (ticket) {
+            ticket.actualRev = parseCurrencyInput(item.newActualRev);
+            updatedCount++;
+          }
+        });
+
+        if (updatedCount > 0) {
+          saveState();
+          renderTable();
+          showToast(`Updated Actual Revenue on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
+        }
+
+        state.invMatches = remaining;
+        renderInvStagingTable();
+        if (state.invMatches.length === 0 && updatedCount > 0) {
+          els.invStagingPanel.classList.remove('open');
+        }
+      }
+
+      function loadInvWorksheetData(aoa) {
+        if (!Array.isArray(aoa) || aoa.length === 0) {
+          showToast('Invoice spreadsheet appears empty.', 'warning');
+          return;
+        }
+        state.invRawRows = aoa;
+
+        let bestIdx = detectHeaderRowIndex(aoa);
+        const scanLimit = Math.min(aoa.length, 30);
+        for (let r = 0; r < scanLimit; r++) {
+          const row = aoa[r] || [];
+          const hasReqAndInvoiceCols =
+            row.some(c => /request\s*(id|no|#)/i.test(String(c || ''))) &&
+            row.some(c => /quantity\s*to\s*invoice|sales\s*price/i.test(String(c || '')));
+          if (hasReqAndInvoiceCols) {
+            bestIdx = r;
+            break;
+          }
+        }
+
+        state.invHeaderRowIdx = bestIdx;
+        const rawHeaderRow = aoa[state.invHeaderRowIdx] || [];
+        const maxCols = aoa.reduce((m, r) => Math.max(m, (r || []).length), rawHeaderRow.length);
+        state.invHeaders = Array.from({ length: maxCols }, (_, i) => String(rawHeaderRow[i] ?? '').trim());
+
+        const reqIdx = findRequestIdColumnIndex(state.invHeaders, aoa, state.invHeaderRowIdx);
+        const qtyIdx = findQtyToInvoiceColumnIndex(state.invHeaders);
+        const priceIdx = findSalesPriceRateColumnIndex(state.invHeaders);
+
+        state.invColMap = {
+          requestNo: reqIdx,
+          qtyToInvoice: qtyIdx,
+          salesPrice: priceIdx
+        };
+
+        if (reqIdx < 0 || qtyIdx < 0 || priceIdx < 0) {
+          state.showInvMappingBar = true;
+        }
+
+        els.invStagingPanel.classList.add('open');
+        rebuildInvMatchesFromRaw();
+      }
+
+      function handleInvSpreadsheetFile(file) {
+        if (!file) return;
+        state.invFileName = file.name;
+        els.invFileLabel.textContent = file.name;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = e.target.result;
+            if (typeof XLSX !== 'undefined') {
+              const wb = XLSX.read(data, { type: 'array', cellDates: true });
+              state.invWorkbook = wb;
+
+              if (wb.SheetNames.length > 1) {
+                els.invSheetSelect.style.display = 'inline-block';
+                els.invSheetSelect.innerHTML = wb.SheetNames.map(
+                  name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+                ).join('');
+              } else {
+                els.invSheetSelect.style.display = 'none';
+              }
+
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              loadInvWorksheetData(aoa);
+              showToast(`Analyzed ${file.name}: ${state.invMatches.length} Actual Revenue update(s) matched.`, 'success');
+            } else if (file.name.toLowerCase().endsWith('.csv')) {
+              const text = new TextDecoder().decode(new Uint8Array(data));
+              const aoa = parseFallbackCSV(text);
+              els.invSheetSelect.style.display = 'none';
+              loadInvWorksheetData(aoa);
+              showToast(`Analyzed CSV: ${state.invMatches.length} Actual Revenue update(s) matched.`, 'success');
+            } else {
+              showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
+            }
+          } catch (err) {
+            console.error('Invoice spreadsheet parse error:', err);
+            showToast('Could not parse invoice spreadsheet. Verify format and try again.', 'warning');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      /* ======================================================================
          PULL LATEST VERSION (CACHE & SERVICE WORKER BUSTER)
          ====================================================================== */
       async function pullLatestVersion() {
@@ -6355,6 +6871,121 @@
           state.techMatches = [];
           state.techWorkbook = null;
           els.techStagingPanel.classList.remove('open');
+        });
+
+        // Invoiced / Actual Revenue Sync Dropzone & Staging Controls
+        els.btnBrowseInvExcel.addEventListener('click', (e) => {
+          e.stopPropagation();
+          els.fileInvExcelInput.value = '';
+          els.fileInvExcelInput.click();
+        });
+
+        els.invDropzone.addEventListener('click', () => {
+          els.fileInvExcelInput.value = '';
+          els.fileInvExcelInput.click();
+        });
+
+        els.fileInvExcelInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleInvSpreadsheetFile(e.target.files[0]);
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+          els.invDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.invDropzone.classList.add('drag-over');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+          els.invDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.invDropzone.classList.remove('drag-over');
+          });
+        });
+
+        els.invDropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files[0]) {
+            handleInvSpreadsheetFile(files[0]);
+          }
+        });
+
+        els.invSheetSelect.addEventListener('change', (e) => {
+          const sheetName = e.target.value;
+          if (!state.invWorkbook || !sheetName) return;
+          const ws = state.invWorkbook.Sheets[sheetName];
+          if (ws) {
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            loadInvWorksheetData(aoa);
+          }
+        });
+
+        els.btnToggleInvMapping.addEventListener('click', () => {
+          state.showInvMappingBar = !state.showInvMappingBar;
+          renderInvMappingControls();
+        });
+
+        els.invMappingBar.addEventListener('change', (e) => {
+          const sel = e.target.closest('select[data-inv-map-field]');
+          if (!sel) return;
+          const key = sel.getAttribute('data-inv-map-field');
+          state.invColMap[key] = parseInt(sel.value, 10);
+          rebuildInvMatchesFromRaw();
+        });
+
+        els.chkInvSelectAll.addEventListener('change', (e) => {
+          const checked = e.target.checked;
+          state.invMatches.forEach(r => {
+            r.selected = checked;
+          });
+          renderInvStagingTable();
+        });
+
+        els.invStagingTbody.addEventListener('change', (e) => {
+          const tr = e.target.closest('tr[data-inv-match-id]');
+          if (!tr) return;
+          const matchId = tr.getAttribute('data-inv-match-id');
+          const item = state.invMatches.find(r => r.invMatchId === matchId);
+          if (!item) return;
+
+          if (e.target.classList.contains('inv-row-chk')) {
+            item.selected = e.target.checked;
+            renderInvStagingTable();
+            return;
+          }
+
+          if (e.target.getAttribute('data-inv-field') === 'newActualRev') {
+            item.newActualRev = parseCurrencyInput(e.target.value);
+            renderInvStagingTable();
+          }
+        });
+
+        els.invStagingTbody.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr[data-inv-match-id]');
+          if (!tr) return;
+          const matchId = tr.getAttribute('data-inv-match-id');
+
+          if (e.target.closest('.btn-apply-single-inv')) {
+            applyInvUpdates('SINGLE', matchId);
+          } else if (e.target.closest('.btn-discard-single-inv')) {
+            state.invMatches = state.invMatches.filter(r => r.invMatchId !== matchId);
+            renderInvStagingTable();
+            if (state.invMatches.length === 0) {
+              els.invStagingPanel.classList.remove('open');
+            }
+          }
+        });
+
+        els.btnApplySelectedInv.addEventListener('click', () => applyInvUpdates('SELECTED'));
+        els.btnApplyAllInv.addEventListener('click', () => applyInvUpdates('ALL'));
+        els.btnClearInvStaging.addEventListener('click', () => {
+          state.invMatches = [];
+          state.invWorkbook = null;
+          els.invStagingPanel.classList.remove('open');
         });
 
         els.btnToggleMapping.addEventListener('click', () => {

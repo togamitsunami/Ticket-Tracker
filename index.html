@@ -4112,10 +4112,6 @@
           showToast('Please enter a Ticket # or Request No before authorizing.', 'warning');
           return;
         }
-        if (!String(row.customer || '').trim()) {
-          showToast('Please enter a Customer Name before authorizing.', 'warning');
-          return;
-        }
 
         const finalTicketNo = cleanIdString(row.ticketNo) || formatRequestNo(row.requestNo);
         addTicket(
@@ -4123,7 +4119,7 @@
             ticketNo: finalTicketNo,
             truckDown: row.truckDown,
             requestNo: formatRequestNo(row.requestNo),
-            customer: row.customer,
+            customer: String(row.customer || '').trim(),
             tech: row.tech,
             techHours: row.techHours,
             owner: row.owner,
@@ -4180,7 +4176,7 @@
 
           const finalTicketNo = cleanIdString(row.ticketNo) || formatRequestNo(row.requestNo);
           const customer = String(row.customer || '').trim();
-          if (!finalTicketNo || !customer) {
+          if (!finalTicketNo) {
             skippedCount++;
             remaining.push(row);
             return;
@@ -4222,10 +4218,10 @@
           const parts = [];
           if (addedCount > 0) parts.push(`added ${addedCount} new`);
           if (updatedCount > 0) parts.push(`updated Status on ${updatedCount} existing`);
-          if (skippedCount > 0) parts.push(`${skippedCount} skipped missing Ticket # or Customer`);
+          if (skippedCount > 0) parts.push(`${skippedCount} skipped missing Ticket # or Request No`);
           showToast(`Processed staged rows: ${parts.join(', ')}.`, 'success');
         } else if (skippedCount > 0) {
-          showToast(`Skipped ${skippedCount} row(s) missing Ticket # or Customer Name.`, 'warning');
+          showToast(`Skipped ${skippedCount} row(s) missing Ticket # or Request No.`, 'warning');
         }
       }
 

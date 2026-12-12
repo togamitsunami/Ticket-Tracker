@@ -699,6 +699,25 @@
       text-align: right;
     }
 
+    /* Compact fit-to-content columns vs. expanded Customer Name column */
+    #ticketsTable th.col-compact,
+    #ticketsTable td.col-compact,
+    .staging-table th.col-compact,
+    .staging-table td.col-compact {
+      width: 1%;
+      white-space: nowrap;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    #ticketsTable th.col-customer,
+    #ticketsTable td.col-customer,
+    .staging-table th.col-customer,
+    .staging-table td.col-customer {
+      min-width: 220px;
+      width: 28%;
+    }
+
     .th-inner {
       display: flex;
       align-items: center;
@@ -987,7 +1006,30 @@
     .cell-num {
       font-family: var(--font-mono);
       text-align: right;
-      min-width: 92px;
+      min-width: 78px;
+    }
+
+    .cell-hours {
+      font-family: var(--font-mono);
+      text-align: right;
+      width: 56px;
+      min-width: 52px;
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+
+    .cell-ticket-compact {
+      width: 72px;
+      min-width: 66px;
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+
+    .cell-req-compact {
+      width: 76px;
+      min-width: 70px;
+      padding-left: 4px;
+      padding-right: 4px;
     }
 
     .cell-date {
@@ -1863,11 +1905,11 @@
               <th class="no-sort" style="width:32px; text-align:center;">
                 <input type="checkbox" id="chkStageSelectAll" class="staging-checkbox" title="Select / Deselect All" />
               </th>
-              <th class="no-sort">Ticket #</th>
-              <th class="no-sort">Request No</th>
-              <th class="no-sort">Customer Name</th>
+              <th class="no-sort col-compact">Ticket #</th>
+              <th class="no-sort col-compact">Request No</th>
+              <th class="no-sort col-customer">Customer Name</th>
               <th class="no-sort">Tech</th>
-              <th class="no-sort num-col">Tech Hrs</th>
+              <th class="no-sort num-col col-compact">Tech Hrs</th>
               <th class="no-sort">Agent</th>
               <th class="no-sort">Date Created</th>
               <th class="no-sort">Planned Finish</th>
@@ -2080,7 +2122,7 @@
       <table id="ticketsTable">
         <thead>
           <tr>
-            <th data-sort="ticketNo">
+            <th data-sort="ticketNo" class="col-compact">
               <div class="th-inner">
                 <span class="th-label-wrap">Ticket # <span class="sort-indicator"></span></span>
                 <button type="button" class="col-filter-btn" data-filter-col="ticketNo" title="Sort & Filter Ticket #" aria-label="Filter Ticket #">
@@ -2088,7 +2130,7 @@
                 </button>
               </div>
             </th>
-            <th data-sort="requestNo">
+            <th data-sort="requestNo" class="col-compact">
               <div class="th-inner">
                 <span class="th-label-wrap">Request No <span class="sort-indicator"></span></span>
                 <button type="button" class="col-filter-btn" data-filter-col="requestNo" title="Sort & Filter Request No" aria-label="Filter Request No">
@@ -2096,7 +2138,7 @@
                 </button>
               </div>
             </th>
-            <th data-sort="customer">
+            <th data-sort="customer" class="col-customer">
               <div class="th-inner">
                 <span class="th-label-wrap">Customer Name <span class="sort-indicator"></span></span>
                 <button type="button" class="col-filter-btn" data-filter-col="customer" title="Sort & Filter Customer Name" aria-label="Filter Customer Name">
@@ -2112,9 +2154,9 @@
                 </button>
               </div>
             </th>
-            <th data-sort="techHours" class="num-col">
+            <th data-sort="techHours" class="num-col col-compact">
               <div class="th-inner">
-                <span class="th-label-wrap">Tech Hours <span class="sort-indicator"></span></span>
+                <span class="th-label-wrap">Hrs <span class="sort-indicator"></span></span>
                 <button type="button" class="col-filter-btn" data-filter-col="techHours" title="Sort & Filter Tech Hours" aria-label="Filter Tech Hours">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
                 </button>
@@ -3484,17 +3526,17 @@
 
             return `
               <tr data-id="${escapeHtml(t.id)}" class="${isStaleResponse ? 'row-stale-response' : ''}">
-                <td>
-                  <div style="display:flex; align-items:center; gap:6px;">
-                    <input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" style="min-width:82px;" aria-label="Ticket Number" />
+                <td class="col-compact">
+                  <div style="display:flex; align-items:center; gap:5px;">
+                    <input type="text" class="cell-edit cell-mono cell-ticket-compact" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" aria-label="Ticket Number" />
                     ${truckDownBadgeHtml}
                   </div>
                 </td>
-                <td><input type="text" class="cell-edit cell-mono" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" /></td>
-                <td><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" placeholder="—" aria-label="Customer Name" /></td>
-                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:85px;" aria-label="Technician" /></td>
-                <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" style="min-width:72px;" aria-label="Tech Hours" /></td>
-                <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:120px;" aria-label="Agent" /></td>
+                <td class="col-compact"><input type="text" class="cell-edit cell-mono cell-req-compact" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" /></td>
+                <td class="col-customer"><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" placeholder="—" style="min-width:210px;" aria-label="Customer Name" /></td>
+                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:74px;" aria-label="Technician" /></td>
+                <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" aria-label="Tech Hours" /></td>
+                <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:115px;" aria-label="Agent" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" /></td>
                 <td><input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Overdue Planned Finish Date' : ''}" aria-label="Planned Finish" /></td>
                 <td>
@@ -4037,17 +4079,17 @@
                 <td style="text-align:center;">
                   <input type="checkbox" class="staging-checkbox stage-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select row" />
                 </td>
-                <td>
+                <td class="col-compact">
                   <div style="display:flex; align-items:center; gap:5px;">
-                    <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Ticket #" style="min-width:80px;" />
+                    <input type="text" class="cell-edit cell-mono cell-ticket-compact" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Ticket #" />
                     ${tdBadge}
                     ${isDup ? `<span class="dup-badge" title="Matches existing ticket ${escapeHtml(existingMatch.ticketNo)} (${escapeHtml(existingMatch.status)} → ${escapeHtml(r.status)})">STATUS UPDATE</span>` : ''}
                   </div>
                 </td>
-                <td><input type="text" class="cell-edit cell-mono" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" style="min-width:86px;" /></td>
-                <td><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer Name" style="min-width:140px;" /></td>
-                <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:78px;" /></td>
-                <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" style="min-width:68px;" /></td>
+                <td class="col-compact"><input type="text" class="cell-edit cell-mono cell-req-compact" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" /></td>
+                <td class="col-customer"><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer Name" style="min-width:210px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:74px;" /></td>
+                <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" /></td>
                 <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Agent" style="max-width:110px;" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="plannedFinish" value="${escapeHtml(r.plannedFinish)}" /></td>

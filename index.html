@@ -218,8 +218,21 @@
       to { transform: rotate(360deg); }
     }
 
-    .btn-refresh-version.spinning svg {
-      animation: spinIcon 0.7s linear infinite;
+    .btn-refresh-version.spinning svg,
+    .btn-sync-viz.spinning svg {
+      animation: spinIcon 0.65s linear infinite;
+    }
+
+    .btn-sync-viz {
+      background-color: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.48);
+      color: #e9d5ff;
+    }
+
+    .btn-sync-viz:hover:not(:disabled) {
+      background-color: rgba(168, 85, 247, 0.28);
+      border-color: #c084fc;
+      color: #ffffff;
     }
 
     .btn-manual-save {
@@ -339,21 +352,21 @@
     .text-warn { color: #fbbf24; }
 
     /* ==========================================================================
-       DATA VISUALIZATION SLOTS GRID (5 PLACEHOLDER PANELS)
+       DATA VISUALIZATION SLOTS GRID (5 LIVE VISUALIZATION PANELS)
        ========================================================================== */
     .viz-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
       gap: 12px;
       padding: 6px 20px 6px 20px;
     }
 
     .viz-slot-card {
       background-color: var(--bg-surface);
-      border: 1px dashed #3b4c66;
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: 12px 14px;
-      min-height: 175px;
+      min-height: 192px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -363,7 +376,15 @@
 
     .viz-slot-card:hover {
       border-color: #475569;
-      background-color: #212e42;
+    }
+
+    @keyframes vizSyncPulse {
+      0% { border-color: #c084fc; box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.28); }
+      100% { border-color: var(--border-subtle); box-shadow: var(--shadow-sm); }
+    }
+
+    .viz-slot-card.viz-sync-pulse {
+      animation: vizSyncPulse 0.65s ease-out;
     }
 
     .viz-slot-header {
@@ -385,26 +406,159 @@
     .viz-slot-badge {
       font-size: 0.65rem;
       font-family: var(--font-mono);
-      color: var(--text-muted);
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-subtle);
+      color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
       border-radius: 999px;
       padding: 1px 7px;
+      white-space: nowrap;
     }
 
     .viz-slot-body {
       flex: 1;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: center;
-      text-align: center;
-      color: var(--text-muted);
+      color: var(--text-primary);
       font-size: 0.76rem;
       border-radius: var(--radius-sm);
-      background-color: rgba(11, 17, 32, 0.45);
-      padding: 12px;
+      background-color: rgba(11, 17, 32, 0.55);
+      border: 1px solid rgba(51, 65, 85, 0.45);
+      padding: 9px 10px;
       gap: 6px;
+      overflow: hidden;
+    }
+
+    .viz-empty-note {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      text-align: center;
+      padding: 18px 8px;
+    }
+
+    /* Slot 1 & Slot 2 Horizontal Bar Rows */
+    .viz-bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .viz-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .viz-bar-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      gap: 6px;
+    }
+
+    .viz-bar-name {
+      color: var(--text-primary);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viz-bar-val {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      font-size: 0.69rem;
+      white-space: nowrap;
+    }
+
+    .viz-bar-track {
+      width: 100%;
+      height: 6px;
+      background-color: #162033;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .viz-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Slot 4 Donut + Legend */
+    .viz-donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .viz-legend-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .viz-legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.71rem;
+    }
+
+    .viz-legend-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .viz-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Slot 5 Urgency & SLA Health Monitor */
+    .viz-sla-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .viz-sla-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background-color: #131d30;
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      font-size: 0.73rem;
+    }
+
+    .viz-sla-row.alert-danger {
+      background-color: rgba(239, 68, 68, 0.14);
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+
+    .viz-sla-row.alert-warn {
+      background-color: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .viz-sla-count {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.85rem;
     }
 
     /* ==========================================================================
@@ -1966,6 +2120,13 @@
         Pull Latest Version
       </button>
 
+      <button type="button" class="btn btn-sync-viz" id="btnSyncVisuals" title="Manually update, recalculate, and sync all 5 visualizations with current ticket data">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6"/><path d="M2.5 22v-6h6"/><path d="M2.9 11.5a10 10 0 0 1 18.1-4.3L21.5 8"/><path d="M21.1 12.5a10 10 0 0 1-18.1 4.3L2.5 16"/>
+        </svg>
+        Sync Visuals
+      </button>
+
       <button type="button" class="btn" id="btnToggleMonthly" title="View historical (Invoiced = Yes) and projected revenue grouped by Planned Finish month">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
@@ -2041,72 +2202,47 @@
   </section>
 
   <!-- ========================================================================
-       DATA VISUALIZATION CONTAINER SLOTS (5 BLANK PANELS)
+       DATA VISUALIZATION CONTAINER SLOTS (5 LIVE ANALYTICS PANELS)
        ======================================================================== -->
   <section class="viz-grid" id="vizGridSection" aria-label="Data Visualization Panels">
     <div class="viz-slot-card" id="vizSlot1">
       <div class="viz-slot-header">
-        <span class="viz-slot-title">Visualization 1</span>
-        <span class="viz-slot-badge">Slot 1</span>
+        <span class="viz-slot-title">Pipeline by Status</span>
+        <span class="viz-slot-badge" id="vizSlot1Badge">0 Jobs</span>
       </div>
-      <div class="viz-slot-body" id="vizSlot1Body">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
-          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-        </svg>
-        <span>Blank Visualization Panel</span>
-      </div>
+      <div class="viz-slot-body" id="vizSlot1Body"></div>
     </div>
 
     <div class="viz-slot-card" id="vizSlot2">
       <div class="viz-slot-header">
-        <span class="viz-slot-title">Visualization 2</span>
-        <span class="viz-slot-badge">Slot 2</span>
+        <span class="viz-slot-title">Tech Hours &amp; Load</span>
+        <span class="viz-slot-badge" id="vizSlot2Badge">0.0 hrs</span>
       </div>
-      <div class="viz-slot-body" id="vizSlot2Body">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
-          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
-        </svg>
-        <span>Blank Visualization Panel</span>
-      </div>
+      <div class="viz-slot-body" id="vizSlot2Body"></div>
     </div>
 
     <div class="viz-slot-card" id="vizSlot3">
       <div class="viz-slot-header">
-        <span class="viz-slot-title">Visualization 3</span>
-        <span class="viz-slot-badge">Slot 3</span>
+        <span class="viz-slot-title">Monthly Rev Trend</span>
+        <span class="viz-slot-badge" id="vizSlot3Badge">Exp vs Act</span>
       </div>
-      <div class="viz-slot-body" id="vizSlot3Body">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-        </svg>
-        <span>Blank Visualization Panel</span>
-      </div>
+      <div class="viz-slot-body" id="vizSlot3Body"></div>
     </div>
 
     <div class="viz-slot-card" id="vizSlot4">
       <div class="viz-slot-header">
-        <span class="viz-slot-title">Visualization 4</span>
-        <span class="viz-slot-badge">Slot 4</span>
+        <span class="viz-slot-title">Pay Type Mix</span>
+        <span class="viz-slot-badge" id="vizSlot4Badge">W vs CP</span>
       </div>
-      <div class="viz-slot-body" id="vizSlot4Body">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
-          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-        </svg>
-        <span>Blank Visualization Panel</span>
-      </div>
+      <div class="viz-slot-body" id="vizSlot4Body"></div>
     </div>
 
     <div class="viz-slot-card" id="vizSlot5">
       <div class="viz-slot-header">
-        <span class="viz-slot-title">Visualization 5</span>
-        <span class="viz-slot-badge">Slot 5</span>
+        <span class="viz-slot-title">Urgency &amp; SLA Radar</span>
+        <span class="viz-slot-badge" id="vizSlot5Badge">Healthy</span>
       </div>
-      <div class="viz-slot-body" id="vizSlot5Body">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
-          <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-        </svg>
-        <span>Blank Visualization Panel</span>
-      </div>
+      <div class="viz-slot-body" id="vizSlot5Body"></div>
     </div>
   </section>
 
@@ -3068,6 +3204,18 @@
         kpiVariance: document.getElementById('kpiVariance'),
         kpiVariancePct: document.getElementById('kpiVariancePct'),
 
+        // 5 Live Visualization Containers
+        vizSlot1Body: document.getElementById('vizSlot1Body'),
+        vizSlot1Badge: document.getElementById('vizSlot1Badge'),
+        vizSlot2Body: document.getElementById('vizSlot2Body'),
+        vizSlot2Badge: document.getElementById('vizSlot2Badge'),
+        vizSlot3Body: document.getElementById('vizSlot3Body'),
+        vizSlot3Badge: document.getElementById('vizSlot3Badge'),
+        vizSlot4Body: document.getElementById('vizSlot4Body'),
+        vizSlot4Badge: document.getElementById('vizSlot4Badge'),
+        vizSlot5Body: document.getElementById('vizSlot5Body'),
+        vizSlot5Badge: document.getElementById('vizSlot5Badge'),
+
         // Monthly Revenue Forecast & History Panel
         btnToggleMonthly: document.getElementById('btnToggleMonthly'),
         btnCloseMonthly: document.getElementById('btnCloseMonthly'),
@@ -3152,6 +3300,7 @@
         saveStatusText: document.getElementById('saveStatusText'),
         btnManualSave: document.getElementById('btnManualSave'),
         btnPullLatest: document.getElementById('btnPullLatest'),
+        btnSyncVisuals: document.getElementById('btnSyncVisuals'),
         btnManageLists: document.getElementById('btnManageLists'),
         btnCopyExcel: document.getElementById('btnCopyExcel'),
         btnExportCsv: document.getElementById('btnExportCsv'),
@@ -3225,50 +3374,6 @@
           s = s.replace(/\.0+$/, '');
         }
         return s;
-      }
-
-      /**
-       * Extracts uppercase first and last initials for a Technician
-       * (e.g., "Justin Jones" -> "JJ", "Flores, Steve" -> "SF", "AH" -> "AH").
-       */
-      function formatTechInitials(val) {
-        if (val === null || val === undefined) return '';
-        const s = String(val).trim();
-        if (!s) return '';
-        if (/^[A-Za-z]{2,3}$/.test(s)) {
-          return s.toUpperCase();
-        }
-        let first = '';
-        let last = '';
-        if (s.includes(',')) {
-          const parts = s.split(',').map(p => p.trim()).filter(Boolean);
-          last = (parts[0] || '').split(/\s+/)[0] || '';
-          first = (parts[1] || '').split(/\s+/)[0] || '';
-        } else {
-          const words = s.split(/\s+/).filter(Boolean);
-          first = words[0] || '';
-          last = words.length > 1 ? words[words.length - 1] : '';
-        }
-        const fChar = first.replace(/[^A-Za-z]/g, '').charAt(0);
-        const lChar = last.replace(/[^A-Za-z]/g, '').charAt(0);
-        if (fChar && lChar) return (fChar + lChar).toUpperCase();
-        if (fChar) return fChar.toUpperCase();
-        return s;
-      }
-
-      /**
-       * Extracts and returns only the first name for an Agent.
-       * Handles both "First Last" and "Last, First" formats cleanly.
-       */
-      function formatAgentFirstName(val) {
-        if (val === null || val === undefined) return '';
-        const s = String(val).trim();
-        if (!s) return '';
-        if (s.includes(',')) {
-          const afterComma = s.split(',')[1]?.trim() || '';
-          return afterComma.split(/\s+/)[0] || s.split(',')[0].trim();
-        }
-        return s.split(/\s+/)[0];
       }
 
       /**
@@ -3992,7 +4097,364 @@
             : 'No Invoiced (Yes) jobs in view';
         }
 
+        renderVisualizations(visibleRows);
         renderMonthlyRevenueBreakdown(visibleRows);
+      }
+
+      /* ======================================================================
+         5 LIVE DATA VISUALIZATIONS (UPDATES AUTOMATICALLY WITH FILTERED VIEW)
+         ====================================================================== */
+      function manualSyncVisualizations() {
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl.matches('input.cell-edit, select.status-select')) {
+          activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+          activeEl.blur();
+        }
+
+        if (els.btnSyncVisuals) {
+          els.btnSyncVisuals.classList.add('spinning');
+          setTimeout(() => {
+            if (els.btnSyncVisuals) els.btnSyncVisuals.classList.remove('spinning');
+          }, 650);
+        }
+
+        const visibleRows = getFilteredAndSortedTickets();
+        updateKPIs(visibleRows);
+
+        document.querySelectorAll('.viz-slot-card').forEach(card => {
+          card.classList.remove('viz-sync-pulse');
+          void card.offsetWidth;
+          card.classList.add('viz-sync-pulse');
+        });
+
+        showToast(`Visualizations synced (${visibleRows.length} ticket${visibleRows.length === 1 ? '' : 's'} in current view).`, 'success');
+      }
+
+      function renderVisualizations(visibleRows) {
+        renderVizStatusPipeline(visibleRows);
+        renderVizTechWorkload(visibleRows);
+        renderVizMonthlyTrend(visibleRows);
+        renderVizPayTypeMix(visibleRows);
+        renderVizUrgencySla(visibleRows);
+      }
+
+      // Slot 1: Ticket Pipeline by Status
+      function renderVizStatusPipeline(rows) {
+        if (!els.vizSlot1Body) return;
+        const total = rows.length;
+        if (els.vizSlot1Badge) {
+          els.vizSlot1Badge.textContent = `${total} Job${total === 1 ? '' : 's'}`;
+        }
+        if (total === 0) {
+          els.vizSlot1Body.innerHTML = `<div class="viz-empty-note">No tickets in current view</div>`;
+          return;
+        }
+
+        const STATUS_COLORS = {
+          'Open': '#38bdf8',
+          'Ready for Scheduling': '#2dd4bf',
+          'Technician Scheduled': '#818cf8',
+          'Scheduled': '#6366f1',
+          'In Progress': '#fbbf24',
+          'Pending Parts': '#fb923c',
+          'Job Completed': '#34d399',
+          'Completed': '#10b981',
+          'Invoiced': '#c084fc',
+          'Cancelled': '#94a3b8'
+        };
+
+        const counts = new Map();
+        rows.forEach(t => {
+          const st = t.status || 'Open';
+          counts.set(st, (counts.get(st) || 0) + 1);
+        });
+
+        const sorted = Array.from(counts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5);
+        const maxVal = sorted[0][1] || 1;
+
+        els.vizSlot1Body.innerHTML = `<div class="viz-bar-list">${sorted
+          .map(([status, count]) => {
+            const pct = Math.round((count / total) * 100);
+            const widthPct = Math.max(8, Math.round((count / maxVal) * 100));
+            const color = STATUS_COLORS[status] || '#38bdf8';
+            return `
+              <div class="viz-bar-row" title="${escapeHtml(status)}: ${count} ticket(s) (${pct}%)">
+                <div class="viz-bar-meta">
+                  <span class="viz-bar-name">${escapeHtml(status)}</span>
+                  <span class="viz-bar-val">${count} (${pct}%)</span>
+                </div>
+                <div class="viz-bar-track">
+                  <div class="viz-bar-fill" style="width:${widthPct}%; background:${color};"></div>
+                </div>
+              </div>`;
+          })
+          .join('')}</div>`;
+      }
+
+      // Slot 2: Technician Workload & Hours Logged (splits multi-tech requests accurately)
+      function renderVizTechWorkload(rows) {
+        if (!els.vizSlot2Body) return;
+        const techStats = new Map();
+        let totalHoursAll = 0;
+
+        rows.forEach(t => {
+          const rawTech = formatMultiTechList(t.tech);
+          const techs = rawTech
+            ? rawTech.split(',').map(s => s.trim()).filter(Boolean)
+            : ['Unassigned'];
+
+          const rawHrsStr = String(t.techHours ?? '').trim();
+          const hourParts = rawHrsStr.includes(',')
+            ? rawHrsStr.split(',').map(p => parseHoursInput(p))
+            : null;
+          const singleHrs = parseHoursInput(t.techHours);
+
+          techs.forEach((code, idx) => {
+            if (!techStats.has(code)) {
+              techStats.set(code, { code, hours: 0, jobs: 0 });
+            }
+            const entry = techStats.get(code);
+            let h = 0;
+            if (hourParts && hourParts.length > 0) {
+              h = hourParts[idx] !== undefined ? hourParts[idx] : 0;
+            } else if (techs.length > 1) {
+              h = Math.round((singleHrs / techs.length) * 100) / 100;
+            } else {
+              h = singleHrs;
+            }
+            entry.hours = Math.round((entry.hours + h) * 100) / 100;
+            entry.jobs += 1;
+            totalHoursAll = Math.round((totalHoursAll + h) * 100) / 100;
+          });
+        });
+
+        if (els.vizSlot2Badge) {
+          els.vizSlot2Badge.textContent = `${totalHoursAll.toFixed(1)} hrs`;
+        }
+
+        if (rows.length === 0 || techStats.size === 0) {
+          els.vizSlot2Body.innerHTML = `<div class="viz-empty-note">No technician workload data</div>`;
+          return;
+        }
+
+        const sorted = Array.from(techStats.values())
+          .sort((a, b) => b.hours - a.hours || b.jobs - a.jobs)
+          .slice(0, 5);
+        const maxMetric = Math.max(...sorted.map(s => (s.hours > 0 ? s.hours : s.jobs)), 1);
+
+        els.vizSlot2Body.innerHTML = `<div class="viz-bar-list">${sorted
+          .map(item => {
+            const metricVal = item.hours > 0 ? item.hours : item.jobs;
+            const widthPct = Math.max(8, Math.round((metricVal / maxMetric) * 100));
+            const barColor = item.code === 'Unassigned' ? '#64748b' : '#f59e0b';
+            return `
+              <div class="viz-bar-row" title="${escapeHtml(item.code)}: ${item.hours.toFixed(1)} hrs across ${item.jobs} job(s)">
+                <div class="viz-bar-meta">
+                  <span class="viz-bar-name">${escapeHtml(item.code)}</span>
+                  <span class="viz-bar-val">${item.hours.toFixed(1)}h • ${item.jobs}j</span>
+                </div>
+                <div class="viz-bar-track">
+                  <div class="viz-bar-fill" style="width:${widthPct}%; background:${barColor};"></div>
+                </div>
+              </div>`;
+          })
+          .join('')}</div>`;
+      }
+
+      // Slot 3: Expected vs. Invoiced Actual Revenue by Planned Finish Month (SVG Grouped Bars)
+      function renderVizMonthlyTrend(rows) {
+        if (!els.vizSlot3Body) return;
+        const buckets = new Map();
+        rows.forEach(t => {
+          const pf = normalizeDateValue(t.plannedFinish);
+          if (!pf) return;
+          const ym = pf.slice(0, 7);
+          if (!buckets.has(ym)) {
+            buckets.set(ym, { ym, expected: 0, actual: 0 });
+          }
+          const b = buckets.get(ym);
+          b.expected += parseFloat(t.expectedRev) || 0;
+          if (normalizeInvoicedValue(t.invoiced, t.status) === 'Yes') {
+            b.actual += parseFloat(t.actualRev) || 0;
+          }
+        });
+
+        const sortedMonths = Array.from(buckets.values())
+          .sort((a, b) => a.ym.localeCompare(b.ym))
+          .slice(-5);
+
+        if (els.vizSlot3Badge) {
+          els.vizSlot3Badge.textContent = sortedMonths.length > 0 ? `Last ${sortedMonths.length} Mo` : 'No Dates';
+        }
+
+        if (sortedMonths.length === 0) {
+          els.vizSlot3Body.innerHTML = `<div class="viz-empty-note">Add Planned Finish dates to view monthly revenue trend</div>`;
+          return;
+        }
+
+        const maxRev = Math.max(...sortedMonths.map(m => Math.max(m.expected, m.actual)), 1);
+        const w = 240;
+        const h = 104;
+        const padLeft = 8;
+        const padRight = 8;
+        const padTop = 8;
+        const padBottom = 20;
+        const plotW = w - padLeft - padRight;
+        const plotH = h - padTop - padBottom;
+        const groupW = plotW / sortedMonths.length;
+        const barW = Math.min(14, Math.max(6, (groupW - 10) / 2));
+
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        const barsSvg = sortedMonths
+          .map((m, i) => {
+            const cx = padLeft + i * groupW + groupW / 2;
+            const expH = Math.max(2, Math.round((m.expected / maxRev) * plotH));
+            const actH = Math.max(2, Math.round((m.actual / maxRev) * plotH));
+            const expY = padTop + plotH - expH;
+            const actY = padTop + plotH - actH;
+            const moIdx = parseInt(m.ym.split('-')[1], 10) - 1;
+            const label = monthNames[moIdx] || m.ym.slice(5);
+
+            return `
+              <g>
+                <title>${escapeHtml(m.ym)} — Expected: ${formatCurrency(m.expected)} | Invoiced Actual: ${formatCurrency(m.actual)}</title>
+                <rect x="${cx - barW - 1}" y="${expY}" width="${barW}" height="${expH}" rx="2" fill="#38bdf8" opacity="0.85"></rect>
+                <rect x="${cx + 1}" y="${actY}" width="${barW}" height="${actH}" rx="2" fill="#10b981"></rect>
+                <text x="${cx}" y="${h - 5}" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="monospace">${escapeHtml(label)}</text>
+              </g>`;
+          })
+          .join('');
+
+        els.vizSlot3Body.innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="104" role="img" aria-label="Expected vs Actual Monthly Revenue">
+            <line x1="${padLeft}" y1="${padTop + plotH}" x2="${w - padRight}" y2="${padTop + plotH}" stroke="#334155" stroke-width="1"></line>
+            ${barsSvg}
+          </svg>
+          <div style="display:flex; justify-content:center; gap:12px; font-size:0.68rem; color:var(--text-secondary);">
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span class="viz-dot" style="background:#38bdf8;"></span>Expected</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span class="viz-dot" style="background:#10b981;"></span>Invoiced Actual</span>
+          </div>`;
+      }
+
+      // Slot 4: Pay Type Mix (Warranty vs. Customer Pay Donut Chart)
+      function renderVizPayTypeMix(rows) {
+        if (!els.vizSlot4Body) return;
+        const total = rows.length;
+        if (total === 0) {
+          if (els.vizSlot4Badge) els.vizSlot4Badge.textContent = '0 Jobs';
+          els.vizSlot4Body.innerHTML = `<div class="viz-empty-note">No tickets in current view</div>`;
+          return;
+        }
+
+        let warrantyCount = 0;
+        let cpCount = 0;
+        let unsetCount = 0;
+
+        rows.forEach(t => {
+          const b = normalizeBillingTypeValue(t.billingType);
+          if (b === 'Warranty') warrantyCount++;
+          else if (b === 'Customer Pay') cpCount++;
+          else unsetCount++;
+        });
+
+        const cpPct = Math.round((cpCount / total) * 100);
+        if (els.vizSlot4Badge) {
+          els.vizSlot4Badge.textContent = `${cpPct}% CP`;
+        }
+
+        const segments = [
+          { label: 'Customer Pay', count: cpCount, color: '#10b981' },
+          { label: 'Warranty', count: warrantyCount, color: '#a855f7' },
+          { label: 'Unspecified', count: unsetCount, color: '#475569' }
+        ];
+
+        const radius = 32;
+        const circumference = 2 * Math.PI * radius;
+        let offset = 0;
+
+        const circlesSvg = segments
+          .filter(s => s.count > 0)
+          .map(s => {
+            const dash = (s.count / total) * circumference;
+            const segSvg = `<circle cx="42" cy="42" r="${radius}" fill="transparent" stroke="${s.color}" stroke-width="11" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
+            offset += dash;
+            return segSvg;
+          })
+          .join('');
+
+        const legendHtml = segments
+          .map(s => {
+            const pct = Math.round((s.count / total) * 100);
+            return `
+              <div class="viz-legend-item">
+                <span class="viz-legend-left">
+                  <span class="viz-dot" style="background:${s.color};"></span>
+                  <span style="color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.label}</span>
+                </span>
+                <span class="viz-bar-val">${s.count} (${pct}%)</span>
+              </div>`;
+          })
+          .join('');
+
+        els.vizSlot4Body.innerHTML = `
+          <div class="viz-donut-wrap">
+            <svg width="84" height="84" viewBox="0 0 84 84" style="flex-shrink:0; transform:rotate(-90deg);">
+              <circle cx="42" cy="42" r="${radius}" fill="transparent" stroke="#162033" stroke-width="11"></circle>
+              ${circlesSvg}
+            </svg>
+            <div class="viz-legend-list">${legendHtml}</div>
+          </div>`;
+      }
+
+      // Slot 5: Urgency & SLA Health Monitor (Truck Down, Overdue Planned Finish, Stale > 2d)
+      function renderVizUrgencySla(rows) {
+        if (!els.vizSlot5Body) return;
+        const today = getTodayISO();
+        let truckDownActive = 0;
+        let overdueActive = 0;
+        let staleActive = 0;
+
+        rows.forEach(t => {
+          const isClosed =
+            t.status === 'Completed' ||
+            t.status === 'Job Completed' ||
+            t.status === 'Invoiced' ||
+            t.status === 'Cancelled';
+          if (isClosed) return;
+
+          if (t.truckDown) truckDownActive++;
+          if (t.plannedFinish && t.plannedFinish < today) overdueActive++;
+          const refDate = t.lastResponse || t.dateCreated;
+          const daysSince = getDaysSinceISO(refDate, today);
+          if (daysSince !== null && daysSince > 2) staleActive++;
+        });
+
+        const totalAlerts = truckDownActive + overdueActive + staleActive;
+        if (els.vizSlot5Badge) {
+          els.vizSlot5Badge.textContent = totalAlerts > 0 ? `${totalAlerts} Flag${totalAlerts === 1 ? '' : 's'}` : 'All Clear';
+          els.vizSlot5Badge.style.color = totalAlerts > 0 ? '#fca5a5' : '#34d399';
+          els.vizSlot5Badge.style.borderColor = totalAlerts > 0 ? 'rgba(248, 113, 113, 0.45)' : 'rgba(52, 211, 153, 0.45)';
+          els.vizSlot5Badge.style.backgroundColor = totalAlerts > 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(16, 185, 129, 0.14)';
+        }
+
+        els.vizSlot5Body.innerHTML = `
+          <div class="viz-sla-grid">
+            <div class="viz-sla-row ${truckDownActive > 0 ? 'alert-danger' : ''}" title="Active jobs currently flagged as Truck Down">
+              <span>🚚 Active Truck Down</span>
+              <span class="viz-sla-count" style="color:${truckDownActive > 0 ? '#f87171' : '#34d399'};">${truckDownActive}</span>
+            </div>
+            <div class="viz-sla-row ${overdueActive > 0 ? 'alert-warn' : ''}" title="Active jobs past their Planned Finish date">
+              <span>📅 Overdue Finish</span>
+              <span class="viz-sla-count" style="color:${overdueActive > 0 ? '#fbbf24' : '#34d399'};">${overdueActive}</span>
+            </div>
+            <div class="viz-sla-row ${staleActive > 0 ? 'alert-danger' : ''}" title="Active jobs with > 2 days since Last Response">
+              <span>⚠️ Stale (&gt; 2d)</span>
+              <span class="viz-sla-count" style="color:${staleActive > 0 ? '#fca5a5' : '#34d399'};">${staleActive}</span>
+            </div>
+          </div>`;
       }
 
       function formatMonthLabel(ymKey) {
@@ -7053,11 +7515,12 @@
         });
 
         // Header Data Portability & Modal Actions
-        els.btnManualSave.addEventListener('click', handleManualSave);
-        els.btnPullLatest.addEventListener('click', pullLatestVersion);
-        els.btnCopyExcel.addEventListener('click', copyTableForExcel);
-        els.btnExportCsv.addEventListener('click', exportCsv);
-        els.btnBackupJson.addEventListener('click', backupJson);
+        if (els.btnManualSave) els.btnManualSave.addEventListener('click', handleManualSave);
+        if (els.btnPullLatest) els.btnPullLatest.addEventListener('click', pullLatestVersion);
+        if (els.btnSyncVisuals) els.btnSyncVisuals.addEventListener('click', manualSyncVisualizations);
+        if (els.btnCopyExcel) els.btnCopyExcel.addEventListener('click', copyTableForExcel);
+        if (els.btnExportCsv) els.btnExportCsv.addEventListener('click', exportCsv);
+        if (els.btnBackupJson) els.btnBackupJson.addEventListener('click', backupJson);
 
         if (els.btnRestoreJson && els.fileRestoreInput) {
           els.btnRestoreJson.addEventListener('click', () => {

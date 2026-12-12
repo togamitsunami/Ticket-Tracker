@@ -3203,7 +3203,7 @@
             continue;
           }
 
-          staged.push({
+          const candidateRow = {
             stageId: 'st_' + r + '_' + Math.random().toString(36).slice(2, 6),
             selected: true,
             ticketNo,
@@ -3219,9 +3219,19 @@
             actualRev,
             status,
             invoiced
-          });
+          };
+
+          // Skip unchanged duplicates where neither Status nor Last Response Time differs from the existing ticket
+          const existingMatch = findMatchingTicketInLedger(candidateRow);
+          if (existingMatch && !hasMeaningfulUpdateForExisting(existingMatch, candidateRow)) {
+            skippedUnchangedCount++;
+            continue;
+          }
+
+          staged.push(candidateRow);
         }
 
+        state.stagingSkippedUnchanged = skippedUnchangedCount;
         state.stagingRows = staged;
         renderMappingControls();
         renderStagingTable();
@@ -3298,13 +3308,27 @@
         }) || null;
       }
 
+      function hasMeaningfulUpdateForExisting(existingTicket, stagedRow) {
+        const existingStatus = normalizeStatusValue(existingTicket.status);
+        const incomingStatus = normalizeStatusValue(stagedRow.status);
+        const existingResp = normalizeDateValue(existingTicket.lastResponse) || normalizeDateValue(existingTicket.dateCreated) || '';
+        const incomingResp = normalizeDateValue(stagedRow.lastResponse) || '';
+
+        const statusChanged = incomingStatus !== existingStatus;
+        const responseChanged = Boolean(incomingResp) && incomingResp !== existingResp;
+        return statusChanged || responseChanged;
+      }
+
       function isDuplicateInLedger(stagedRow) {
         return Boolean(findMatchingTicketInLedger(stagedRow));
       }
 
       function renderStagingTable() {
         const rows = state.stagingRows;
-        els.stagingCountLabel.textContent = `${rows.length} line${rows.length === 1 ? '' : 's'} pending review`;
+        const skippedNote = state.stagingSkippedUnchanged > 0
+          ? ` (${state.stagingSkippedUnchanged} unchanged duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} omitted)`
+          : '';
+        els.stagingCountLabel.textContent = `${rows.length} line${rows.length === 1 ? '' : 's'} pending review${skippedNote}`;
 
         const selectedCount = rows.filter(r => r.selected).length;
         els.selectedStageCount.textContent = selectedCount;
@@ -3316,7 +3340,9 @@
           els.stagingTbody.innerHTML = `
             <tr>
               <td colspan="15" style="text-align:center; padding:18px; color:var(--text-muted);">
-                All staged lines have been authorized or removed.
+                ${state.stagingSkippedUnchanged > 0
+                  ? `No new tickets or Status / Last Response updates found (${state.stagingSkippedUnchanged} unchanged duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} skipped).`
+                  : 'All staged lines have been authorized or removed.'}
               </td>
             </tr>`;
           return;

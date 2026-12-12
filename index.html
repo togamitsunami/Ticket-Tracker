@@ -339,6 +339,75 @@
     .text-warn { color: #fbbf24; }
 
     /* ==========================================================================
+       DATA VISUALIZATION SLOTS GRID (5 PLACEHOLDER PANELS)
+       ========================================================================== */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      padding: 6px 20px 6px 20px;
+    }
+
+    .viz-slot-card {
+      background-color: var(--bg-surface);
+      border: 1px dashed #3b4c66;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .viz-slot-card:hover {
+      border-color: #475569;
+      background-color: #212e42;
+    }
+
+    .viz-slot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .viz-slot-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .viz-slot-badge {
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 1px 7px;
+    }
+
+    .viz-slot-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      border-radius: var(--radius-sm);
+      background-color: rgba(11, 17, 32, 0.45);
+      padding: 12px;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
        SINGLE-LINE ENTRY BAR (COMMAND STRIP)
        ========================================================================== */
     .entry-section {
@@ -1972,6 +2041,76 @@
   </section>
 
   <!-- ========================================================================
+       DATA VISUALIZATION CONTAINER SLOTS (5 BLANK PANELS)
+       ======================================================================== -->
+  <section class="viz-grid" id="vizGridSection" aria-label="Data Visualization Panels">
+    <div class="viz-slot-card" id="vizSlot1">
+      <div class="viz-slot-header">
+        <span class="viz-slot-title">Visualization 1</span>
+        <span class="viz-slot-badge">Slot 1</span>
+      </div>
+      <div class="viz-slot-body" id="vizSlot1Body">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Blank Visualization Panel</span>
+      </div>
+    </div>
+
+    <div class="viz-slot-card" id="vizSlot2">
+      <div class="viz-slot-header">
+        <span class="viz-slot-title">Visualization 2</span>
+        <span class="viz-slot-badge">Slot 2</span>
+      </div>
+      <div class="viz-slot-body" id="vizSlot2Body">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+        </svg>
+        <span>Blank Visualization Panel</span>
+      </div>
+    </div>
+
+    <div class="viz-slot-card" id="vizSlot3">
+      <div class="viz-slot-header">
+        <span class="viz-slot-title">Visualization 3</span>
+        <span class="viz-slot-badge">Slot 3</span>
+      </div>
+      <div class="viz-slot-body" id="vizSlot3Body">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        <span>Blank Visualization Panel</span>
+      </div>
+    </div>
+
+    <div class="viz-slot-card" id="vizSlot4">
+      <div class="viz-slot-header">
+        <span class="viz-slot-title">Visualization 4</span>
+        <span class="viz-slot-badge">Slot 4</span>
+      </div>
+      <div class="viz-slot-body" id="vizSlot4Body">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        <span>Blank Visualization Panel</span>
+      </div>
+    </div>
+
+    <div class="viz-slot-card" id="vizSlot5">
+      <div class="viz-slot-header">
+        <span class="viz-slot-title">Visualization 5</span>
+        <span class="viz-slot-badge">Slot 5</span>
+      </div>
+      <div class="viz-slot-body" id="vizSlot5Body">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55">
+          <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+        <span>Blank Visualization Panel</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
        MONTHLY HISTORICAL & PROJECTED REVENUE BREAKDOWN (BY PLANNED FINISH)
        ======================================================================== -->
   <section class="monthly-section" id="monthlySection" aria-label="Monthly Revenue Forecast and History">
@@ -3089,7 +3228,89 @@
       }
 
       /**
-       * Extracts and returns only the first name for an Agent or Technician.
+       * Extracts uppercase first and last initials for a Technician
+       * (e.g., "Justin Jones" -> "JJ", "Flores, Steve" -> "SF", "AH" -> "AH").
+       */
+      function formatTechInitials(val) {
+        if (val === null || val === undefined) return '';
+        const s = String(val).trim();
+        if (!s) return '';
+        if (/^[A-Za-z]{2,3}$/.test(s)) {
+          return s.toUpperCase();
+        }
+        let first = '';
+        let last = '';
+        if (s.includes(',')) {
+          const parts = s.split(',').map(p => p.trim()).filter(Boolean);
+          last = (parts[0] || '').split(/\s+/)[0] || '';
+          first = (parts[1] || '').split(/\s+/)[0] || '';
+        } else {
+          const words = s.split(/\s+/).filter(Boolean);
+          first = words[0] || '';
+          last = words.length > 1 ? words[words.length - 1] : '';
+        }
+        const fChar = first.replace(/[^A-Za-z]/g, '').charAt(0);
+        const lChar = last.replace(/[^A-Za-z]/g, '').charAt(0);
+        if (fChar && lChar) return (fChar + lChar).toUpperCase();
+        if (fChar) return fChar.toUpperCase();
+        return s;
+      }
+
+      /**
+       * Extracts and returns only the first name for an Agent.
+       * Handles both "First Last" and "Last, First" formats cleanly.
+       */
+      function formatAgentFirstName(val) {
+        if (val === null || val === undefined) return '';
+        const s = String(val).trim();
+        if (!s) return '';
+        if (s.includes(',')) {
+          const afterComma = s.split(',')[1]?.trim() || '';
+          return afterComma.split(/\s+/)[0] || s.split(',')[0].trim();
+        }
+        return s.split(/\s+/)[0];
+      }
+
+      /**
+       * Extracts uppercase first and last initials for a Technician
+       * (e.g., "Justin Jones" -> "JJ", "Flores, Steve" -> "SF", "Justin" -> "JJ", "Steve" -> "SF", "AH" -> "AH").
+       */
+      function formatTechInitials(val) {
+        if (val === null || val === undefined) return '';
+        const s = String(val).trim();
+        if (!s) return '';
+        if (/^[A-Za-z]{2,3}$/.test(s)) {
+          return s.toUpperCase();
+        }
+        const KNOWN_FIRST_NAME_INITIALS = {
+          justin: 'JJ',
+          steve: 'SF'
+        };
+        let first = '';
+        let last = '';
+        if (s.includes(',')) {
+          const parts = s.split(',').map(p => p.trim()).filter(Boolean);
+          last = (parts[0] || '').split(/\s+/)[0] || '';
+          first = (parts[1] || '').split(/\s+/)[0] || '';
+        } else {
+          const words = s.split(/\s+/).filter(Boolean);
+          first = words[0] || '';
+          last = words.length > 1 ? words[words.length - 1] : '';
+        }
+        const fClean = first.replace(/[^A-Za-z]/g, '');
+        const lClean = last.replace(/[^A-Za-z]/g, '');
+        if (!lClean && KNOWN_FIRST_NAME_INITIALS[fClean.toLowerCase()]) {
+          return KNOWN_FIRST_NAME_INITIALS[fClean.toLowerCase()];
+        }
+        const fChar = fClean.charAt(0);
+        const lChar = lClean.charAt(0);
+        if (fChar && lChar) return (fChar + lChar).toUpperCase();
+        if (fChar) return fChar.toUpperCase();
+        return s;
+      }
+
+      /**
+       * Extracts and returns only the first name for an Agent.
        * Handles both "First Last" and "Last, First" formats cleanly.
        */
       function formatAgentFirstName(val) {
@@ -3209,15 +3430,15 @@
         const s = String(rawVal || '').trim();
         if (!s) return '';
         const seen = new Set();
-        const names = [];
+        const initialsList = [];
         s.split(',').forEach(part => {
-          const first = formatAgentFirstName(part);
-          if (first && !seen.has(first.toLowerCase())) {
-            seen.add(first.toLowerCase());
-            names.push(first);
+          const code = formatTechInitials(part);
+          if (code && !seen.has(code.toLowerCase())) {
+            seen.add(code.toLowerCase());
+            initialsList.push(code);
           }
         });
-        return names.join(', ');
+        return initialsList.join(', ');
       }
 
       function normalizeDateValue(val) {
@@ -3386,6 +3607,7 @@
               let migrated = false;
               state.tickets = parsed.map(t => {
                 const scrubbedReq = formatRequestNo(t.requestNo || '');
+                const normTech = formatMultiTechList(t.tech || '');
                 const normOwner = formatAgentFirstName(t.owner || '');
                 const normInv = normalizeInvoicedValue(t.invoiced, t.status);
                 const normResp = normalizeDateValue(t.lastResponse) || normalizeDateValue(t.dateCreated) || '';
@@ -3393,6 +3615,7 @@
                 const normBilling = normalizeBillingTypeValue(t.billingType);
                 if (
                   scrubbedReq !== (t.requestNo || '') ||
+                  normTech !== (t.tech || '') ||
                   normOwner !== (t.owner || '') ||
                   normInv !== t.invoiced ||
                   normResp !== (t.lastResponse || '') ||
@@ -3404,6 +3627,7 @@
                 return {
                   ...t,
                   requestNo: scrubbedReq,
+                  tech: normTech,
                   owner: normOwner,
                   invoiced: normInv,
                   lastResponse: normResp,
@@ -3427,7 +3651,18 @@
           if (rawTechs) {
             const parsed = JSON.parse(rawTechs);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              state.technicians = parsed;
+              const seenTechs = new Set();
+              const dedupedTechs = [];
+              parsed.forEach(item => {
+                const code = formatTechInitials(item);
+                if (code && !seenTechs.has(code.toLowerCase())) {
+                  seenTechs.add(code.toLowerCase());
+                  dedupedTechs.push(code);
+                }
+              });
+              if (dedupedTechs.length > 0) {
+                state.technicians = dedupedTechs;
+              }
             }
           }
 
@@ -4164,6 +4399,7 @@
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
+            const displayTech = formatMultiTechList(t.tech);
             const isMultiHours = String(t.techHours || '').includes(',');
             const hoursInputStyle = isMultiHours ? 'width:82px; min-width:74px;' : '';
             const hoursTitle = isMultiHours
@@ -4185,7 +4421,7 @@
                   </div>
                 </td>
                 <td class="col-customer"><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" placeholder="—" style="min-width:210px;" aria-label="Customer Name" /></td>
-                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="min-width:84px; max-width:145px;" title="${escapeHtml(t.tech || '')}" aria-label="Technician" /></td>
+                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(displayTech)}" placeholder="—" style="min-width:84px; max-width:145px;" title="${escapeHtml(displayTech || '')}" aria-label="Technician" /></td>
                 <td class="num-col col-compact"><input type="text" class="cell-edit cell-hours" data-field="techHours" value="${escapeHtml(formatHoursDisplay(t.techHours))}" style="${hoursInputStyle}" title="${escapeHtml(hoursTitle)}" aria-label="Tech Hours" /></td>
                 <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:115px;" aria-label="Agent" /></td>
                 <td>
@@ -4579,7 +4815,7 @@
             : '';
           const customer = String(getVal('customer') || '').trim();
           const rawTech = String(getVal('tech') || '').trim();
-          const tech = /^(yes|no|true|false|y|n|0|1)$/i.test(rawTech) ? '' : formatAgentFirstName(rawTech);
+          const tech = /^(yes|no|true|false|y|n|0|1)$/i.test(rawTech) ? '' : formatMultiTechList(rawTech);
           const rawTechHours = getVal('techHours');
           const techHours = rawTechHours === '' || rawTechHours === null || rawTechHours === undefined ? 0 : parseHoursInput(rawTechHours);
           const owner = formatAgentFirstName(getVal('owner'));
@@ -5034,7 +5270,7 @@
           const formattedReq = reqIdx >= 0 ? formatRequestNo(row[reqIdx]) : '';
           if (!formattedReq) continue;
 
-          const firstName = hasTechCol ? formatAgentFirstName(row[resIdx]) : '';
+          const firstName = hasTechCol ? formatTechInitials(row[resIdx]) : '';
           const rowHours = hasHoursCol ? parseHoursInput(row[hrsIdx]) : 0;
 
           if (!firstName && (!hasHoursCol || rowHours === 0)) continue;
@@ -5569,7 +5805,7 @@
         incomingByReq.forEach((entry, reqKey) => {
           const matchedTickets = ticketsByReq.get(reqKey) || [];
           matchedTickets.forEach(ticket => {
-            const currentTech = formatMultiTechList(ticket.tech);
+            const currentTech = String(ticket.tech || '').trim();
             const currentHoursStr = formatHoursDisplay(ticket.techHours);
             const targetTech = entry.techListStr || currentTech;
             const targetHoursStr = hasHoursCol && entry.hoursListStr !== '' ? entry.hoursListStr : currentHoursStr;
@@ -7433,4 +7669,3 @@
   </script>
 </body>
 </html>
-<!-- End of Field Service Ticket & Revenue Tracker -->

@@ -436,7 +436,6 @@
       padding: 18px 8px;
     }
 
-    /* Slot 1 & Slot 2 Horizontal Bar Rows */
     .viz-bar-list {
       display: flex;
       flex-direction: column;
@@ -487,7 +486,6 @@
       transition: width 0.25s ease;
     }
 
-    /* Slot 4 Donut + Legend */
     .viz-donut-wrap {
       display: flex;
       align-items: center;
@@ -526,7 +524,6 @@
       flex-shrink: 0;
     }
 
-    /* Slot 5 Urgency & SLA Health Monitor */
     .viz-sla-grid {
       display: flex;
       flex-direction: column;
@@ -2283,7 +2280,7 @@
        ======================================================================== -->
   <section class="import-section" aria-label="Excel and CSV Spreadsheet Import">
     <div class="dropzone-grid">
-      <div class="dropzone-bar" id="excelDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to stage tickets">
+      <div class="dropzone-bar" id="excelDropzone" tabindex="0" role="button" aria-label="Freshdesk Tickets">
         <div class="dropzone-info">
           <div class="dropzone-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2291,7 +2288,7 @@
             </svg>
           </div>
           <div class="dropzone-text">
-            <strong>Drop Excel (.xlsx, .xls) or CSV here to stage tickets</strong>
+            <strong>Freshdesk Tickets</strong>
             <span>Auto-detects columns, formats Request No as "Req ###", and stages new tickets or Status updates</span>
           </div>
         </div>
@@ -2303,7 +2300,7 @@
         </div>
       </div>
 
-      <div class="dropzone-bar dropzone-pf" id="pfDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to update Planned Finish dates by Request No">
+      <div class="dropzone-bar dropzone-pf" id="pfDropzone" tabindex="0" role="button" aria-label="Request Tasks">
         <div class="dropzone-info">
           <div class="dropzone-icon pf-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2311,7 +2308,7 @@
             </svg>
           </div>
           <div class="dropzone-text">
-            <strong>Drop Schedule Sheet to Sync Planned Finish by Request No</strong>
+            <strong>Request Tasks</strong>
             <span>Matches Request No against existing tickets &amp; updates their Planned Finish date</span>
           </div>
         </div>
@@ -2323,7 +2320,7 @@
         </div>
       </div>
 
-      <div class="dropzone-bar dropzone-tech" id="techDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to sync Technician first name and summed Work Hours by Request No">
+      <div class="dropzone-bar dropzone-tech" id="techDropzone" tabindex="0" role="button" aria-label="Request Task Clockings">
         <div class="dropzone-info">
           <div class="dropzone-icon tech-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2331,8 +2328,8 @@
             </svg>
           </div>
           <div class="dropzone-text">
-            <strong>Drop Dispatch Sheet to Sync Technician &amp; Hours by Request No</strong>
-            <span>Maps "Resource ID Description" → Tech first name &amp; sums "Work Hours" per Request No</span>
+            <strong>Request Task Clockings</strong>
+            <span>Maps "Resource ID Description" → Tech initials &amp; sums "Work Hours" per Request No</span>
           </div>
         </div>
         <div class="dropzone-actions">
@@ -2343,7 +2340,7 @@
         </div>
       </div>
 
-      <div class="dropzone-bar dropzone-inv" id="invDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to calculate and sync Actual Revenue by Request ID">
+      <div class="dropzone-bar dropzone-inv" id="invDropzone" tabindex="0" role="button" aria-label="Request Task Sales">
         <div class="dropzone-info">
           <div class="dropzone-icon inv-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2351,7 +2348,7 @@
             </svg>
           </div>
           <div class="dropzone-text">
-            <strong>Drop Invoice Sheet to Sync Actual Revenue by Request ID</strong>
+            <strong>Request Task Sales</strong>
             <span>Sums (Qty to Invoice × Sales Price Amount/Base) &amp; sets Invoiced Y/N = Yes if Status is Invoiced/Closed</span>
           </div>
         </div>
@@ -2456,7 +2453,7 @@
               <th class="no-sort col-compact">Matched Ticket #</th>
               <th class="no-sort col-customer">Customer Name</th>
               <th class="no-sort">Current Tech</th>
-              <th class="no-sort">New Tech (First Name)</th>
+              <th class="no-sort">New Tech (Initials)</th>
               <th class="no-sort num-col col-compact">Curr Hrs</th>
               <th class="no-sort num-col col-compact">Summed Work Hrs</th>
               <th class="no-sort" style="text-align:right; min-width:118px;">Action</th>
@@ -3037,6 +3034,14 @@
       // Pre-seeded 5-person technician crew
       const DEFAULT_TECHS = ['AH', 'JC', 'JJ', 'MT', 'GP'];
 
+      // Known first-name to two-letter initial map for existing saved records
+      const KNOWN_TECH_INITIALS = {
+        justin: 'JJ',
+        steve: 'SF',
+        grant: 'GP',
+        yovanni: 'YR'
+      };
+
       // Application State
       let state = {
         tickets: [],
@@ -3050,12 +3055,12 @@
         filterTech: 'ALL',
         filterTruckDownOnly: false,
         filterBillingType: 'ALL',
-        columnFilters: {}, // { [colKey]: Set<string> } of allowed normalized values
+        columnFilters: {},
         activePopoverCol: null,
         popoverDraftSelected: null,
         popoverSearchQuery: '',
         lastDeleted: null,
-        // Excel / CSV Import & Staging State
+        // Freshdesk Tickets Staging State
         stagingWorkbook: null,
         stagingFileName: '',
         stagingRawRows: [],
@@ -3066,7 +3071,7 @@
         stagingSkippedUnchanged: 0,
         showMappingBar: false,
         showMonthlyPanel: false,
-        // Planned Finish Sync Dropzone State
+        // Request Tasks (Planned Finish Sync) State
         pfWorkbook: null,
         pfFileName: '',
         pfRawRows: [],
@@ -3077,7 +3082,7 @@
         pfUnmatchedCount: 0,
         pfAlreadyCurrentCount: 0,
         showPfMappingBar: false,
-        // Technician & Work Hours Sync Dropzone State (Resource ID -> Technician First Name, Work Hours -> Per-Tech Hours)
+        // Request Task Clockings (Technician & Work Hours Sync) State
         techWorkbook: null,
         techFileName: '',
         techRawRows: [],
@@ -3089,7 +3094,7 @@
         techUnmatchedSamples: [],
         techAlreadyCurrentCount: 0,
         showTechMappingBar: false,
-        // Invoiced / Actual Revenue Sync Dropzone State (Qty to Invoice * Sales Price Amount/Base summed by Request ID)
+        // Request Task Sales (Invoiced / Actual Revenue Sync) State
         invWorkbook: null,
         invFileName: '',
         invRawRows: [],
@@ -3124,7 +3129,6 @@
       };
 
       // Fuzzy Header Synonyms for Smart Spreadsheet Auto-Mapping
-      // Note: techHours intentionally has no default synonyms so it maps to "— Ignore —" (0 hrs) unless selected manually.
       const HEADER_SYNONYMS = {
         ticketNo: ['ticket', 'ticket #', 'ticket no', 'ticket number', 'wo', 'work order', 'job #', 'job no', 'case', 'id'],
         truckDown: ['truck down', 'unit down', 'vor', 'vehicle off road', 'down', 'emergency', 'breakdown'],
@@ -3204,17 +3208,22 @@
         kpiVariance: document.getElementById('kpiVariance'),
         kpiVariancePct: document.getElementById('kpiVariancePct'),
 
-        // 5 Live Visualization Containers
-        vizSlot1Body: document.getElementById('vizSlot1Body'),
+        // 5 Data Visualization Panels
+        vizSlot1: document.getElementById('vizSlot1'),
         vizSlot1Badge: document.getElementById('vizSlot1Badge'),
-        vizSlot2Body: document.getElementById('vizSlot2Body'),
+        vizSlot1Body: document.getElementById('vizSlot1Body'),
+        vizSlot2: document.getElementById('vizSlot2'),
         vizSlot2Badge: document.getElementById('vizSlot2Badge'),
-        vizSlot3Body: document.getElementById('vizSlot3Body'),
+        vizSlot2Body: document.getElementById('vizSlot2Body'),
+        vizSlot3: document.getElementById('vizSlot3'),
         vizSlot3Badge: document.getElementById('vizSlot3Badge'),
-        vizSlot4Body: document.getElementById('vizSlot4Body'),
+        vizSlot3Body: document.getElementById('vizSlot3Body'),
+        vizSlot4: document.getElementById('vizSlot4'),
         vizSlot4Badge: document.getElementById('vizSlot4Badge'),
-        vizSlot5Body: document.getElementById('vizSlot5Body'),
+        vizSlot4Body: document.getElementById('vizSlot4Body'),
+        vizSlot5: document.getElementById('vizSlot5'),
         vizSlot5Badge: document.getElementById('vizSlot5Badge'),
+        vizSlot5Body: document.getElementById('vizSlot5Body'),
 
         // Monthly Revenue Forecast & History Panel
         btnToggleMonthly: document.getElementById('btnToggleMonthly'),
@@ -3222,12 +3231,12 @@
         monthlySection: document.getElementById('monthlySection'),
         monthlyTbody: document.getElementById('monthlyTbody'),
 
-        // Main Spreadsheet Import Dropzone & Staging
+        // Freshdesk Tickets Dropzone & Staging
         excelDropzone: document.getElementById('excelDropzone'),
         btnBrowseExcel: document.getElementById('btnBrowseExcel'),
         fileExcelInput: document.getElementById('fileExcelInput'),
 
-        // Planned Finish Sync Dropzone & Staging
+        // Request Tasks Dropzone & Staging
         pfDropzone: document.getElementById('pfDropzone'),
         btnBrowsePfExcel: document.getElementById('btnBrowsePfExcel'),
         filePfExcelInput: document.getElementById('filePfExcelInput'),
@@ -3244,7 +3253,7 @@
         btnApplyAllPf: document.getElementById('btnApplyAllPf'),
         btnClearPfStaging: document.getElementById('btnClearPfStaging'),
 
-        // Technician Sync Dropzone & Staging
+        // Request Task Clockings Dropzone & Staging
         techDropzone: document.getElementById('techDropzone'),
         btnBrowseTechExcel: document.getElementById('btnBrowseTechExcel'),
         fileTechExcelInput: document.getElementById('fileTechExcelInput'),
@@ -3261,7 +3270,7 @@
         btnApplyAllTech: document.getElementById('btnApplyAllTech'),
         btnClearTechStaging: document.getElementById('btnClearTechStaging'),
 
-        // Invoiced / Actual Revenue Sync Dropzone & Staging
+        // Request Task Sales Dropzone & Staging
         invDropzone: document.getElementById('invDropzone'),
         btnBrowseInvExcel: document.getElementById('btnBrowseInvExcel'),
         fileInvExcelInput: document.getElementById('fileInvExcelInput'),
@@ -3335,10 +3344,6 @@
         return `${year}-${month}-${day}`;
       }
 
-      /**
-       * Calculates whole calendar days elapsed from isoDateStr to todayISO.
-       * Returns null if date is invalid.
-       */
       function getDaysSinceISO(isoDateStr, todayISO = getTodayISO()) {
         if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return null;
         const [y1, m1, d1] = isoDateStr.split('-').map(Number);
@@ -3376,48 +3381,6 @@
         return s;
       }
 
-      /**
-       * Extracts uppercase first and last initials for a Technician
-       * (e.g., "Justin Jones" -> "JJ", "Flores, Steve" -> "SF", "Justin" -> "JJ", "Steve" -> "SF", "AH" -> "AH").
-       */
-      function formatTechInitials(val) {
-        if (val === null || val === undefined) return '';
-        const s = String(val).trim();
-        if (!s) return '';
-        if (/^[A-Za-z]{2,3}$/.test(s)) {
-          return s.toUpperCase();
-        }
-        const KNOWN_FIRST_NAME_INITIALS = {
-          justin: 'JJ',
-          steve: 'SF'
-        };
-        let first = '';
-        let last = '';
-        if (s.includes(',')) {
-          const parts = s.split(',').map(p => p.trim()).filter(Boolean);
-          last = (parts[0] || '').split(/\s+/)[0] || '';
-          first = (parts[1] || '').split(/\s+/)[0] || '';
-        } else {
-          const words = s.split(/\s+/).filter(Boolean);
-          first = words[0] || '';
-          last = words.length > 1 ? words[words.length - 1] : '';
-        }
-        const fClean = first.replace(/[^A-Za-z]/g, '');
-        const lClean = last.replace(/[^A-Za-z]/g, '');
-        if (!lClean && KNOWN_FIRST_NAME_INITIALS[fClean.toLowerCase()]) {
-          return KNOWN_FIRST_NAME_INITIALS[fClean.toLowerCase()];
-        }
-        const fChar = fClean.charAt(0);
-        const lChar = lClean.charAt(0);
-        if (fChar && lChar) return (fChar + lChar).toUpperCase();
-        if (fChar) return fChar.toUpperCase();
-        return s;
-      }
-
-      /**
-       * Extracts and returns only the first name for an Agent.
-       * Handles both "First Last" and "Last, First" formats cleanly.
-       */
       function formatAgentFirstName(val) {
         if (val === null || val === undefined) return '';
         const s = String(val).trim();
@@ -3430,11 +3393,62 @@
       }
 
       /**
-       * Scrubs Request No left-to-right:
-       * - Prioritizes the first "Req ###" / "Request ###" match from left to right
-       * - Strips periods ("Req. 42" -> "Req 042"), "#" signs, and trailing notes
-       * - Zero-pads 1-3 digit numbers to 3 digits ("Req 042") and preserves 4+ digits ("Req 1234")
+       * Converts a technician name into uppercase First + Last initials (e.g., "Justin Jones" -> "JJ", "Steve Flores" -> "SF").
        */
+      function formatTechInitials(val) {
+        if (val === null || val === undefined) return '';
+        let s = String(val).trim();
+        if (!s) return '';
+
+        s = s.replace(/\([^)]*\)/g, '').trim();
+        if (!s) return '';
+
+        if (/^[A-Za-z]{2,3}$/.test(s) && s === s.toUpperCase()) {
+          return s;
+        }
+
+        let first = '';
+        let last = '';
+
+        if (s.includes(',')) {
+          const [lastPart, firstPart] = s.split(',').map(p => p.trim());
+          first = (firstPart || '').split(/\s+/)[0] || '';
+          last = (lastPart || '').split(/\s+/)[0] || '';
+        } else {
+          const parts = s.split(/\s+/).filter(Boolean);
+          if (parts.length >= 2) {
+            first = parts[0];
+            last = parts[parts.length - 1];
+          } else if (parts.length === 1) {
+            const single = parts[0];
+            const mapped = KNOWN_TECH_INITIALS[single.toLowerCase()];
+            if (mapped) return mapped;
+            return single.toUpperCase();
+          }
+        }
+
+        const fChar = first.replace(/[^a-zA-Z]/g, '').charAt(0).toUpperCase();
+        const lChar = last.replace(/[^a-zA-Z]/g, '').charAt(0).toUpperCase();
+        if (fChar && lChar) return `${fChar}${lChar}`;
+        if (fChar) return fChar;
+        return s.toUpperCase();
+      }
+
+      function formatMultiTechList(rawVal) {
+        const s = String(rawVal || '').trim();
+        if (!s) return '';
+        const seen = new Set();
+        const codes = [];
+        s.split(',').forEach(part => {
+          const code = formatTechInitials(part);
+          if (code && !seen.has(code.toLowerCase())) {
+            seen.add(code.toLowerCase());
+            codes.push(code);
+          }
+        });
+        return codes.join(', ');
+      }
+
       function formatRequestNo(val) {
         if (val === null || val === undefined) return '';
         let s = String(val).trim();
@@ -3479,7 +3493,6 @@
             .reduce((acc, part) => acc + parseHoursInput(part), 0);
           return Math.max(0, Math.round(sum * 100) / 100);
         }
-        // Support "HH:MM" duration format if present in dispatch exports
         const colonMatch = s.match(/^(\d+):(\d{1,2})(?::\d{1,2})?$/);
         if (colonMatch) {
           const hrs = parseInt(colonMatch[1], 10) + parseInt(colonMatch[2], 10) / 60;
@@ -3529,21 +3542,6 @@
         const num = parseFloat(val);
         if (isNaN(num)) return '0.0';
         return Number.isInteger(num) ? num.toFixed(1) : String(Math.round(num * 100) / 100);
-      }
-
-      function formatMultiTechList(rawVal) {
-        const s = String(rawVal || '').trim();
-        if (!s) return '';
-        const seen = new Set();
-        const initialsList = [];
-        s.split(',').forEach(part => {
-          const code = formatTechInitials(part);
-          if (code && !seen.has(code.toLowerCase())) {
-            seen.add(code.toLowerCase());
-            initialsList.push(code);
-          }
-        });
-        return initialsList.join(', ');
       }
 
       function normalizeDateValue(val) {
@@ -3703,6 +3701,31 @@
         }
       }
 
+      function handleSyncVisuals() {
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl.matches('input.cell-edit, select.status-select')) {
+          activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+          activeEl.blur();
+        }
+
+        if (els.btnSyncVisuals) {
+          els.btnSyncVisuals.classList.add('spinning');
+          setTimeout(() => els.btnSyncVisuals.classList.remove('spinning'), 650);
+        }
+
+        const rows = getFilteredAndSortedTickets();
+        updateKPIs(rows);
+
+        [els.vizSlot1, els.vizSlot2, els.vizSlot3, els.vizSlot4, els.vizSlot5].forEach(card => {
+          if (!card) return;
+          card.classList.remove('viz-sync-pulse');
+          void card.offsetWidth;
+          card.classList.add('viz-sync-pulse');
+        });
+
+        showToast(`Visualizations synced across ${rows.length} ticket${rows.length === 1 ? '' : 's'}.`, 'success');
+      }
+
       function loadState() {
         try {
           const rawTickets = localStorage.getItem(STORAGE_KEYS.TICKETS);
@@ -3757,16 +3780,16 @@
             const parsed = JSON.parse(rawTechs);
             if (Array.isArray(parsed) && parsed.length > 0) {
               const seenTechs = new Set();
-              const dedupedTechs = [];
+              const normalizedTechs = [];
               parsed.forEach(item => {
                 const code = formatTechInitials(item);
                 if (code && !seenTechs.has(code.toLowerCase())) {
                   seenTechs.add(code.toLowerCase());
-                  dedupedTechs.push(code);
+                  normalizedTechs.push(code);
                 }
               });
-              if (dedupedTechs.length > 0) {
-                state.technicians = dedupedTechs;
+              if (normalizedTechs.length > 0) {
+                state.technicians = normalizedTechs;
               }
             }
           }
@@ -3798,7 +3821,9 @@
       }
 
       function learnDropdownValue(listKey, rawVal) {
-        const val = String(rawVal || '').trim();
+        const val = listKey === 'technicians'
+          ? formatTechInitials(rawVal)
+          : String(rawVal || '').trim();
         if (!val) return;
         const arr = state[listKey];
         if (!Array.isArray(arr)) return;
@@ -3815,7 +3840,9 @@
       function syncDropdownsFromTickets() {
         state.tickets.forEach(t => {
           if (t.customer) learnDropdownValue('customers', t.customer);
-          if (t.tech) learnDropdownValue('technicians', t.tech);
+          if (t.tech) {
+            String(t.tech).split(',').forEach(code => learnDropdownValue('technicians', code.trim()));
+          }
           if (t.owner) learnDropdownValue('owners', t.owner);
         });
       }
@@ -3834,7 +3861,12 @@
           const prev = els.filterTech.value;
           const allTechs = new Set([...state.technicians]);
           state.tickets.forEach(t => {
-            if (t.tech) allTechs.add(t.tech);
+            if (t.tech) {
+              String(t.tech).split(',').forEach(code => {
+                const clean = formatTechInitials(code);
+                if (clean) allTechs.add(clean);
+              });
+            }
           });
           const sortedTechs = Array.from(allTechs).sort((a, b) => a.localeCompare(b));
           els.filterTech.innerHTML =
@@ -3986,8 +4018,12 @@
         }
 
         if (excludeCol !== 'tech') {
-          if (techFilter !== 'ALL' && ticket.tech !== techFilter) {
-            return false;
+          if (techFilter !== 'ALL') {
+            const techCodes = formatMultiTechList(ticket.tech)
+              .split(',')
+              .map(c => c.trim())
+              .filter(Boolean);
+            if (!techCodes.includes(techFilter)) return false;
           }
         }
 
@@ -4051,6 +4087,288 @@
         });
       }
 
+      /* ======================================================================
+         5 LIVE DATA VISUALIZATION RENDERERS
+         ====================================================================== */
+      function formatCompactK(val) {
+        const n = Math.abs(Number(val) || 0);
+        if (n >= 1000000) return `$${(n / 1000000).toFixed(1)}M`;
+        if (n >= 1000) return `$${(n / 1000).toFixed(1)}k`;
+        return `$${n.toFixed(0)}`;
+      }
+
+      function renderVisualizations(visibleRows) {
+        if (!els.vizSlot1Body) return;
+        const rows = Array.isArray(visibleRows) ? visibleRows : [];
+        const total = rows.length;
+        const today = getTodayISO();
+
+        // 1. SLOT 1: Pipeline by Status
+        if (els.vizSlot1Badge) els.vizSlot1Badge.textContent = `${total} Job${total === 1 ? '' : 's'}`;
+        if (total === 0) {
+          els.vizSlot1Body.innerHTML = `<div class="viz-empty-note">No tickets in view</div>`;
+        } else {
+          const statusColorMap = {
+            'Open': '#38bdf8',
+            'Ready for Scheduling': '#2dd4bf',
+            'Technician Scheduled': '#818cf8',
+            'Scheduled': '#6366f1',
+            'In Progress': '#fbbf24',
+            'Pending Parts': '#fb923c',
+            'Job Completed': '#34d399',
+            'Completed': '#10b981',
+            'Invoiced': '#c084fc',
+            'Cancelled': '#94a3b8'
+          };
+          const counts = new Map();
+          rows.forEach(r => {
+            const st = r.status || 'Open';
+            counts.set(st, (counts.get(st) || 0) + 1);
+          });
+          const sortedStatuses = Array.from(counts.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4);
+          const maxSt = sortedStatuses[0]?.[1] || 1;
+
+          els.vizSlot1Body.innerHTML = `<div class="viz-bar-list">${sortedStatuses
+            .map(([st, cnt]) => {
+              const pct = Math.round((cnt / total) * 100);
+              const wPct = Math.max(8, Math.round((cnt / maxSt) * 100));
+              const clr = statusColorMap[st] || '#38bdf8';
+              return `
+                <div class="viz-bar-row">
+                  <div class="viz-bar-meta">
+                    <span class="viz-bar-name" title="${escapeHtml(st)}">${escapeHtml(st)}</span>
+                    <span class="viz-bar-val">${cnt} (${pct}%)</span>
+                  </div>
+                  <div class="viz-bar-track">
+                    <div class="viz-bar-fill" style="width:${wPct}%; background-color:${clr};"></div>
+                  </div>
+                </div>`;
+            })
+            .join('')}</div>`;
+        }
+
+        // 2. SLOT 2: Tech Hours & Load
+        const techStats = new Map();
+        let grandTechHours = 0;
+        rows.forEach(r => {
+          const techs = formatMultiTechList(r.tech)
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+          const rawHrsParts = String(r.techHours ?? '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .map(p => parseHoursInput(p));
+          const totalRowHrs = parseHoursInput(r.techHours);
+          grandTechHours += totalRowHrs;
+
+          if (techs.length === 0) {
+            if (totalRowHrs > 0) {
+              const prev = techStats.get('Unassigned') || { hours: 0, jobs: 0 };
+              techStats.set('Unassigned', { hours: prev.hours + totalRowHrs, jobs: prev.jobs + 1 });
+            }
+            return;
+          }
+
+          techs.forEach((code, idx) => {
+            const prev = techStats.get(code) || { hours: 0, jobs: 0 };
+            let allocHrs = 0;
+            if (rawHrsParts.length === techs.length) {
+              allocHrs = rawHrsParts[idx] || 0;
+            } else if (idx === 0) {
+              allocHrs = totalRowHrs;
+            }
+            techStats.set(code, {
+              hours: Math.round((prev.hours + allocHrs) * 100) / 100,
+              jobs: prev.jobs + 1
+            });
+          });
+        });
+
+        if (els.vizSlot2Badge) els.vizSlot2Badge.textContent = `${grandTechHours.toFixed(1)} hrs`;
+        if (techStats.size === 0) {
+          els.vizSlot2Body.innerHTML = `<div class="viz-empty-note">No technician hours logged</div>`;
+        } else {
+          const sortedTechs = Array.from(techStats.entries())
+            .sort((a, b) => (b[1].hours - a[1].hours) || (b[1].jobs - a[1].jobs))
+            .slice(0, 4);
+          const maxVal = Math.max(
+            1,
+            ...sortedTechs.map(([, d]) => (d.hours > 0 ? d.hours : d.jobs))
+          );
+          const techColors = ['#fbbf24', '#38bdf8', '#34d399', '#c084fc'];
+
+          els.vizSlot2Body.innerHTML = `<div class="viz-bar-list">${sortedTechs
+            .map(([code, d], i) => {
+              const basis = d.hours > 0 ? d.hours : d.jobs;
+              const wPct = Math.max(8, Math.round((basis / maxVal) * 100));
+              return `
+                <div class="viz-bar-row">
+                  <div class="viz-bar-meta">
+                    <span class="viz-bar-name">${escapeHtml(code)}</span>
+                    <span class="viz-bar-val">${d.hours.toFixed(1)}h • ${d.jobs}j</span>
+                  </div>
+                  <div class="viz-bar-track">
+                    <div class="viz-bar-fill" style="width:${wPct}%; background-color:${techColors[i % techColors.length]};"></div>
+                  </div>
+                </div>`;
+            })
+            .join('')}</div>`;
+        }
+
+        // 3. SLOT 3: Monthly Expected vs Actual Revenue Trend
+        const monthBuckets = new Map();
+        rows.forEach(r => {
+          const pf = normalizeDateValue(r.plannedFinish);
+          if (!pf) return;
+          const ym = pf.slice(0, 7);
+          if (!monthBuckets.has(ym)) {
+            monthBuckets.set(ym, { ym, exp: 0, act: 0 });
+          }
+          const b = monthBuckets.get(ym);
+          b.exp += parseFloat(r.expectedRev) || 0;
+          if (normalizeInvoicedValue(r.invoiced, r.status) === 'Yes') {
+            b.act += parseFloat(r.actualRev) || 0;
+          }
+        });
+
+        const sortedMonths = Array.from(monthBuckets.keys()).sort().slice(-4);
+        if (els.vizSlot3Badge) {
+          els.vizSlot3Badge.textContent = sortedMonths.length > 0 ? `${sortedMonths.length} Mo` : 'No Dates';
+        }
+        if (sortedMonths.length === 0) {
+          els.vizSlot3Body.innerHTML = `<div class="viz-empty-note">Add Planned Finish dates for monthly trend</div>`;
+        } else {
+          const maxRev = Math.max(
+            1,
+            ...sortedMonths.map(ym => Math.max(monthBuckets.get(ym).exp, monthBuckets.get(ym).act))
+          );
+          const barColsHtml = sortedMonths
+            .map((ym, idx) => {
+              const b = monthBuckets.get(ym);
+              const expH = Math.max(4, Math.round((b.exp / maxRev) * 64));
+              const actH = Math.max(4, Math.round((b.act / maxRev) * 64));
+              const xBase = idx * 54 + 14;
+              const moLabel = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1)
+                .toLocaleDateString('en-US', { month: 'short' });
+              return `
+                <g>
+                  <title>${ym}: Expected ${formatCurrency(b.exp)} | Invoiced Actual ${formatCurrency(b.act)}</title>
+                  <rect x="${xBase}" y="${72 - expH}" width="14" height="${expH}" rx="2" fill="#38bdf8" opacity="0.88" />
+                  <rect x="${xBase + 17}" y="${72 - actH}" width="14" height="${actH}" rx="2" fill="#10b981" />
+                  <text x="${xBase + 15}" y="86" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="monospace">${escapeHtml(moLabel)}</text>
+                </g>`;
+            })
+            .join('');
+
+          els.vizSlot3Body.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.67rem; color:var(--text-secondary);">
+              <span><span style="color:#38bdf8;">■</span> Expected</span>
+              <span>Peak ${formatCompactK(maxRev)}</span>
+              <span><span style="color:#10b981;">■</span> Actual</span>
+            </div>
+            <svg viewBox="0 0 ${Math.max(120, sortedMonths.length * 54 + 14)} 92" style="width:100%; height:96px; overflow:visible;">
+              <line x1="6" y1="72" x2="${Math.max(114, sortedMonths.length * 54 + 8)}" y2="72" stroke="#334155" stroke-width="1" />
+              ${barColsHtml}
+            </svg>`;
+        }
+
+        // 4. SLOT 4: Pay Type Mix (Warranty vs Customer Pay vs Unspecified)
+        let cpCount = 0;
+        let warrCount = 0;
+        let unsetCount = 0;
+        rows.forEach(r => {
+          const bt = normalizeBillingTypeValue(r.billingType);
+          if (bt === 'Customer Pay') cpCount++;
+          else if (bt === 'Warranty') warrCount++;
+          else unsetCount++;
+        });
+
+        if (els.vizSlot4Badge) {
+          const taggedPct = total > 0 ? Math.round(((cpCount + warrCount) / total) * 100) : 0;
+          els.vizSlot4Badge.textContent = `${taggedPct}% Tagged`;
+        }
+        if (total === 0) {
+          els.vizSlot4Body.innerHTML = `<div class="viz-empty-note">No pay type data in view</div>`;
+        } else {
+          const radius = 28;
+          const circ = 2 * Math.PI * radius;
+          const cpLen = (cpCount / total) * circ;
+          const warrLen = (warrCount / total) * circ;
+          const unsetLen = (unsetCount / total) * circ;
+
+          els.vizSlot4Body.innerHTML = `
+            <div class="viz-donut-wrap">
+              <svg width="74" height="74" viewBox="0 0 74 74" style="flex-shrink:0;">
+                <circle cx="37" cy="37" r="${radius}" fill="none" stroke="#1e293b" stroke-width="9" />
+                <circle cx="37" cy="37" r="${radius}" fill="none" stroke="#10b981" stroke-width="9"
+                  stroke-dasharray="${cpLen} ${circ}" transform="rotate(-90 37 37)" />
+                <circle cx="37" cy="37" r="${radius}" fill="none" stroke="#a855f7" stroke-width="9"
+                  stroke-dasharray="${warrLen} ${circ}" stroke-dashoffset="${-cpLen}" transform="rotate(-90 37 37)" />
+                <circle cx="37" cy="37" r="${radius}" fill="none" stroke="#64748b" stroke-width="9"
+                  stroke-dasharray="${unsetLen} ${circ}" stroke-dashoffset="${-(cpLen + warrLen)}" transform="rotate(-90 37 37)" />
+                <text x="37" y="40" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="monospace">${total}</text>
+              </svg>
+              <div class="viz-legend-list">
+                <div class="viz-legend-item">
+                  <span class="viz-legend-left"><span class="viz-dot" style="background:#10b981;"></span><span>Cust Pay</span></span>
+                  <span class="viz-bar-val">${cpCount}</span>
+                </div>
+                <div class="viz-legend-item">
+                  <span class="viz-legend-left"><span class="viz-dot" style="background:#a855f7;"></span><span>Warranty</span></span>
+                  <span class="viz-bar-val">${warrCount}</span>
+                </div>
+                <div class="viz-legend-item">
+                  <span class="viz-legend-left"><span class="viz-dot" style="background:#64748b;"></span><span>Unset</span></span>
+                  <span class="viz-bar-val">${unsetCount}</span>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        // 5. SLOT 5: Urgency & SLA Radar
+        let activeTruckDown = 0;
+        let overdueFinish = 0;
+        let staleResponse = 0;
+
+        rows.forEach(r => {
+          const isClosed = r.status === 'Completed' || r.status === 'Job Completed' || r.status === 'Invoiced' || r.status === 'Cancelled';
+          if (isClosed) return;
+          if (r.truckDown) activeTruckDown++;
+          if (r.plannedFinish && r.plannedFinish < today) overdueFinish++;
+          const refDate = r.lastResponse || r.dateCreated;
+          const daysSince = getDaysSinceISO(refDate, today);
+          if (daysSince !== null && daysSince > 2) staleResponse++;
+        });
+
+        const totalAlerts = activeTruckDown + overdueFinish + staleResponse;
+        if (els.vizSlot5Badge) {
+          els.vizSlot5Badge.textContent = totalAlerts > 0 ? `${totalAlerts} Flag${totalAlerts === 1 ? '' : 's'}` : 'All Clear';
+          els.vizSlot5Badge.style.color = totalAlerts > 0 ? '#fca5a5' : '#34d399';
+          els.vizSlot5Badge.style.borderColor = totalAlerts > 0 ? 'rgba(248,113,113,0.45)' : 'rgba(52,211,153,0.4)';
+          els.vizSlot5Badge.style.backgroundColor = totalAlerts > 0 ? 'rgba(239,68,68,0.16)' : 'rgba(16,185,129,0.14)';
+        }
+
+        els.vizSlot5Body.innerHTML = `
+          <div class="viz-sla-grid">
+            <div class="viz-sla-row ${activeTruckDown > 0 ? 'alert-danger' : ''}">
+              <span>🚚 Active Truck Down</span>
+              <span class="viz-sla-count ${activeTruckDown > 0 ? 'text-negative' : 'text-positive'}">${activeTruckDown}</span>
+            </div>
+            <div class="viz-sla-row ${overdueFinish > 0 ? 'alert-warn' : ''}">
+              <span>📅 Overdue Finish</span>
+              <span class="viz-sla-count ${overdueFinish > 0 ? 'text-warn' : 'text-positive'}">${overdueFinish}</span>
+            </div>
+            <div class="viz-sla-row ${staleResponse > 0 ? 'alert-danger' : ''}">
+              <span>⚠ Stale (&gt; 2 Days)</span>
+              <span class="viz-sla-count ${staleResponse > 0 ? 'text-negative' : 'text-positive'}">${staleResponse}</span>
+            </div>
+          </div>`;
+      }
+
       function updateKPIs(visibleRows) {
         const total = visibleRows.length;
         const activeCount = visibleRows.filter(
@@ -4099,362 +4417,6 @@
 
         renderVisualizations(visibleRows);
         renderMonthlyRevenueBreakdown(visibleRows);
-      }
-
-      /* ======================================================================
-         5 LIVE DATA VISUALIZATIONS (UPDATES AUTOMATICALLY WITH FILTERED VIEW)
-         ====================================================================== */
-      function manualSyncVisualizations() {
-        const activeEl = document.activeElement;
-        if (activeEl && activeEl.matches('input.cell-edit, select.status-select')) {
-          activeEl.dispatchEvent(new Event('change', { bubbles: true }));
-          activeEl.blur();
-        }
-
-        if (els.btnSyncVisuals) {
-          els.btnSyncVisuals.classList.add('spinning');
-          setTimeout(() => {
-            if (els.btnSyncVisuals) els.btnSyncVisuals.classList.remove('spinning');
-          }, 650);
-        }
-
-        const visibleRows = getFilteredAndSortedTickets();
-        updateKPIs(visibleRows);
-
-        document.querySelectorAll('.viz-slot-card').forEach(card => {
-          card.classList.remove('viz-sync-pulse');
-          void card.offsetWidth;
-          card.classList.add('viz-sync-pulse');
-        });
-
-        showToast(`Visualizations synced (${visibleRows.length} ticket${visibleRows.length === 1 ? '' : 's'} in current view).`, 'success');
-      }
-
-      function renderVisualizations(visibleRows) {
-        renderVizStatusPipeline(visibleRows);
-        renderVizTechWorkload(visibleRows);
-        renderVizMonthlyTrend(visibleRows);
-        renderVizPayTypeMix(visibleRows);
-        renderVizUrgencySla(visibleRows);
-      }
-
-      // Slot 1: Ticket Pipeline by Status
-      function renderVizStatusPipeline(rows) {
-        if (!els.vizSlot1Body) return;
-        const total = rows.length;
-        if (els.vizSlot1Badge) {
-          els.vizSlot1Badge.textContent = `${total} Job${total === 1 ? '' : 's'}`;
-        }
-        if (total === 0) {
-          els.vizSlot1Body.innerHTML = `<div class="viz-empty-note">No tickets in current view</div>`;
-          return;
-        }
-
-        const STATUS_COLORS = {
-          'Open': '#38bdf8',
-          'Ready for Scheduling': '#2dd4bf',
-          'Technician Scheduled': '#818cf8',
-          'Scheduled': '#6366f1',
-          'In Progress': '#fbbf24',
-          'Pending Parts': '#fb923c',
-          'Job Completed': '#34d399',
-          'Completed': '#10b981',
-          'Invoiced': '#c084fc',
-          'Cancelled': '#94a3b8'
-        };
-
-        const counts = new Map();
-        rows.forEach(t => {
-          const st = t.status || 'Open';
-          counts.set(st, (counts.get(st) || 0) + 1);
-        });
-
-        const sorted = Array.from(counts.entries())
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5);
-        const maxVal = sorted[0][1] || 1;
-
-        els.vizSlot1Body.innerHTML = `<div class="viz-bar-list">${sorted
-          .map(([status, count]) => {
-            const pct = Math.round((count / total) * 100);
-            const widthPct = Math.max(8, Math.round((count / maxVal) * 100));
-            const color = STATUS_COLORS[status] || '#38bdf8';
-            return `
-              <div class="viz-bar-row" title="${escapeHtml(status)}: ${count} ticket(s) (${pct}%)">
-                <div class="viz-bar-meta">
-                  <span class="viz-bar-name">${escapeHtml(status)}</span>
-                  <span class="viz-bar-val">${count} (${pct}%)</span>
-                </div>
-                <div class="viz-bar-track">
-                  <div class="viz-bar-fill" style="width:${widthPct}%; background:${color};"></div>
-                </div>
-              </div>`;
-          })
-          .join('')}</div>`;
-      }
-
-      // Slot 2: Technician Workload & Hours Logged (splits multi-tech requests accurately)
-      function renderVizTechWorkload(rows) {
-        if (!els.vizSlot2Body) return;
-        const techStats = new Map();
-        let totalHoursAll = 0;
-
-        rows.forEach(t => {
-          const rawTech = formatMultiTechList(t.tech);
-          const techs = rawTech
-            ? rawTech.split(',').map(s => s.trim()).filter(Boolean)
-            : ['Unassigned'];
-
-          const rawHrsStr = String(t.techHours ?? '').trim();
-          const hourParts = rawHrsStr.includes(',')
-            ? rawHrsStr.split(',').map(p => parseHoursInput(p))
-            : null;
-          const singleHrs = parseHoursInput(t.techHours);
-
-          techs.forEach((code, idx) => {
-            if (!techStats.has(code)) {
-              techStats.set(code, { code, hours: 0, jobs: 0 });
-            }
-            const entry = techStats.get(code);
-            let h = 0;
-            if (hourParts && hourParts.length > 0) {
-              h = hourParts[idx] !== undefined ? hourParts[idx] : 0;
-            } else if (techs.length > 1) {
-              h = Math.round((singleHrs / techs.length) * 100) / 100;
-            } else {
-              h = singleHrs;
-            }
-            entry.hours = Math.round((entry.hours + h) * 100) / 100;
-            entry.jobs += 1;
-            totalHoursAll = Math.round((totalHoursAll + h) * 100) / 100;
-          });
-        });
-
-        if (els.vizSlot2Badge) {
-          els.vizSlot2Badge.textContent = `${totalHoursAll.toFixed(1)} hrs`;
-        }
-
-        if (rows.length === 0 || techStats.size === 0) {
-          els.vizSlot2Body.innerHTML = `<div class="viz-empty-note">No technician workload data</div>`;
-          return;
-        }
-
-        const sorted = Array.from(techStats.values())
-          .sort((a, b) => b.hours - a.hours || b.jobs - a.jobs)
-          .slice(0, 5);
-        const maxMetric = Math.max(...sorted.map(s => (s.hours > 0 ? s.hours : s.jobs)), 1);
-
-        els.vizSlot2Body.innerHTML = `<div class="viz-bar-list">${sorted
-          .map(item => {
-            const metricVal = item.hours > 0 ? item.hours : item.jobs;
-            const widthPct = Math.max(8, Math.round((metricVal / maxMetric) * 100));
-            const barColor = item.code === 'Unassigned' ? '#64748b' : '#f59e0b';
-            return `
-              <div class="viz-bar-row" title="${escapeHtml(item.code)}: ${item.hours.toFixed(1)} hrs across ${item.jobs} job(s)">
-                <div class="viz-bar-meta">
-                  <span class="viz-bar-name">${escapeHtml(item.code)}</span>
-                  <span class="viz-bar-val">${item.hours.toFixed(1)}h • ${item.jobs}j</span>
-                </div>
-                <div class="viz-bar-track">
-                  <div class="viz-bar-fill" style="width:${widthPct}%; background:${barColor};"></div>
-                </div>
-              </div>`;
-          })
-          .join('')}</div>`;
-      }
-
-      // Slot 3: Expected vs. Invoiced Actual Revenue by Planned Finish Month (SVG Grouped Bars)
-      function renderVizMonthlyTrend(rows) {
-        if (!els.vizSlot3Body) return;
-        const buckets = new Map();
-        rows.forEach(t => {
-          const pf = normalizeDateValue(t.plannedFinish);
-          if (!pf) return;
-          const ym = pf.slice(0, 7);
-          if (!buckets.has(ym)) {
-            buckets.set(ym, { ym, expected: 0, actual: 0 });
-          }
-          const b = buckets.get(ym);
-          b.expected += parseFloat(t.expectedRev) || 0;
-          if (normalizeInvoicedValue(t.invoiced, t.status) === 'Yes') {
-            b.actual += parseFloat(t.actualRev) || 0;
-          }
-        });
-
-        const sortedMonths = Array.from(buckets.values())
-          .sort((a, b) => a.ym.localeCompare(b.ym))
-          .slice(-5);
-
-        if (els.vizSlot3Badge) {
-          els.vizSlot3Badge.textContent = sortedMonths.length > 0 ? `Last ${sortedMonths.length} Mo` : 'No Dates';
-        }
-
-        if (sortedMonths.length === 0) {
-          els.vizSlot3Body.innerHTML = `<div class="viz-empty-note">Add Planned Finish dates to view monthly revenue trend</div>`;
-          return;
-        }
-
-        const maxRev = Math.max(...sortedMonths.map(m => Math.max(m.expected, m.actual)), 1);
-        const w = 240;
-        const h = 104;
-        const padLeft = 8;
-        const padRight = 8;
-        const padTop = 8;
-        const padBottom = 20;
-        const plotW = w - padLeft - padRight;
-        const plotH = h - padTop - padBottom;
-        const groupW = plotW / sortedMonths.length;
-        const barW = Math.min(14, Math.max(6, (groupW - 10) / 2));
-
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-        const barsSvg = sortedMonths
-          .map((m, i) => {
-            const cx = padLeft + i * groupW + groupW / 2;
-            const expH = Math.max(2, Math.round((m.expected / maxRev) * plotH));
-            const actH = Math.max(2, Math.round((m.actual / maxRev) * plotH));
-            const expY = padTop + plotH - expH;
-            const actY = padTop + plotH - actH;
-            const moIdx = parseInt(m.ym.split('-')[1], 10) - 1;
-            const label = monthNames[moIdx] || m.ym.slice(5);
-
-            return `
-              <g>
-                <title>${escapeHtml(m.ym)} — Expected: ${formatCurrency(m.expected)} | Invoiced Actual: ${formatCurrency(m.actual)}</title>
-                <rect x="${cx - barW - 1}" y="${expY}" width="${barW}" height="${expH}" rx="2" fill="#38bdf8" opacity="0.85"></rect>
-                <rect x="${cx + 1}" y="${actY}" width="${barW}" height="${actH}" rx="2" fill="#10b981"></rect>
-                <text x="${cx}" y="${h - 5}" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="monospace">${escapeHtml(label)}</text>
-              </g>`;
-          })
-          .join('');
-
-        els.vizSlot3Body.innerHTML = `
-          <svg viewBox="0 0 ${w} ${h}" width="100%" height="104" role="img" aria-label="Expected vs Actual Monthly Revenue">
-            <line x1="${padLeft}" y1="${padTop + plotH}" x2="${w - padRight}" y2="${padTop + plotH}" stroke="#334155" stroke-width="1"></line>
-            ${barsSvg}
-          </svg>
-          <div style="display:flex; justify-content:center; gap:12px; font-size:0.68rem; color:var(--text-secondary);">
-            <span style="display:inline-flex; align-items:center; gap:4px;"><span class="viz-dot" style="background:#38bdf8;"></span>Expected</span>
-            <span style="display:inline-flex; align-items:center; gap:4px;"><span class="viz-dot" style="background:#10b981;"></span>Invoiced Actual</span>
-          </div>`;
-      }
-
-      // Slot 4: Pay Type Mix (Warranty vs. Customer Pay Donut Chart)
-      function renderVizPayTypeMix(rows) {
-        if (!els.vizSlot4Body) return;
-        const total = rows.length;
-        if (total === 0) {
-          if (els.vizSlot4Badge) els.vizSlot4Badge.textContent = '0 Jobs';
-          els.vizSlot4Body.innerHTML = `<div class="viz-empty-note">No tickets in current view</div>`;
-          return;
-        }
-
-        let warrantyCount = 0;
-        let cpCount = 0;
-        let unsetCount = 0;
-
-        rows.forEach(t => {
-          const b = normalizeBillingTypeValue(t.billingType);
-          if (b === 'Warranty') warrantyCount++;
-          else if (b === 'Customer Pay') cpCount++;
-          else unsetCount++;
-        });
-
-        const cpPct = Math.round((cpCount / total) * 100);
-        if (els.vizSlot4Badge) {
-          els.vizSlot4Badge.textContent = `${cpPct}% CP`;
-        }
-
-        const segments = [
-          { label: 'Customer Pay', count: cpCount, color: '#10b981' },
-          { label: 'Warranty', count: warrantyCount, color: '#a855f7' },
-          { label: 'Unspecified', count: unsetCount, color: '#475569' }
-        ];
-
-        const radius = 32;
-        const circumference = 2 * Math.PI * radius;
-        let offset = 0;
-
-        const circlesSvg = segments
-          .filter(s => s.count > 0)
-          .map(s => {
-            const dash = (s.count / total) * circumference;
-            const segSvg = `<circle cx="42" cy="42" r="${radius}" fill="transparent" stroke="${s.color}" stroke-width="11" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
-            offset += dash;
-            return segSvg;
-          })
-          .join('');
-
-        const legendHtml = segments
-          .map(s => {
-            const pct = Math.round((s.count / total) * 100);
-            return `
-              <div class="viz-legend-item">
-                <span class="viz-legend-left">
-                  <span class="viz-dot" style="background:${s.color};"></span>
-                  <span style="color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.label}</span>
-                </span>
-                <span class="viz-bar-val">${s.count} (${pct}%)</span>
-              </div>`;
-          })
-          .join('');
-
-        els.vizSlot4Body.innerHTML = `
-          <div class="viz-donut-wrap">
-            <svg width="84" height="84" viewBox="0 0 84 84" style="flex-shrink:0; transform:rotate(-90deg);">
-              <circle cx="42" cy="42" r="${radius}" fill="transparent" stroke="#162033" stroke-width="11"></circle>
-              ${circlesSvg}
-            </svg>
-            <div class="viz-legend-list">${legendHtml}</div>
-          </div>`;
-      }
-
-      // Slot 5: Urgency & SLA Health Monitor (Truck Down, Overdue Planned Finish, Stale > 2d)
-      function renderVizUrgencySla(rows) {
-        if (!els.vizSlot5Body) return;
-        const today = getTodayISO();
-        let truckDownActive = 0;
-        let overdueActive = 0;
-        let staleActive = 0;
-
-        rows.forEach(t => {
-          const isClosed =
-            t.status === 'Completed' ||
-            t.status === 'Job Completed' ||
-            t.status === 'Invoiced' ||
-            t.status === 'Cancelled';
-          if (isClosed) return;
-
-          if (t.truckDown) truckDownActive++;
-          if (t.plannedFinish && t.plannedFinish < today) overdueActive++;
-          const refDate = t.lastResponse || t.dateCreated;
-          const daysSince = getDaysSinceISO(refDate, today);
-          if (daysSince !== null && daysSince > 2) staleActive++;
-        });
-
-        const totalAlerts = truckDownActive + overdueActive + staleActive;
-        if (els.vizSlot5Badge) {
-          els.vizSlot5Badge.textContent = totalAlerts > 0 ? `${totalAlerts} Flag${totalAlerts === 1 ? '' : 's'}` : 'All Clear';
-          els.vizSlot5Badge.style.color = totalAlerts > 0 ? '#fca5a5' : '#34d399';
-          els.vizSlot5Badge.style.borderColor = totalAlerts > 0 ? 'rgba(248, 113, 113, 0.45)' : 'rgba(52, 211, 153, 0.45)';
-          els.vizSlot5Badge.style.backgroundColor = totalAlerts > 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(16, 185, 129, 0.14)';
-        }
-
-        els.vizSlot5Body.innerHTML = `
-          <div class="viz-sla-grid">
-            <div class="viz-sla-row ${truckDownActive > 0 ? 'alert-danger' : ''}" title="Active jobs currently flagged as Truck Down">
-              <span>🚚 Active Truck Down</span>
-              <span class="viz-sla-count" style="color:${truckDownActive > 0 ? '#f87171' : '#34d399'};">${truckDownActive}</span>
-            </div>
-            <div class="viz-sla-row ${overdueActive > 0 ? 'alert-warn' : ''}" title="Active jobs past their Planned Finish date">
-              <span>📅 Overdue Finish</span>
-              <span class="viz-sla-count" style="color:${overdueActive > 0 ? '#fbbf24' : '#34d399'};">${overdueActive}</span>
-            </div>
-            <div class="viz-sla-row ${staleActive > 0 ? 'alert-danger' : ''}" title="Active jobs with > 2 days since Last Response">
-              <span>⚠️ Stale (&gt; 2d)</span>
-              <span class="viz-sla-count" style="color:${staleActive > 0 ? '#fca5a5' : '#34d399'};">${staleActive}</span>
-            </div>
-          </div>`;
       }
 
       function formatMonthLabel(ymKey) {
@@ -4838,6 +4800,7 @@
             const isStaleResponse = !isClosed && daysSinceResponse !== null && daysSinceResponse > 2;
             const statusClass = 'status-' + String(t.status || 'Open').replace(/\s+/g, '-');
             const invoicedVal = normalizeInvoicedValue(t.invoiced, t.status);
+            const techDisplay = formatMultiTechList(t.tech);
 
             const isTruckDown = Boolean(t.truckDown);
             const daysSinceCreated = getDaysSinceISO(t.dateCreated, today);
@@ -4861,7 +4824,6 @@
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
-            const displayTech = formatMultiTechList(t.tech);
             const isMultiHours = String(t.techHours || '').includes(',');
             const hoursInputStyle = isMultiHours ? 'width:82px; min-width:74px;' : '';
             const hoursTitle = isMultiHours
@@ -4883,7 +4845,7 @@
                   </div>
                 </td>
                 <td class="col-customer"><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" placeholder="—" style="min-width:210px;" aria-label="Customer Name" /></td>
-                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(displayTech)}" placeholder="—" style="min-width:84px; max-width:145px;" title="${escapeHtml(displayTech || '')}" aria-label="Technician" /></td>
+                <td><input type="text" class="cell-edit cell-mono" data-field="tech" list="dlTechnicians" value="${escapeHtml(techDisplay)}" placeholder="—" style="min-width:68px; max-width:125px;" title="${escapeHtml(techDisplay)}" aria-label="Technician" /></td>
                 <td class="num-col col-compact"><input type="text" class="cell-edit cell-hours" data-field="techHours" value="${escapeHtml(formatHoursDisplay(t.techHours))}" style="${hoursInputStyle}" title="${escapeHtml(hoursTitle)}" aria-label="Tech Hours" /></td>
                 <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:115px;" aria-label="Agent" /></td>
                 <td>
@@ -4948,7 +4910,7 @@
         state.tickets.unshift(cleaned);
         if (cleaned.customer) learnDropdownValue('customers', cleaned.customer);
         if (cleaned.tech) {
-          cleaned.tech.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+          cleaned.tech.split(',').forEach(code => learnDropdownValue('technicians', code.trim()));
         }
         if (cleaned.owner) learnDropdownValue('owners', cleaned.owner);
 
@@ -4984,7 +4946,7 @@
           const val = formatMultiTechList(rawValue);
           ticket.tech = val;
           if (val) {
-            val.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+            val.split(',').forEach(code => learnDropdownValue('technicians', code.trim()));
           }
         } else if (field === 'owner') {
           const val = formatAgentFirstName(rawValue);
@@ -5188,10 +5150,8 @@
             const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (!norm) return;
 
-            // Avoid matching generic "status" to "current scheduling status"
             if (fieldKey === 'status' && norm.includes('schedul')) return;
 
-            // Avoid matching boolean/timestamp columns like "Technician On Site" / "Technician On" as Technician Name
             if (fieldKey === 'tech' && /\btechnician\s+on\b|\btech\s+on\b|\bon\s*site\b|\bon\s*route\b|\bon\s*way\b/.test(norm)) {
               return;
             }
@@ -5492,7 +5452,7 @@
                   </div>
                 </td>
                 <td class="col-customer"><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer Name" style="min-width:210px;" /></td>
-                <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:74px;" /></td>
+                <td><input type="text" class="cell-edit cell-mono" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:74px;" /></td>
                 <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" /></td>
                 <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Agent" style="max-width:110px;" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
@@ -5591,7 +5551,6 @@
       }
 
       function authorizeBatch(mode = 'ALL') {
-        // mode: 'ALL' | 'SELECTED' | 'UPDATES_ONLY' | 'NEW_ONLY'
         if (state.stagingRows.length === 0) return;
 
         let addedCount = 0;
@@ -5675,7 +5634,7 @@
       }
 
       /* ======================================================================
-         PLANNED FINISH SYNC DROPZONE & MATCHING ENGINE (BY REQUEST NO)
+         PLANNED FINISH SYNC DROPZONE & MATCHING ENGINE (REQUEST TASKS)
          ====================================================================== */
       function renderPfMappingControls() {
         const bar = els.pfMappingBar;
@@ -5714,8 +5673,8 @@
 
         bar.innerHTML = `
           <div class="mapping-bar-header">
-            <span><strong>Schedule Sheet Column Mapping</strong> — Detected header on row ${state.pfHeaderRowIdx + 1}:</span>
-            <span>Matches Request No, updates Planned Finish, and separates multi-tech names &amp; hours</span>
+            <span><strong>Request Tasks Column Mapping</strong> — Detected header on row ${state.pfHeaderRowIdx + 1}:</span>
+            <span>Matches Request No, updates Planned Finish, and separates multi-tech initials &amp; hours</span>
           </div>
           ${itemsHtml}`;
       }
@@ -5732,10 +5691,10 @@
           const formattedReq = reqIdx >= 0 ? formatRequestNo(row[reqIdx]) : '';
           if (!formattedReq) continue;
 
-          const firstName = hasTechCol ? formatTechInitials(row[resIdx]) : '';
+          const techInitials = hasTechCol ? formatTechInitials(row[resIdx]) : '';
           const rowHours = hasHoursCol ? parseHoursInput(row[hrsIdx]) : 0;
 
-          if (!firstName && (!hasHoursCol || rowHours === 0)) continue;
+          if (!techInitials && (!hasHoursCol || rowHours === 0)) continue;
 
           const key = formattedReq.toLowerCase();
           if (validReqKeys && !validReqKeys.has(key)) {
@@ -5757,10 +5716,10 @@
           const agg = aggByReq.get(key);
           agg.entryCount += 1;
 
-          if (firstName) {
-            const techKey = firstName.toLowerCase();
+          if (techInitials) {
+            const techKey = techInitials.toLowerCase();
             if (!agg.techHoursMap.has(techKey)) {
-              agg.techOrder.push(firstName);
+              agg.techOrder.push(techInitials);
               agg.techHoursMap.set(techKey, 0);
             }
             if (hasHoursCol) {
@@ -5778,8 +5737,8 @@
             agg.hoursListStr = '';
           } else if (agg.techOrder.length > 0) {
             agg.hoursListStr = agg.techOrder
-              .map(name => {
-                const val = agg.techHoursMap.get(name.toLowerCase()) || 0;
+              .map(code => {
+                const val = agg.techHoursMap.get(code.toLowerCase()) || 0;
                 return String(Math.round(val * 100) / 100);
               })
               .join(', ');
@@ -5856,7 +5815,7 @@
           matchedTickets.forEach(ticket => {
             const currentPf = normalizeDateValue(ticket.plannedFinish);
             const targetPf = entry.newPlannedFinish || currentPf;
-            const currentTech = formatMultiTechList(ticket.tech);
+            const currentTech = String(ticket.tech || '').trim();
             const targetTech = entry.newTech || currentTech;
             const currentHoursStr = formatHoursDisplay(ticket.techHours);
             const targetHoursStr = entry.newHours !== '' ? entry.newHours : currentHoursStr;
@@ -5978,7 +5937,7 @@
             }
             if (item.techChanged && item.newTech) {
               ticket.tech = formatMultiTechList(item.newTech);
-              ticket.tech.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+              ticket.tech.split(',').forEach(code => learnDropdownValue('technicians', code.trim()));
             }
             if (item.hoursChanged && item.newHours !== '') {
               ticket.techHours = normalizeHoursField(item.newHours);
@@ -6003,7 +5962,7 @@
 
       function loadPfWorksheetData(aoa) {
         if (!Array.isArray(aoa) || aoa.length === 0) {
-          showToast('Schedule spreadsheet appears empty.', 'warning');
+          showToast('Request Tasks spreadsheet appears empty.', 'warning');
           return;
         }
         state.pfRawRows = aoa;
@@ -6062,15 +6021,15 @@
               showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
             }
           } catch (err) {
-            console.error('Schedule spreadsheet parse error:', err);
-            showToast('Could not parse schedule spreadsheet. Verify format and try again.', 'warning');
+            console.error('Request Tasks spreadsheet parse error:', err);
+            showToast('Could not parse Request Tasks spreadsheet. Verify format and try again.', 'warning');
           }
         };
         reader.readAsArrayBuffer(file);
       }
 
       /* ======================================================================
-         TECHNICIAN & WORK HOURS SYNC DROPZONE (RESOURCE ID & SUMMED WORK HOURS BY REQUEST NO)
+         TECHNICIAN & WORK HOURS SYNC DROPZONE (REQUEST TASK CLOCKINGS)
          ====================================================================== */
       function findRequestIdColumnIndex(headers, aoa = [], headerRowIdx = 0) {
         let bestIdx = -1;
@@ -6097,7 +6056,6 @@
 
         if (bestIdx !== -1) return bestIdx;
 
-        // Data-driven fallback: find the column whose values match existing Request Nos in the ledger
         const ledgerReqs = new Set(
           state.tickets
             .map(t => formatRequestNo(t.requestNo).toLowerCase())
@@ -6142,12 +6100,10 @@
         if (candidates.length === 0) return -1;
         candidates.sort((a, b) => b.rank - a.rank);
 
-        // If an explicit "Resource ID Description" header is present, prioritize it directly
         if (candidates[0].rank >= 5) {
           return candidates[0].idx;
         }
 
-        // Otherwise prefer a candidate column whose sample data values contain alphabetic technician names rather than numeric codes or Yes/No flags
         const maxSampleRow = Math.min(aoa.length, headerRowIdx + 25);
         for (const cand of candidates) {
           let alphaSamples = 0;
@@ -6229,8 +6185,8 @@
 
         bar.innerHTML = `
           <div class="mapping-bar-header">
-            <span><strong>Dispatch Sheet Column Mapping</strong> — Detected header on row ${state.techHeaderRowIdx + 1}:</span>
-            <span>Pulls Technician first name &amp; sums Work Hours per Request No</span>
+            <span><strong>Request Task Clockings Column Mapping</strong> — Detected header on row ${state.techHeaderRowIdx + 1}:</span>
+            <span>Pulls Technician initials &amp; sums Work Hours per Request No</span>
           </div>
           ${itemsHtml}`;
       }
@@ -6340,7 +6296,7 @@
               <td colspan="9" style="text-align:center; padding:14px; color:var(--text-muted); line-height:1.5;">
                 <div>${state.techAlreadyCurrentCount > 0 || state.techUnmatchedCount > 0
                   ? `No new Technician or Work Hours changes needed (${notes.join(', ')}).`
-                  : 'No matching Request Nos found between this dispatch sheet and your active tickets.'}</div>
+                  : 'No matching Request Nos found between this clockings sheet and your active tickets.'}</div>
                 <div style="font-size:0.72rem; color:#94a3b8; margin-top:4px; font-family:var(--font-mono);">${escapeHtml(diagMsg)}</div>
               </td>
             </tr>`;
@@ -6350,7 +6306,7 @@
         els.techStagingTbody.innerHTML = rows
           .map(r => {
             const entryPill = r.entryCount > 1
-              ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.entryCount} dispatch rows for ${escapeHtml(r.requestNo)}">${r.entryCount} rows</span>`
+              ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.entryCount} clocking rows for ${escapeHtml(r.requestNo)}">${r.entryCount} rows</span>`
               : '';
             return `
               <tr data-tech-match-id="${escapeHtml(r.techMatchId)}">
@@ -6362,7 +6318,7 @@
                 <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
                 <td><span style="color:var(--text-secondary);">${escapeHtml(r.currentTech || '(Blank)')}</span></td>
                 <td>
-                  <input type="text" class="cell-edit" data-tech-field="newTech" list="dlTechnicians" value="${escapeHtml(r.newTech)}" style="${r.techChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} min-width:110px; max-width:165px;" />
+                  <input type="text" class="cell-edit cell-mono" data-tech-field="newTech" list="dlTechnicians" value="${escapeHtml(r.newTech)}" style="${r.techChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} min-width:85px; max-width:140px;" />
                 </td>
                 <td class="num-col col-compact"><span class="cell-mono" style="color:var(--text-secondary);">${escapeHtml(r.currentHours)}</span></td>
                 <td class="num-col col-compact">
@@ -6404,7 +6360,7 @@
             const cleanTech = formatMultiTechList(item.newTech);
             if (cleanTech) {
               ticket.tech = cleanTech;
-              cleanTech.split(',').forEach(name => learnDropdownValue('technicians', name.trim()));
+              cleanTech.split(',').forEach(code => learnDropdownValue('technicians', code.trim()));
             }
             if (item.hasHoursCol || item.hoursChanged) {
               ticket.techHours = normalizeHoursField(item.newHours);
@@ -6429,12 +6385,11 @@
 
       function loadTechWorksheetData(aoa) {
         if (!Array.isArray(aoa) || aoa.length === 0) {
-          showToast('Dispatch spreadsheet appears empty.', 'warning');
+          showToast('Request Task Clockings spreadsheet appears empty.', 'warning');
           return;
         }
         state.techRawRows = aoa;
 
-        // Scan up to 30 rows to locate the dispatch table header row reliably
         let bestIdx = detectHeaderRowIndex(aoa);
         const scanLimit = Math.min(aoa.length, 30);
         for (let r = 0; r < scanLimit; r++) {
@@ -6463,7 +6418,6 @@
           workHours: hrsIdx
         };
 
-        // Automatically open the Column Mapping bar if any required column could not be auto-detected
         if (reqIdx < 0 || resIdx < 0) {
           state.showTechMappingBar = true;
         }
@@ -6508,16 +6462,15 @@
               showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
             }
           } catch (err) {
-            console.error('Dispatch spreadsheet parse error:', err);
-            showToast('Could not parse dispatch spreadsheet. Verify format and try again.', 'warning');
+            console.error('Request Task Clockings spreadsheet parse error:', err);
+            showToast('Could not parse Request Task Clockings spreadsheet. Verify format and try again.', 'warning');
           }
         };
         reader.readAsArrayBuffer(file);
       }
 
       /* ======================================================================
-         INVOICED / ACTUAL REVENUE SYNC DROPZONE
-         (SUM OF QTY TO INVOICE * SALES PRICE AMOUNT/BASE + INVOICED/CLOSED STATUS)
+         INVOICED / ACTUAL REVENUE SYNC DROPZONE (REQUEST TASK SALES)
          ====================================================================== */
       function findQtyToInvoiceColumnIndex(headers) {
         let bestIdx = -1;
@@ -6656,7 +6609,7 @@
 
         bar.innerHTML = `
           <div class="mapping-bar-header">
-            <span><strong>Invoice Sheet Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
+            <span><strong>Request Task Sales Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
             <span>Computes Σ (Qty to Invoice × Sales Price Amount/Base) &amp; sets Invoiced Y/N = Yes when Status is Invoiced/Closed</span>
           </div>
           ${itemsHtml}`;
@@ -6807,7 +6760,7 @@
               <td colspan="8" style="text-align:center; padding:14px; color:var(--text-muted); line-height:1.5;">
                 <div>${state.invAlreadyCurrentCount > 0 || state.invUnmatchedCount > 0
                   ? `No new Actual Revenue or Invoiced Y/N changes needed (${notes.join(', ')}).`
-                  : 'No matching Request IDs found between this invoice sheet and your active tickets.'}</div>
+                  : 'No matching Request IDs found between this sales sheet and your active tickets.'}</div>
                 <div style="font-size:0.72rem; color:#94a3b8; margin-top:4px; font-family:var(--font-mono);">${escapeHtml(diagMsg)}</div>
               </td>
             </tr>`;
@@ -6817,7 +6770,7 @@
         els.invStagingTbody.innerHTML = rows
           .map(r => {
             const linePill = r.lineCount > 1
-              ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.lineCount} invoice lines for ${escapeHtml(r.requestNo)}">${r.lineCount} lines</span>`
+              ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.lineCount} sales lines for ${escapeHtml(r.requestNo)}">${r.lineCount} lines</span>`
               : '';
             const invPill = r.invChanged
               ? `<span class="invoiced-toggle-btn invoiced-Yes" style="cursor:default;" title="Status '${escapeHtml(r.matchedStatusLabel)}' sets Invoiced Y/N to Yes">${escapeHtml(r.currentInvoiced)} → Yes</span>`
@@ -6893,7 +6846,7 @@
 
       function loadInvWorksheetData(aoa) {
         if (!Array.isArray(aoa) || aoa.length === 0) {
-          showToast('Invoice spreadsheet appears empty.', 'warning');
+          showToast('Request Task Sales spreadsheet appears empty.', 'warning');
           return;
         }
         state.invRawRows = aoa;
@@ -6972,8 +6925,8 @@
               showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
             }
           } catch (err) {
-            console.error('Invoice spreadsheet parse error:', err);
-            showToast('Could not parse invoice spreadsheet. Verify format and try again.', 'warning');
+            console.error('Request Task Sales spreadsheet parse error:', err);
+            showToast('Could not parse Request Task Sales spreadsheet. Verify format and try again.', 'warning');
           }
         };
         reader.readAsArrayBuffer(file);
@@ -7047,7 +7000,7 @@
               r.requestNo,
               r.billingType || '',
               r.customer,
-              r.tech,
+              formatMultiTechList(r.tech),
               formatHoursDisplay(r.techHours),
               r.owner,
               r.dateCreated,
@@ -7117,7 +7070,7 @@
               r.requestNo,
               r.billingType || '',
               r.customer,
-              r.tech,
+              formatMultiTechList(r.tech),
               formatHoursDisplay(r.techHours),
               r.owner,
               r.dateCreated,
@@ -7178,11 +7131,12 @@
               truckDown: normalizeTruckDownValue(t.truckDown),
               requestNo: formatRequestNo(t.requestNo),
               billingType: normalizeBillingTypeValue(t.billingType),
+              tech: formatMultiTechList(t.tech),
               invoiced: normalizeInvoicedValue(t.invoiced, t.status)
             }));
             if (Array.isArray(parsed.customers)) state.customers = parsed.customers;
             if (Array.isArray(parsed.technicians) && parsed.technicians.length > 0) {
-              state.technicians = parsed.technicians;
+              state.technicians = parsed.technicians.map(c => formatTechInitials(c)).filter(Boolean);
             }
             if (Array.isArray(parsed.owners)) state.owners = parsed.owners;
             syncDropdownsFromTickets();
@@ -7517,7 +7471,7 @@
         // Header Data Portability & Modal Actions
         if (els.btnManualSave) els.btnManualSave.addEventListener('click', handleManualSave);
         if (els.btnPullLatest) els.btnPullLatest.addEventListener('click', pullLatestVersion);
-        if (els.btnSyncVisuals) els.btnSyncVisuals.addEventListener('click', manualSyncVisualizations);
+        if (els.btnSyncVisuals) els.btnSyncVisuals.addEventListener('click', handleSyncVisuals);
         if (els.btnCopyExcel) els.btnCopyExcel.addEventListener('click', copyTableForExcel);
         if (els.btnExportCsv) els.btnExportCsv.addEventListener('click', exportCsv);
         if (els.btnBackupJson) els.btnBackupJson.addEventListener('click', backupJson);
@@ -7581,7 +7535,7 @@
           }
         });
 
-        // Excel / CSV Dropzone & Staging Controls
+        // Freshdesk Tickets Dropzone & Staging Controls
         els.btnBrowseExcel.addEventListener('click', (e) => {
           e.stopPropagation();
           els.fileExcelInput.value = '';
@@ -7632,7 +7586,7 @@
           }
         });
 
-        // Planned Finish Sync Dropzone & Staging Controls
+        // Request Tasks Dropzone & Staging Controls
         els.btnBrowsePfExcel.addEventListener('click', (e) => {
           e.stopPropagation();
           els.filePfExcelInput.value = '';
@@ -7747,7 +7701,7 @@
           els.pfStagingPanel.classList.remove('open');
         });
 
-        // Technician Sync Dropzone & Staging Controls
+        // Request Task Clockings Dropzone & Staging Controls
         els.btnBrowseTechExcel.addEventListener('click', (e) => {
           e.stopPropagation();
           els.fileTechExcelInput.value = '';
@@ -7868,7 +7822,7 @@
           els.techStagingPanel.classList.remove('open');
         });
 
-        // Invoiced / Actual Revenue Sync Dropzone & Staging Controls
+        // Request Task Sales Dropzone & Staging Controls
         els.btnBrowseInvExcel.addEventListener('click', (e) => {
           e.stopPropagation();
           els.fileInvExcelInput.value = '';
@@ -8029,6 +7983,8 @@
               row[field] = parseCurrencyInput(e.target.value);
             } else if (field === 'ticketNo') {
               row.ticketNo = cleanIdString(e.target.value);
+            } else if (field === 'tech') {
+              row.tech = formatMultiTechList(e.target.value);
             } else if (field === 'owner') {
               row.owner = formatAgentFirstName(e.target.value);
             } else {

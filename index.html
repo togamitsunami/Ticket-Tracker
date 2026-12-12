@@ -2713,7 +2713,7 @@
         requestNo: ['request id', 'requestid', 'request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
         billingType: ['in warranty', 'in warranty status', 'warranty', 'customer pay', 'pay type', 'billing type', 'bill type', 'charge type', 'payment type', 'coverage', 'warranty / customer pay', 'warranty/customer pay'],
         customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
-        tech: ['resource description', 'resource name', 'employee name', 'tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
+        tech: ['resource description', 'resource name', 'employee name', 'technician name', 'assigned tech', 'assigned technician', 'technician', 'tech', 'engineer', 'assigned to'],
         techHours: [],
         owner: ['agent', 'agent name', 'assigned agent', 'owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
         dateCreated: ['created time', 'created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
@@ -4249,6 +4249,11 @@
             // Avoid matching generic "status" to "current scheduling status"
             if (fieldKey === 'status' && norm.includes('schedul')) return;
 
+            // Avoid matching boolean/timestamp columns like "Technician On Site" / "Technician On" as Technician Name
+            if (fieldKey === 'tech' && /\btechnician\s+on\b|\btech\s+on\b|\bon\s*site\b|\bon\s*route\b|\bon\s*way\b/.test(norm)) {
+              return;
+            }
+
             for (const syn of synonyms) {
               if (norm === syn && bestRank < 3) {
                 bestRank = 3;
@@ -4329,7 +4334,8 @@
             ? normalizeBillingTypeValue(getVal('billingType'), true)
             : '';
           const customer = String(getVal('customer') || '').trim();
-          const tech = String(getVal('tech') || '').trim();
+          const rawTech = String(getVal('tech') || '').trim();
+          const tech = /^(yes|no|true|false|y|n|0|1)$/i.test(rawTech) ? '' : formatAgentFirstName(rawTech);
           const rawTechHours = getVal('techHours');
           const techHours = rawTechHours === '' || rawTechHours === null || rawTechHours === undefined ? 0 : parseHoursInput(rawTechHours);
           const owner = formatAgentFirstName(getVal('owner'));
@@ -5049,7 +5055,8 @@
         headers.forEach((h, idx) => {
           const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
-          if (norm === 'resource description' || norm === 'resource name' || norm === 'employee name') {
+          if (/\btechnician\s+on\b|\btech\s+on\b|\bon\s*site\b|\bon\s*route\b|\bon\s*way\b/.test(norm)) return;
+          if (norm === 'resource description' || norm === 'resource name' || norm === 'employee name' || norm === 'technician name') {
             candidates.push({ idx, rank: 5 });
           } else if (norm === 'resource id' || norm === 'resourceid') {
             candidates.push({ idx, rank: 4 });
@@ -5061,15 +5068,16 @@
         if (candidates.length === 0) return -1;
         candidates.sort((a, b) => b.rank - a.rank);
 
-        // Prefer a candidate column whose sample data values contain alphabetic technician names rather than numeric codes
+        // Prefer a candidate column whose sample data values contain alphabetic technician names rather than numeric codes or Yes/No flags
         const maxSampleRow = Math.min(aoa.length, headerRowIdx + 25);
         for (const cand of candidates) {
           let alphaSamples = 0;
           for (let r = headerRowIdx + 1; r < maxSampleRow; r++) {
             const val = String((aoa[r] || [])[cand.idx] ?? '').trim();
-            if (val && /[a-zA-Z]{2,}/.test(val) && !/^[A-Z0-9\-_]+$/i.test(val.replace(/\s+/g, ''))) {
+            if (!val || /^(yes|no|true|false|y|n|0|1)$/i.test(val)) continue;
+            if (/[a-zA-Z]{2,}/.test(val) && !/^[A-Z0-9\-_]+$/i.test(val.replace(/\s+/g, ''))) {
               alphaSamples++;
-            } else if (val && /^[a-zA-Z]+(?:\s+[a-zA-Z.]+)+$/.test(val)) {
+            } else if (/^[a-zA-Z]+(?:\s+[a-zA-Z.]+)+$/.test(val)) {
               alphaSamples++;
             }
           }

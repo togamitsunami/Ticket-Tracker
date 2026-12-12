@@ -633,13 +633,82 @@
     }
 
     /* ==========================================================================
+       BILLING TYPE (WARRANTY / CUSTOMER PAY) BADGE & TOOLBAR FILTER
+       ========================================================================== */
+    .billing-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .billing-badge.is-warranty {
+      background-color: rgba(168, 85, 247, 0.2);
+      border-color: rgba(192, 132, 252, 0.6);
+      color: #e9d5ff;
+    }
+
+    .billing-badge.is-warranty:hover {
+      background-color: rgba(168, 85, 247, 0.32);
+    }
+
+    .billing-badge.is-customer-pay {
+      background-color: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+
+    .billing-badge.is-customer-pay:hover {
+      background-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .billing-badge.is-unset {
+      background-color: rgba(148, 163, 184, 0.08);
+      border-color: rgba(148, 163, 184, 0.22);
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+
+    tr:hover .billing-badge.is-unset,
+    .billing-badge.is-unset:focus {
+      opacity: 1;
+      color: var(--text-secondary);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    /* ==========================================================================
        INTERACTIVE DATA TABLE
        ========================================================================== */
-    .table-wrapper {
-      flex: 1;
-      padding: 0 20px 24px 20px;
-      display: flex;
-      flex-direction: column;
+    .entry-form {
+      display: grid;
+      grid-template-columns:
+        minmax(92px, 0.8fr)   /* Ticket # */
+        minmax(84px, 0.7fr)   /* Truck Down */
+        minmax(94px, 0.82fr)  /* Request # */
+        minmax(108px, 0.85fr) /* Warranty / Cust Pay */
+        minmax(140px, 1.35fr) /* Customer Name */
+        minmax(95px, 0.85fr)  /* Tech Assigned */
+        minmax(78px, 0.65fr)  /* Tech Hours */
+        minmax(110px, 0.95fr) /* Agent */
+        minmax(118px, 0.9fr)  /* Date Created */
+        minmax(118px, 0.9fr)  /* Planned Finish */
+        minmax(118px, 0.9fr)  /* Last Response */
+        minmax(98px, 0.82fr)  /* Expected Rev */
+        minmax(98px, 0.82fr)  /* Actual Rev */
+        minmax(124px, 0.95fr) /* Job Status */
+        minmax(86px, 0.68fr)  /* Invoiced Y/N */
+        auto;                 /* Submit Button */
+      gap: 8px;
+      align-items: end;
     }
 
     .table-container {
@@ -1975,6 +2044,16 @@
           <input type="text" id="inRequestNo" class="field-input cell-mono" placeholder="e.g. 42 → Req 042" />
         </div>
 
+        <!-- 3b. Billing Type (Warranty / Customer Pay) -->
+        <div class="field-group">
+          <label for="inBillingType">Pay Type</label>
+          <select id="inBillingType" class="field-input">
+            <option value="">— None —</option>
+            <option value="Warranty">🛡️ Warranty</option>
+            <option value="Customer Pay">💳 Customer Pay</option>
+          </select>
+        </div>
+
         <!-- 4. Customer Name (Learning Combobox) -->
         <div class="field-group">
           <label for="inCustomer">Customer Name</label>
@@ -2117,6 +2196,13 @@
       <button type="button" class="btn btn-truck-down-filter" id="btnToggleTruckDownFilter" aria-pressed="false" title="Show only Truck Down tickets">
         🚚 Truck Down Only <span class="td-filter-count" id="truckDownCountBadge">0</span>
       </button>
+
+      <select id="filterBillingType" class="filter-select" aria-label="Filter by Warranty or Customer Pay">
+        <option value="ALL">All Pay Types</option>
+        <option value="Warranty">🛡️ Warranty</option>
+        <option value="Customer Pay">💳 Customer Pay</option>
+        <option value="UNSET">Unspecified Pay Type</option>
+      </select>
 
       <button type="button" class="btn" id="btnClearFilters" style="display:none; border-color: rgba(56, 189, 248, 0.5); color: #38bdf8;">Clear All Filters</button>
     </div>
@@ -2387,6 +2473,7 @@
         filterStatus: 'ALL',
         filterTech: 'ALL',
         filterTruckDownOnly: false,
+        filterBillingType: 'ALL',
         columnFilters: {}, // { [colKey]: Set<string> } of allowed normalized values
         activePopoverCol: null,
         popoverDraftSelected: null,
@@ -2410,6 +2497,7 @@
         ticketNo: 'Ticket #',
         truckDown: 'Truck Down',
         requestNo: 'Request No',
+        billingType: 'Warranty / Cust Pay',
         customer: 'Customer Name',
         tech: 'Technician',
         techHours: 'Tech Hours',
@@ -2430,6 +2518,7 @@
         ticketNo: ['ticket', 'ticket #', 'ticket no', 'ticket number', 'wo', 'work order', 'job #', 'job no', 'case', 'id'],
         truckDown: ['truck down', 'unit down', 'vor', 'vehicle off road', 'down', 'emergency', 'breakdown'],
         requestNo: ['request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
+        billingType: ['warranty', 'customer pay', 'pay type', 'billing type', 'bill type', 'charge type', 'payment type', 'coverage', 'warranty / customer pay', 'warranty/customer pay'],
         customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
         tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
         techHours: [],
@@ -2450,6 +2539,7 @@
         inTicketNo: document.getElementById('inTicketNo'),
         inTruckDown: document.getElementById('inTruckDown'),
         inRequestNo: document.getElementById('inRequestNo'),
+        inBillingType: document.getElementById('inBillingType'),
         inCustomer: document.getElementById('inCustomer'),
         inTech: document.getElementById('inTech'),
         inTechHours: document.getElementById('inTechHours'),
@@ -2470,6 +2560,7 @@
         filterTech: document.getElementById('filterTech'),
         btnToggleTruckDownFilter: document.getElementById('btnToggleTruckDownFilter'),
         truckDownCountBadge: document.getElementById('truckDownCountBadge'),
+        filterBillingType: document.getElementById('filterBillingType'),
         btnClearFilters: document.getElementById('btnClearFilters'),
         activeColFilterBadge: document.getElementById('activeColFilterBadge'),
         rowCountLabel: document.getElementById('rowCountLabel'),
@@ -2758,6 +2849,15 @@
         return s === 'y' || s === 'yes' || s === 'true' || s === '1' || s === 'truck down' || s === 'down' || s === 'vor';
       }
 
+      function normalizeBillingTypeValue(val) {
+        if (val === null || val === undefined) return '';
+        const s = String(val).trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!s || s === '-' || s === '—' || s === 'n/a' || s === 'none') return '';
+        if (s === 'w' || s.includes('warr')) return 'Warranty';
+        if (s === 'cp' || s === 'c/p' || s.includes('cust') || s.includes('billable') || s === 'pay' || s === 'cod') return 'Customer Pay';
+        return '';
+      }
+
       function showToast(message, type = 'info', actionLabel = null, onAction = null) {
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
@@ -2835,12 +2935,14 @@
                 const normInv = normalizeInvoicedValue(t.invoiced, t.status);
                 const normResp = normalizeDateValue(t.lastResponse) || normalizeDateValue(t.dateCreated) || '';
                 const normTD = normalizeTruckDownValue(t.truckDown);
+                const normBilling = normalizeBillingTypeValue(t.billingType);
                 if (
                   scrubbedReq !== (t.requestNo || '') ||
                   normOwner !== (t.owner || '') ||
                   normInv !== t.invoiced ||
                   normResp !== (t.lastResponse || '') ||
-                  normTD !== Boolean(t.truckDown)
+                  normTD !== Boolean(t.truckDown) ||
+                  normBilling !== (t.billingType || '')
                 ) {
                   migrated = true;
                 }
@@ -2850,7 +2952,8 @@
                   owner: normOwner,
                   invoiced: normInv,
                   lastResponse: normResp,
-                  truckDown: normTD
+                  truckDown: normTD,
+                  billingType: normBilling
                 };
               });
               if (migrated) {
@@ -3058,9 +3161,19 @@
         const q = state.filterSearch.trim().toLowerCase();
         const statusFilter = state.filterStatus;
         const techFilter = state.filterTech;
+        const billingFilter = state.filterBillingType;
 
         if (state.filterTruckDownOnly && !ticket.truckDown) {
           return false;
+        }
+
+        if (excludeCol !== 'billingType' && billingFilter !== 'ALL') {
+          const bVal = normalizeBillingTypeValue(ticket.billingType);
+          if (billingFilter === 'UNSET') {
+            if (bVal !== '') return false;
+          } else if (bVal !== billingFilter) {
+            return false;
+          }
         }
 
         if (excludeCol !== 'status') {
@@ -3083,6 +3196,7 @@
           const haystack = [
             ticket.ticketNo,
             ticket.requestNo,
+            ticket.billingType,
             ticket.customer,
             ticket.tech,
             ticket.owner,
@@ -3119,6 +3233,11 @@
             const na = parseFloat(a[col]) || 0;
             const nb = parseFloat(b[col]) || 0;
             return (na - nb) * dir;
+          }
+          if (col === 'requestNo') {
+            const reqCmp = String(a.requestNo || '').localeCompare(String(b.requestNo || ''), undefined, { numeric: true, sensitivity: 'base' });
+            if (reqCmp !== 0) return reqCmp * dir;
+            return String(a.billingType || '').localeCompare(String(b.billingType || ''), undefined, { sensitivity: 'base' }) * dir;
           }
           const va = String(a[col] || '');
           const vb = String(b[col] || '');
@@ -3530,6 +3649,7 @@
           state.filterStatus !== 'ALL' ||
           state.filterTech !== 'ALL' ||
           state.filterTruckDownOnly ||
+          state.filterBillingType !== 'ALL' ||
           activeColKeys.length > 0;
         els.btnClearFilters.style.display = hasActiveFilter ? 'inline-flex' : 'none';
 
@@ -3568,6 +3688,13 @@
               ? `<button type="button" class="truck-down-badge is-down btn-toggle-truck-down" data-td-created="${escapeHtml(t.dateCreated || '')}" title="Truck Down (${tdDaysLabel} since created on ${escapeHtml(t.dateCreated || 'N/A')}) — Click to turn off">🚚 Truck Down • ${tdDaysLabel}</button>`
               : `<button type="button" class="truck-down-badge is-normal btn-toggle-truck-down" title="Click to flag as Truck Down">+ Truck Down</button>`;
 
+            const billingType = normalizeBillingTypeValue(t.billingType);
+            const billingBadgeHtml = billingType === 'Warranty'
+              ? `<button type="button" class="billing-badge is-warranty btn-cycle-billing" title="Warranty — Click to switch to Customer Pay">🛡️ Warranty</button>`
+              : billingType === 'Customer Pay'
+                ? `<button type="button" class="billing-badge is-customer-pay btn-cycle-billing" title="Customer Pay — Click to clear">💳 Customer Pay</button>`
+                : `<button type="button" class="billing-badge is-unset btn-cycle-billing" title="Click to tag Warranty or Customer Pay">+ Pay Type</button>`;
+
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
@@ -3580,7 +3707,12 @@
                     ${truckDownBadgeHtml}
                   </div>
                 </td>
-                <td class="col-compact"><input type="text" class="cell-edit cell-mono cell-req-compact" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" /></td>
+                <td class="col-compact">
+                  <div style="display:flex; align-items:center; gap:5px;">
+                    <input type="text" class="cell-edit cell-mono cell-req-compact" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" />
+                    ${billingBadgeHtml}
+                  </div>
+                </td>
                 <td class="col-customer"><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" placeholder="—" style="min-width:210px;" aria-label="Customer Name" /></td>
                 <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:74px;" aria-label="Technician" /></td>
                 <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" aria-label="Tech Hours" /></td>
@@ -3630,6 +3762,7 @@
           ticketNo: cleanIdString(ticketObj.ticketNo),
           truckDown: normalizeTruckDownValue(ticketObj.truckDown),
           requestNo: formatRequestNo(ticketObj.requestNo),
+          billingType: normalizeBillingTypeValue(ticketObj.billingType),
           customer: String(ticketObj.customer || '').trim(),
           tech: String(ticketObj.tech || '').trim(),
           techHours: parseHoursInput(ticketObj.techHours),
@@ -3699,6 +3832,8 @@
           ticket.invoiced = normalizeInvoicedValue(rawValue);
         } else if (field === 'truckDown') {
           ticket.truckDown = normalizeTruckDownValue(rawValue);
+        } else if (field === 'billingType') {
+          ticket.billingType = normalizeBillingTypeValue(rawValue);
         } else {
           ticket[field] = String(rawValue || '').trim();
         }
@@ -3721,6 +3856,15 @@
         const ticket = state.tickets.find(t => t.id === id);
         if (!ticket) return;
         ticket.truckDown = !Boolean(ticket.truckDown);
+        saveState();
+        renderTable();
+      }
+
+      function cycleTicketBillingType(id) {
+        const ticket = state.tickets.find(t => t.id === id);
+        if (!ticket) return;
+        const curr = normalizeBillingTypeValue(ticket.billingType);
+        ticket.billingType = curr === '' ? 'Warranty' : curr === 'Warranty' ? 'Customer Pay' : '';
         saveState();
         renderTable();
       }
@@ -3938,6 +4082,7 @@
           const ticketNo = cleanIdString(getVal('ticketNo'));
           const truckDown = normalizeTruckDownValue(getVal('truckDown'));
           const requestNo = formatRequestNo(getVal('requestNo'));
+          const billingType = normalizeBillingTypeValue(getVal('billingType'));
           const customer = String(getVal('customer') || '').trim();
           const tech = String(getVal('tech') || '').trim();
           const rawTechHours = getVal('techHours');
@@ -3965,6 +4110,7 @@
             ticketNo,
             truckDown,
             requestNo,
+            billingType,
             customer,
             tech,
             techHours,
@@ -4123,6 +4269,13 @@
               ? `<button type="button" class="truck-down-badge is-down btn-stage-toggle-td" data-td-created="${escapeHtml(r.dateCreated || '')}" title="Truck Down (${tdDaysTxt} since created) — Click to toggle">🚚 ${tdDaysTxt}</button>`
               : `<button type="button" class="truck-down-badge is-normal btn-stage-toggle-td" title="Flag as Truck Down">+ TD</button>`;
 
+            const stageBilling = normalizeBillingTypeValue(r.billingType);
+            const stageBillingBadge = stageBilling === 'Warranty'
+              ? `<button type="button" class="billing-badge is-warranty btn-stage-cycle-billing" title="Warranty — Click to switch to Customer Pay">🛡️ Warranty</button>`
+              : stageBilling === 'Customer Pay'
+                ? `<button type="button" class="billing-badge is-customer-pay btn-stage-cycle-billing" title="Customer Pay — Click to clear">💳 Cust Pay</button>`
+                : `<button type="button" class="billing-badge is-unset btn-stage-cycle-billing" title="Tag Warranty or Customer Pay">+ Pay</button>`;
+
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${r.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
@@ -4139,7 +4292,12 @@
                     ${isDup ? `<span class="dup-badge" title="Matches existing ticket ${escapeHtml(existingMatch.ticketNo)} (${escapeHtml(existingMatch.status)} → ${escapeHtml(r.status)})">STATUS UPDATE</span>` : ''}
                   </div>
                 </td>
-                <td class="col-compact"><input type="text" class="cell-edit cell-mono cell-req-compact" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" /></td>
+                <td class="col-compact">
+                  <div style="display:flex; align-items:center; gap:5px;">
+                    <input type="text" class="cell-edit cell-mono cell-req-compact" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" />
+                    ${stageBillingBadge}
+                  </div>
+                </td>
                 <td class="col-customer"><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer Name" style="min-width:210px;" /></td>
                 <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:74px;" /></td>
                 <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" /></td>
@@ -4215,6 +4373,7 @@
             ticketNo: finalTicketNo,
             truckDown: row.truckDown,
             requestNo: formatRequestNo(row.requestNo),
+            billingType: row.billingType,
             customer: String(row.customer || '').trim(),
             tech: row.tech,
             techHours: row.techHours,
@@ -4282,6 +4441,7 @@
               ticketNo: finalTicketNo,
               truckDown: row.truckDown,
               requestNo: formatRequestNo(row.requestNo),
+              billingType: row.billingType,
               customer,
               tech: row.tech,
               techHours: row.techHours,
@@ -4367,6 +4527,7 @@
           'Ticket #',
           'Truck Down',
           'Request No',
+          'Warranty / Customer Pay',
           'Customer Name',
           'Technician',
           'Tech Hours',
@@ -4386,6 +4547,7 @@
               r.ticketNo,
               r.truckDown ? 'Yes' : 'No',
               r.requestNo,
+              r.billingType || '',
               r.customer,
               r.tech,
               formatHoursDisplay(r.techHours),
@@ -4428,6 +4590,7 @@
           'Ticket #',
           'Truck Down',
           'Request No',
+          'Warranty / Customer Pay',
           'Customer Name',
           'Technician',
           'Tech Hours',
@@ -4454,6 +4617,7 @@
               r.ticketNo,
               r.truckDown ? 'Yes' : 'No',
               r.requestNo,
+              r.billingType || '',
               r.customer,
               r.tech,
               formatHoursDisplay(r.techHours),
@@ -4515,6 +4679,7 @@
               id: t.id || generateId(),
               truckDown: normalizeTruckDownValue(t.truckDown),
               requestNo: formatRequestNo(t.requestNo),
+              billingType: normalizeBillingTypeValue(t.billingType),
               invoiced: normalizeInvoicedValue(t.invoiced, t.status)
             }));
             if (Array.isArray(parsed.customers)) state.customers = parsed.customers;
@@ -4590,6 +4755,7 @@
             ticketNo,
             truckDown: els.inTruckDown.value,
             requestNo: formatRequestNo(els.inRequestNo.value),
+            billingType: els.inBillingType.value,
             customer,
             tech: els.inTech.value,
             techHours: els.inTechHours.value,
@@ -4606,6 +4772,7 @@
           els.inTicketNo.value = '';
           els.inTruckDown.value = 'No';
           els.inRequestNo.value = '';
+          els.inBillingType.value = '';
           els.inCustomer.value = '';
           els.inTech.value = '';
           els.inTechHours.value = '0';
@@ -4784,6 +4951,13 @@
             return;
           }
 
+          const cycleBillingBtn = e.target.closest('.btn-cycle-billing');
+          if (cycleBillingBtn) {
+            const tr = cycleBillingBtn.closest('tr[data-id]');
+            if (tr) cycleTicketBillingType(tr.getAttribute('data-id'));
+            return;
+          }
+
           const toggleInvBtn = e.target.closest('.btn-toggle-invoiced');
           if (toggleInvBtn) {
             const tr = toggleInvBtn.closest('tr[data-id]');
@@ -4820,15 +4994,24 @@
           });
         }
 
+        if (els.filterBillingType) {
+          els.filterBillingType.addEventListener('change', (e) => {
+            state.filterBillingType = e.target.value;
+            renderTable();
+          });
+        }
+
         els.btnClearFilters.addEventListener('click', () => {
           state.filterSearch = '';
           state.filterStatus = 'ALL';
           state.filterTech = 'ALL';
           state.filterTruckDownOnly = false;
+          state.filterBillingType = 'ALL';
           state.columnFilters = {};
           els.filterSearch.value = '';
           els.filterStatus.value = 'ALL';
           els.filterTech.value = 'ALL';
+          if (els.filterBillingType) els.filterBillingType.value = 'ALL';
           closeColumnFilterPopover();
           renderTable();
         });
@@ -5014,6 +5197,16 @@
             const row = state.stagingRows.find(r => r.stageId === stageId);
             if (row) {
               row.truckDown = !Boolean(row.truckDown);
+              renderStagingTable();
+            }
+            return;
+          }
+
+          if (e.target.closest('.btn-stage-cycle-billing')) {
+            const row = state.stagingRows.find(r => r.stageId === stageId);
+            if (row) {
+              const curr = normalizeBillingTypeValue(row.billingType);
+              row.billingType = curr === '' ? 'Warranty' : curr === 'Warranty' ? 'Customer Pay' : '';
               renderStagingTable();
             }
             return;

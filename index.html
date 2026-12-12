@@ -4994,85 +4994,111 @@
       /* ======================================================================
          TECHNICIAN & WORK HOURS SYNC DROPZONE (RESOURCE ID & SUMMED WORK HOURS BY REQUEST NO)
          ====================================================================== */
-      function findResourceIdColumnIndex(headers, aoa = [], headerRowIdx = 0) {
-        // Inspect sample cell values to prefer human names (e.g. "Yovanni Ra...") over numeric IDs ("10670")
-        const isMostlyAlphabeticName = (colIdx) => {
-          let nameSamples = 0;
-          let totalSamples = 0;
-          const maxRow = Math.min(aoa.length, headerRowIdx + 25);
-          for (let r = headerRowIdx + 1; r < maxRow; r++) {
-            const val = String((aoa[r] || [])[colIdx] ?? '').trim();
-            if (!val) continue;
-            totalSamples++;
-            if (/^[a-zA-Z][a-zA-Z\s.,'-]+$/.test(val) && !/^(on highway|shop|field|techs?)/i.test(val)) {
-              nameSamples++;
-            }
-          }
-          return totalSamples > 0 && nameSamples / totalSamples >= 0.5;
-        };
-
-        let nameHeaderIdx = -1;
-        let resourceIdNameIdx = -1;
-        let resourceIdAnyIdx = -1;
-
-        headers.forEach((h, idx) => {
-          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
-          if (!norm) return;
-
-          if (
-            (norm === 'resource description' ||
-              norm === 'resource desc' ||
-              norm === 'resource name' ||
-              norm === 'employee name' ||
-              norm === 'technician' ||
-              norm === 'technician name') &&
-            nameHeaderIdx === -1
-          ) {
-            nameHeaderIdx = idx;
-          }
-
-          if (norm === 'resource id' || norm === 'resourceid' || norm.includes('resource id')) {
-            if (resourceIdAnyIdx === -1) resourceIdAnyIdx = idx;
-            if (resourceIdNameIdx === -1 && isMostlyAlphabeticName(idx)) {
-              resourceIdNameIdx = idx;
-            }
-          }
-        });
-
-        if (resourceIdNameIdx !== -1) return resourceIdNameIdx;
-        if (nameHeaderIdx !== -1) return nameHeaderIdx;
-
-        // Check any "resource" or "employee" column whose sample values are alphabetic technician names
-        for (let idx = 0; idx < headers.length; idx++) {
-          const norm = String(headers[idx] || '').trim().toLowerCase();
-          if ((norm.includes('resource') || norm.includes('employee')) && isMostlyAlphabeticName(idx)) {
-            return idx;
-          }
-        }
-
-        if (resourceIdAnyIdx !== -1) return resourceIdAnyIdx;
-        const fallback = buildAutoColumnMap(headers);
-        return fallback.tech ?? -1;
-      }
-
-      function findWorkHoursColumnIndex(headers) {
+      function findRequestIdColumnIndex(headers, aoa = [], headerRowIdx = 0) {
         let bestIdx = -1;
         let bestRank = 0;
-        const exactSyns = ['work hours', 'workhours', 'work hrs', 'tech hours', 'labor hours', 'actual hours', 'hours'];
-        const partialSyns = ['work hour', 'work hr', 'labor hour', 'actual hour', 'hours', 'hrs'];
+        const exactSyns = ['request id', 'requestid', 'request no', 'request #', 'request number', 'req id', 'req no', 'req #'];
+        const partialSyns = ['request', 'req'];
 
         headers.forEach((h, idx) => {
           const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           for (const syn of exactSyns) {
-            if (norm === syn && bestRank < 3) {
-              bestRank = 3;
+            if (norm === syn && bestRank < 4) {
+              bestRank = 4;
               bestIdx = idx;
             }
           }
           for (const syn of partialSyns) {
-            if (norm.includes(syn) && bestRank < 2) {
-              bestRank = 2;
+            if (norm.includes(syn) && bestRank < 3) {
+              bestRank = 3;
+              bestIdx = idx;
+            }
+          }
+        });
+
+        if (bestIdx !== -1) return bestIdx;
+
+        // Data-driven fallback: find the column whose values match existing Request Nos in the ledger
+        const ledgerReqs = new Set(
+          state.tickets
+            .map(t => formatRequestNo(t.requestNo).toLowerCase())
+            .filter(Boolean)
+        );
+        if (ledgerReqs.size > 0 && Array.isArray(aoa)) {
+          let bestOverlap = 0;
+          const maxRow = Math.min(aoa.length, headerRowIdx + 60);
+          for (let c = 0; c < headers.length; c++) {
+            let overlap = 0;
+            for (let r = headerRowIdx + 1; r < maxRow; r++) {
+              const normVal = formatRequestNo((aoa[r] || [])[c]).toLowerCase();
+              if (normVal && ledgerReqs.has(normVal)) overlap++;
+            }
+            if (overlap > bestOverlap) {
+              bestOverlap = overlap;
+              bestIdx = c;
+            }
+          }
+        }
+
+        return bestIdx;
+      }
+
+      function findResourceIdColumnIndex(headers, aoa = [], headerRowIdx = 0) {
+        const candidates = [];
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          if (norm === 'resource description' || norm === 'resource name' || norm === 'employee name') {
+            candidates.push({ idx, rank: 5 });
+          } else if (norm === 'resource id' || norm === 'resourceid') {
+            candidates.push({ idx, rank: 4 });
+          } else if (norm.includes('resource') || norm.includes('employee') || norm.includes('technician') || norm === 'tech') {
+            candidates.push({ idx, rank: 3 });
+          }
+        });
+
+        if (candidates.length === 0) return -1;
+        candidates.sort((a, b) => b.rank - a.rank);
+
+        // Prefer a candidate column whose sample data values contain alphabetic technician names rather than numeric codes
+        const maxSampleRow = Math.min(aoa.length, headerRowIdx + 25);
+        for (const cand of candidates) {
+          let alphaSamples = 0;
+          for (let r = headerRowIdx + 1; r < maxSampleRow; r++) {
+            const val = String((aoa[r] || [])[cand.idx] ?? '').trim();
+            if (val && /[a-zA-Z]{2,}/.test(val) && !/^[A-Z0-9\-_]+$/i.test(val.replace(/\s+/g, ''))) {
+              alphaSamples++;
+            } else if (val && /^[a-zA-Z]+(?:\s+[a-zA-Z.]+)+$/.test(val)) {
+              alphaSamples++;
+            }
+          }
+          if (alphaSamples > 0) {
+            return cand.idx;
+          }
+        }
+
+        return candidates[0].idx;
+      }
+
+      function findWorkHoursColumnIndex(headers) {
+        let bestIdx = -1;
+        let bestRank = 0;
+        const exactSyns = ['work hours', 'workhours', 'total work hours', 'actual hours', 'labor hours', 'tech hours', 'hours'];
+        const partialSyns = ['work hour', 'hour', 'hrs'];
+
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          for (const syn of exactSyns) {
+            if (norm === syn && bestRank < 4) {
+              bestRank = 4;
+              bestIdx = idx;
+            }
+          }
+          for (const syn of partialSyns) {
+            if (norm.includes(syn) && bestRank < 3) {
+              bestRank = 3;
               bestIdx = idx;
             }
           }
@@ -5087,8 +5113,8 @@
         if (!state.showTechMappingBar) return;
 
         const fields = [
-          { key: 'requestNo', label: 'Request No Column' },
-          { key: 'resourceId', label: 'Resource ID (Technician) Column' },
+          { key: 'requestNo', label: 'Request ID / No Column' },
+          { key: 'resourceId', label: 'Resource / Technician Column' },
           { key: 'workHours', label: 'Work Hours Column (Summed)' }
         ];
 
@@ -5117,7 +5143,7 @@
         bar.innerHTML = `
           <div class="mapping-bar-header">
             <span><strong>Dispatch Sheet Column Mapping</strong> — Detected header on row ${state.techHeaderRowIdx + 1}:</span>
-            <span>Extracts Technician first name from Resource ID &amp; sums Work Hours per Request No</span>
+            <span>Pulls Technician first name &amp; sums Work Hours per Request No</span>
           </div>
           ${itemsHtml}`;
       }
@@ -5139,6 +5165,7 @@
         });
 
         const incomingByReq = new Map();
+        const unmatchedSamples = new Set();
         let unmatched = 0;
 
         for (let r = startRow; r < aoa.length; r++) {
@@ -5158,6 +5185,7 @@
           const key = formattedReq.toLowerCase();
           if (!ticketsByReq.has(key)) {
             unmatched++;
+            if (unmatchedSamples.size < 4) unmatchedSamples.add(formattedReq);
             continue;
           }
 
@@ -5219,6 +5247,7 @@
 
         state.techMatches = matches;
         state.techUnmatchedCount = unmatched;
+        state.techUnmatchedSamples = Array.from(unmatchedSamples);
         state.techAlreadyCurrentCount = alreadyCurrent;
         renderTechMappingControls();
         renderTechStagingTable();
@@ -5231,7 +5260,10 @@
           notes.push(`${state.techAlreadyCurrentCount} already up-to-date`);
         }
         if (state.techUnmatchedCount > 0) {
-          notes.push(`${state.techUnmatchedCount} unmatched Request No`);
+          const sampleStr = (state.techUnmatchedSamples || []).length > 0
+            ? ` e.g. ${state.techUnmatchedSamples.join(', ')}`
+            : '';
+          notes.push(`${state.techUnmatchedCount} unmatched Request No${sampleStr}`);
         }
         const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
         els.techCountLabel.textContent = `${rows.length} ticket update${rows.length === 1 ? '' : 's'} ready${suffix}`;
@@ -5243,12 +5275,19 @@
         els.chkTechSelectAll.checked = rows.length > 0 && selectedCount === rows.length;
 
         if (rows.length === 0) {
+          const reqColName = state.techColMap.requestNo >= 0 ? `Col ${state.techColMap.requestNo + 1} (${state.techHeaders[state.techColMap.requestNo] || 'Blank'})` : 'Unmapped';
+          const resColName = state.techColMap.resourceId >= 0 ? `Col ${state.techColMap.resourceId + 1} (${state.techHeaders[state.techColMap.resourceId] || 'Blank'})` : 'Unmapped';
+          const hrsColName = state.techColMap.workHours >= 0 ? `Col ${state.techColMap.workHours + 1} (${state.techHeaders[state.techColMap.workHours] || 'Blank'})` : 'Unmapped';
+          const ledgerSample = state.tickets.map(t => formatRequestNo(t.requestNo)).filter(Boolean).slice(0, 4).join(', ') || 'None in ledger';
+          const diagMsg = `Mapped: Request = ${reqColName} • Tech = ${resColName} • Hours = ${hrsColName} | Ledger Request Nos: [${ledgerSample}]`;
+
           els.techStagingTbody.innerHTML = `
             <tr>
-              <td colspan="9" style="text-align:center; padding:16px; color:var(--text-muted);">
-                ${state.techAlreadyCurrentCount > 0 || state.techUnmatchedCount > 0
+              <td colspan="9" style="text-align:center; padding:14px; color:var(--text-muted); line-height:1.5;">
+                <div>${state.techAlreadyCurrentCount > 0 || state.techUnmatchedCount > 0
                   ? `No new Technician or Work Hours changes needed (${notes.join(', ')}).`
-                  : 'All matched Technician & Work Hours updates have been applied.'}
+                  : 'No matching Request Nos found between this dispatch sheet and your active tickets.'}</div>
+                <div style="font-size:0.72rem; color:#94a3b8; margin-top:4px; font-family:var(--font-mono);">${escapeHtml(diagMsg)}</div>
               </td>
             </tr>`;
           return;
@@ -5340,17 +5379,40 @@
           return;
         }
         state.techRawRows = aoa;
-        state.techHeaderRowIdx = detectHeaderRowIndex(aoa);
+
+        // Scan up to 30 rows to locate the dispatch table header row reliably
+        let bestIdx = detectHeaderRowIndex(aoa);
+        const scanLimit = Math.min(aoa.length, 30);
+        for (let r = 0; r < scanLimit; r++) {
+          const row = aoa[r] || [];
+          const hasReqAndWork =
+            row.some(c => /request\s*(id|no|#)/i.test(String(c || ''))) &&
+            row.some(c => /resource|work\s*hours|task\s*no/i.test(String(c || '')));
+          if (hasReqAndWork) {
+            bestIdx = r;
+            break;
+          }
+        }
+
+        state.techHeaderRowIdx = bestIdx;
         const rawHeaderRow = aoa[state.techHeaderRowIdx] || [];
         const maxCols = aoa.reduce((m, r) => Math.max(m, (r || []).length), rawHeaderRow.length);
         state.techHeaders = Array.from({ length: maxCols }, (_, i) => String(rawHeaderRow[i] ?? '').trim());
 
-        const autoMap = buildAutoColumnMap(state.techHeaders);
+        const reqIdx = findRequestIdColumnIndex(state.techHeaders, aoa, state.techHeaderRowIdx);
+        const resIdx = findResourceIdColumnIndex(state.techHeaders, aoa, state.techHeaderRowIdx);
+        const hrsIdx = findWorkHoursColumnIndex(state.techHeaders);
+
         state.techColMap = {
-          requestNo: autoMap.requestNo ?? -1,
-          resourceId: findResourceIdColumnIndex(state.techHeaders, aoa, state.techHeaderRowIdx),
-          workHours: findWorkHoursColumnIndex(state.techHeaders)
+          requestNo: reqIdx,
+          resourceId: resIdx,
+          workHours: hrsIdx
         };
+
+        // Automatically open the Column Mapping bar if any required column could not be auto-detected
+        if (reqIdx < 0 || resIdx < 0) {
+          state.showTechMappingBar = true;
+        }
 
         els.techStagingPanel.classList.add('open');
         rebuildTechMatchesFromRaw();

@@ -1431,6 +1431,12 @@
       padding: 10px 20px 2px 20px;
     }
 
+    .dropzone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 10px;
+    }
+
     .dropzone-bar {
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.08) 0%, rgba(30, 41, 59, 0.95) 100%);
       border: 1.5px dashed #3b5375;
@@ -1452,10 +1458,24 @@
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
     }
 
+    .dropzone-bar.dropzone-pf {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.09) 0%, rgba(30, 41, 59, 0.95) 100%);
+      border-color: #5b437a;
+    }
+
+    .dropzone-bar.dropzone-pf:hover,
+    .dropzone-bar.dropzone-pf.drag-over {
+      border-color: #c084fc;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(30, 41, 59, 0.98) 100%);
+      box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.16);
+    }
+
     .dropzone-info {
       display: flex;
       align-items: center;
       gap: 12px;
+      flex: 1;
+      min-width: 210px;
     }
 
     .dropzone-icon {
@@ -1469,6 +1489,12 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+
+    .dropzone-icon.pf-icon {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.45);
+      color: #c084fc;
     }
 
     .dropzone-text strong {
@@ -1921,23 +1947,95 @@
        EXCEL / CSV DRAG-AND-DROP IMPORT & INDIVIDUAL AUTHORIZATION STAGING
        ======================================================================== -->
   <section class="import-section" aria-label="Excel and CSV Spreadsheet Import">
-    <div class="dropzone-bar" id="excelDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to stage tickets">
-      <div class="dropzone-info">
-        <div class="dropzone-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/>
-          </svg>
+    <div class="dropzone-grid">
+      <div class="dropzone-bar" id="excelDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to stage tickets">
+        <div class="dropzone-info">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/>
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong>Drop Excel (.xlsx, .xls) or CSV here to stage tickets</strong>
+            <span>Auto-detects columns, formats Request No as "Req ###", and stages new tickets or Status updates</span>
+          </div>
         </div>
-        <div class="dropzone-text">
-          <strong>Drop Excel (.xlsx, .xls) or CSV file here to auto-fill & stage tickets</strong>
-          <span>Auto-detects columns, formats Request No as "Req ###" (or "Req ####"), and lets you authorize each line individually</span>
+        <div class="dropzone-actions">
+          <button type="button" class="btn btn-success" id="btnBrowseExcel">
+            Browse Tickets
+          </button>
+          <input type="file" id="fileExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
         </div>
       </div>
-      <div class="dropzone-actions">
-        <button type="button" class="btn btn-success" id="btnBrowseExcel">
-          Browse Spreadsheet
-        </button>
-        <input type="file" id="fileExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
+
+      <div class="dropzone-bar dropzone-pf" id="pfDropzone" tabindex="0" role="button" aria-label="Drop Excel or CSV file here to update Planned Finish dates by Request No">
+        <div class="dropzone-info">
+          <div class="dropzone-icon pf-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong>Drop Schedule Sheet to Sync Planned Finish by Request No</strong>
+            <span>Matches Request No against existing tickets &amp; updates their Planned Finish date</span>
+          </div>
+        </div>
+        <div class="dropzone-actions">
+          <button type="button" class="btn" id="btnBrowsePfExcel" style="border-color: rgba(192, 132, 252, 0.5); color: #e9d5ff; background: rgba(168, 85, 247, 0.16);">
+            Browse Schedule
+          </button>
+          <input type="file" id="filePfExcelInput" accept=".xlsx,.xls,.csv" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Planned Finish Sync Preview Panel (Visible when schedule sheet is dropped) -->
+    <div class="staging-panel" id="pfStagingPanel" style="border-color: #c084fc;">
+      <div class="staging-header" style="background: linear-gradient(90deg, rgba(168, 85, 247, 0.2) 0%, rgba(22, 32, 51, 0.95) 100%);">
+        <div class="staging-title-group">
+          <span class="staging-badge" style="background: rgba(168, 85, 247, 0.22); border-color: rgba(192, 132, 252, 0.5); color: #e9d5ff;">Planned Finish Sync</span>
+          <span class="staging-file-meta" id="pfFileLabel">schedule.xlsx</span>
+          <select id="pfSheetSelect" class="filter-select" style="height:28px; font-size:0.76rem; display:none;" aria-label="Select Schedule Worksheet"></select>
+          <span style="font-size:0.76rem; color:var(--text-secondary);" id="pfCountLabel">0 matched updates</span>
+        </div>
+
+        <div class="staging-toolbar">
+          <button type="button" class="btn" id="btnTogglePfMapping" style="padding:5px 10px; font-size:0.75rem;">
+            Column Mapping
+          </button>
+          <button type="button" class="btn btn-primary" id="btnApplySelectedPf" style="padding:5px 10px; font-size:0.75rem; background:#9333ea; border-color:#9333ea;">
+            ✓ Apply Selected (<span id="selectedPfCount">0</span>)
+          </button>
+          <button type="button" class="btn btn-success" id="btnApplyAllPf" style="padding:5px 10px; font-size:0.75rem;">
+            ✓✓ Apply All Updates
+          </button>
+          <button type="button" class="btn btn-danger-ghost" id="btnClearPfStaging" style="font-size:0.75rem; color:#f87171;">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Column Mapping Bar for Planned Finish Sync -->
+      <div class="mapping-bar" id="pfMappingBar" style="display:none;"></div>
+
+      <!-- Matched Planned Finish Updates Table -->
+      <div class="staging-table-wrap" style="max-height: 240px;">
+        <table class="staging-table">
+          <thead>
+            <tr>
+              <th class="no-sort" style="width:32px; text-align:center;">
+                <input type="checkbox" id="chkPfSelectAll" class="staging-checkbox" title="Select / Deselect All" />
+              </th>
+              <th class="no-sort col-compact">Request No</th>
+              <th class="no-sort col-compact">Matched Ticket #</th>
+              <th class="no-sort col-customer">Customer Name</th>
+              <th class="no-sort">Current Planned Finish</th>
+              <th class="no-sort">New Planned Finish</th>
+              <th class="no-sort" style="text-align:right; min-width:118px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="pfStagingTbody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -2489,7 +2587,18 @@
         stagingRows: [],
         stagingSkippedUnchanged: 0,
         showMappingBar: false,
-        showMonthlyPanel: false
+        showMonthlyPanel: false,
+        // Planned Finish Sync Dropzone State
+        pfWorkbook: null,
+        pfFileName: '',
+        pfRawRows: [],
+        pfHeaders: [],
+        pfHeaderRowIdx: 0,
+        pfColMap: { requestNo: -1, plannedFinish: -1 },
+        pfMatches: [],
+        pfUnmatchedCount: 0,
+        pfAlreadyCurrentCount: 0,
+        showPfMappingBar: false
       };
 
       // Canonical Field Metadata for Auto-Mapping & Display
@@ -2603,6 +2712,21 @@
         excelDropzone: document.getElementById('excelDropzone'),
         btnBrowseExcel: document.getElementById('btnBrowseExcel'),
         fileExcelInput: document.getElementById('fileExcelInput'),
+        pfDropzone: document.getElementById('pfDropzone'),
+        btnBrowsePfExcel: document.getElementById('btnBrowsePfExcel'),
+        filePfExcelInput: document.getElementById('filePfExcelInput'),
+        pfStagingPanel: document.getElementById('pfStagingPanel'),
+        pfFileLabel: document.getElementById('pfFileLabel'),
+        pfSheetSelect: document.getElementById('pfSheetSelect'),
+        pfCountLabel: document.getElementById('pfCountLabel'),
+        btnTogglePfMapping: document.getElementById('btnTogglePfMapping'),
+        pfMappingBar: document.getElementById('pfMappingBar'),
+        chkPfSelectAll: document.getElementById('chkPfSelectAll'),
+        pfStagingTbody: document.getElementById('pfStagingTbody'),
+        btnApplySelectedPf: document.getElementById('btnApplySelectedPf'),
+        selectedPfCount: document.getElementById('selectedPfCount'),
+        btnApplyAllPf: document.getElementById('btnApplyAllPf'),
+        btnClearPfStaging: document.getElementById('btnClearPfStaging'),
         stagingPanel: document.getElementById('stagingPanel'),
         stagingFileLabel: document.getElementById('stagingFileLabel'),
         stagingSheetSelect: document.getElementById('stagingSheetSelect'),
@@ -4489,6 +4613,274 @@
       }
 
       /* ======================================================================
+         PLANNED FINISH SYNC DROPZONE & MATCHING ENGINE (BY REQUEST NO)
+         ====================================================================== */
+      function renderPfMappingControls() {
+        const bar = els.pfMappingBar;
+        if (!bar) return;
+        bar.style.display = state.showPfMappingBar ? 'grid' : 'none';
+        if (!state.showPfMappingBar) return;
+
+        const fields = [
+          { key: 'requestNo', label: 'Request No Column' },
+          { key: 'plannedFinish', label: 'Planned Finish Column' }
+        ];
+
+        const itemsHtml = fields
+          .map(f => {
+            const currentIdx = state.pfColMap[f.key] ?? -1;
+            const optsHtml =
+              `<option value="-1">— Ignore —</option>` +
+              state.pfHeaders
+                .map(
+                  (h, idx) =>
+                    `<option value="${idx}" ${currentIdx === idx ? 'selected' : ''}>Col ${idx + 1}: ${escapeHtml(h || '(Blank)')}</option>`
+                )
+                .join('');
+
+            return `
+              <div class="mapping-item">
+                <label>${escapeHtml(f.label)}</label>
+                <select class="mapping-select ${currentIdx >= 0 ? 'mapped' : ''}" data-pf-map-field="${f.key}">
+                  ${optsHtml}
+                </select>
+              </div>`;
+          })
+          .join('');
+
+        bar.innerHTML = `
+          <div class="mapping-bar-header">
+            <span><strong>Schedule Sheet Column Mapping</strong> — Detected header on row ${state.pfHeaderRowIdx + 1}:</span>
+            <span>Matches existing tickets by Request No</span>
+          </div>
+          ${itemsHtml}`;
+      }
+
+      function rebuildPfMatchesFromRaw() {
+        const aoa = state.pfRawRows;
+        const startRow = state.pfHeaderRowIdx + 1;
+        const reqIdx = state.pfColMap.requestNo;
+        const pfIdx = state.pfColMap.plannedFinish;
+
+        // Build lookup of Request No -> array of matching active tickets
+        const ticketsByReq = new Map();
+        state.tickets.forEach(t => {
+          const normReq = formatRequestNo(t.requestNo).toLowerCase();
+          if (!normReq) return;
+          if (!ticketsByReq.has(normReq)) ticketsByReq.set(normReq, []);
+          ticketsByReq.get(normReq).push(t);
+        });
+
+        // Deduplicate spreadsheet rows by Request No (last non-empty Planned Finish wins)
+        const incomingByReq = new Map();
+        let unmatched = 0;
+
+        for (let r = startRow; r < aoa.length; r++) {
+          const row = aoa[r] || [];
+          const rawReq = reqIdx >= 0 ? row[reqIdx] : '';
+          const rawPf = pfIdx >= 0 ? row[pfIdx] : '';
+
+          const formattedReq = formatRequestNo(rawReq);
+          const normPf = normalizeDateValue(rawPf);
+          if (!formattedReq || !normPf) continue;
+
+          const key = formattedReq.toLowerCase();
+          if (!ticketsByReq.has(key)) {
+            unmatched++;
+            continue;
+          }
+          incomingByReq.set(key, { formattedReq, newPlannedFinish: normPf });
+        }
+
+        const matches = [];
+        let alreadyCurrent = 0;
+
+        incomingByReq.forEach((entry, reqKey) => {
+          const matchedTickets = ticketsByReq.get(reqKey) || [];
+          matchedTickets.forEach(ticket => {
+            const currentPf = normalizeDateValue(ticket.plannedFinish);
+            if (currentPf === entry.newPlannedFinish) {
+              alreadyCurrent++;
+              return;
+            }
+            matches.push({
+              pfMatchId: 'pf_' + ticket.id + '_' + Math.random().toString(36).slice(2, 6),
+              selected: true,
+              ticketId: ticket.id,
+              ticketNo: ticket.ticketNo,
+              requestNo: formatRequestNo(ticket.requestNo) || entry.formattedReq,
+              customer: ticket.customer || '',
+              currentPlannedFinish: currentPf,
+              newPlannedFinish: entry.newPlannedFinish
+            });
+          });
+        });
+
+        state.pfMatches = matches;
+        state.pfUnmatchedCount = unmatched;
+        state.pfAlreadyCurrentCount = alreadyCurrent;
+        renderPfMappingControls();
+        renderPfStagingTable();
+      }
+
+      function renderPfStagingTable() {
+        const rows = state.pfMatches;
+        const notes = [];
+        if (state.pfAlreadyCurrentCount > 0) {
+          notes.push(`${state.pfAlreadyCurrentCount} already up-to-date`);
+        }
+        if (state.pfUnmatchedCount > 0) {
+          notes.push(`${state.pfUnmatchedCount} unmatched Request No`);
+        }
+        const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+        els.pfCountLabel.textContent = `${rows.length} ticket update${rows.length === 1 ? '' : 's'} ready${suffix}`;
+
+        const selectedCount = rows.filter(r => r.selected).length;
+        els.selectedPfCount.textContent = selectedCount;
+        els.btnApplySelectedPf.disabled = selectedCount === 0;
+        els.btnApplyAllPf.disabled = rows.length === 0;
+        els.chkPfSelectAll.checked = rows.length > 0 && selectedCount === rows.length;
+
+        if (rows.length === 0) {
+          els.pfStagingTbody.innerHTML = `
+            <tr>
+              <td colspan="7" style="text-align:center; padding:16px; color:var(--text-muted);">
+                ${state.pfAlreadyCurrentCount > 0 || state.pfUnmatchedCount > 0
+                  ? `No new Planned Finish date changes needed (${notes.join(', ')}).`
+                  : 'All matched Planned Finish updates have been applied.'}
+              </td>
+            </tr>`;
+          return;
+        }
+
+        els.pfStagingTbody.innerHTML = rows
+          .map(
+            r => `
+              <tr data-pf-match-id="${escapeHtml(r.pfMatchId)}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="staging-checkbox pf-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select Planned Finish update" />
+                </td>
+                <td class="col-compact"><span class="cell-mono" style="font-weight:700; color:#e9d5ff;">${escapeHtml(r.requestNo)}</span></td>
+                <td class="col-compact"><span class="cell-mono">${escapeHtml(r.ticketNo)}</span></td>
+                <td class="col-customer">${escapeHtml(r.customer || '—')}</td>
+                <td><span class="cell-mono" style="color:var(--text-secondary);">${escapeHtml(r.currentPlannedFinish || '(Blank)')}</span></td>
+                <td>
+                  <input type="date" class="cell-edit cell-date" data-pf-field="newPlannedFinish" value="${escapeHtml(r.newPlannedFinish)}" style="color:#34d399; font-weight:600;" />
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="btn-authorize btn-apply-single-pf" title="Update Planned Finish on ticket ${escapeHtml(r.ticketNo)}">
+                    ↻ Update
+                  </button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single-pf" title="Dismiss" style="padding:4px 6px;">✕</button>
+                </td>
+              </tr>`
+          )
+          .join('');
+      }
+
+      function applyPfUpdates(mode = 'ALL', singleMatchId = null) {
+        if (state.pfMatches.length === 0) return;
+
+        let updatedCount = 0;
+        const remaining = [];
+
+        state.pfMatches.forEach(item => {
+          const shouldApply =
+            mode === 'ALL' ||
+            (mode === 'SELECTED' && item.selected) ||
+            (mode === 'SINGLE' && item.pfMatchId === singleMatchId);
+
+          if (!shouldApply) {
+            remaining.push(item);
+            return;
+          }
+
+          const ticket = state.tickets.find(t => t.id === item.ticketId);
+          const validDate = normalizeDateValue(item.newPlannedFinish);
+          if (ticket && validDate) {
+            ticket.plannedFinish = validDate;
+            updatedCount++;
+          }
+        });
+
+        if (updatedCount > 0) {
+          saveState();
+          renderTable();
+          showToast(`Updated Planned Finish date on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
+        }
+
+        state.pfMatches = remaining;
+        renderPfStagingTable();
+        if (state.pfMatches.length === 0 && updatedCount > 0) {
+          els.pfStagingPanel.classList.remove('open');
+        }
+      }
+
+      function loadPfWorksheetData(aoa) {
+        if (!Array.isArray(aoa) || aoa.length === 0) {
+          showToast('Schedule spreadsheet appears empty.', 'warning');
+          return;
+        }
+        state.pfRawRows = aoa;
+        state.pfHeaderRowIdx = detectHeaderRowIndex(aoa);
+        const rawHeaderRow = aoa[state.pfHeaderRowIdx] || [];
+        const maxCols = aoa.reduce((m, r) => Math.max(m, (r || []).length), rawHeaderRow.length);
+        state.pfHeaders = Array.from({ length: maxCols }, (_, i) => String(rawHeaderRow[i] ?? '').trim());
+
+        const autoMap = buildAutoColumnMap(state.pfHeaders);
+        state.pfColMap = {
+          requestNo: autoMap.requestNo ?? -1,
+          plannedFinish: autoMap.plannedFinish ?? -1
+        };
+
+        els.pfStagingPanel.classList.add('open');
+        rebuildPfMatchesFromRaw();
+      }
+
+      function handlePfSpreadsheetFile(file) {
+        if (!file) return;
+        state.pfFileName = file.name;
+        els.pfFileLabel.textContent = file.name;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = e.target.result;
+            if (typeof XLSX !== 'undefined') {
+              const wb = XLSX.read(data, { type: 'array', cellDates: true });
+              state.pfWorkbook = wb;
+
+              if (wb.SheetNames.length > 1) {
+                els.pfSheetSelect.style.display = 'inline-block';
+                els.pfSheetSelect.innerHTML = wb.SheetNames.map(
+                  name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+                ).join('');
+              } else {
+                els.pfSheetSelect.style.display = 'none';
+              }
+
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              loadPfWorksheetData(aoa);
+              showToast(`Analyzed ${file.name}: ${state.pfMatches.length} Planned Finish update(s) matched.`, 'success');
+            } else if (file.name.toLowerCase().endsWith('.csv')) {
+              const text = new TextDecoder().decode(new Uint8Array(data));
+              const aoa = parseFallbackCSV(text);
+              els.pfSheetSelect.style.display = 'none';
+              loadPfWorksheetData(aoa);
+              showToast(`Analyzed CSV: ${state.pfMatches.length} Planned Finish update(s) matched.`, 'success');
+            } else {
+              showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
+            }
+          } catch (err) {
+            console.error('Schedule spreadsheet parse error:', err);
+            showToast('Could not parse schedule spreadsheet. Verify format and try again.', 'warning');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      /* ======================================================================
          PULL LATEST VERSION (CACHE & SERVICE WORKER BUSTER)
          ====================================================================== */
       async function pullLatestVersion() {
@@ -5130,14 +5522,119 @@
           }
         });
 
-        els.stagingSheetSelect.addEventListener('change', (e) => {
+        // Planned Finish Sync Dropzone & Staging Controls
+        els.btnBrowsePfExcel.addEventListener('click', (e) => {
+          e.stopPropagation();
+          els.filePfExcelInput.value = '';
+          els.filePfExcelInput.click();
+        });
+
+        els.pfDropzone.addEventListener('click', () => {
+          els.filePfExcelInput.value = '';
+          els.filePfExcelInput.click();
+        });
+
+        els.filePfExcelInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handlePfSpreadsheetFile(e.target.files[0]);
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+          els.pfDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.pfDropzone.classList.add('drag-over');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+          els.pfDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.pfDropzone.classList.remove('drag-over');
+          });
+        });
+
+        els.pfDropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files[0]) {
+            handlePfSpreadsheetFile(files[0]);
+          }
+        });
+
+        els.pfSheetSelect.addEventListener('change', (e) => {
           const sheetName = e.target.value;
-          if (!state.stagingWorkbook || !sheetName) return;
-          const ws = state.stagingWorkbook.Sheets[sheetName];
+          if (!state.pfWorkbook || !sheetName) return;
+          const ws = state.pfWorkbook.Sheets[sheetName];
           if (ws) {
             const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-            loadWorksheetData(aoa);
+            loadPfWorksheetData(aoa);
           }
+        });
+
+        els.btnTogglePfMapping.addEventListener('click', () => {
+          state.showPfMappingBar = !state.showPfMappingBar;
+          renderPfMappingControls();
+        });
+
+        els.pfMappingBar.addEventListener('change', (e) => {
+          const sel = e.target.closest('select[data-pf-map-field]');
+          if (!sel) return;
+          const key = sel.getAttribute('data-pf-map-field');
+          state.pfColMap[key] = parseInt(sel.value, 10);
+          rebuildPfMatchesFromRaw();
+        });
+
+        els.chkPfSelectAll.addEventListener('change', (e) => {
+          const checked = e.target.checked;
+          state.pfMatches.forEach(r => {
+            r.selected = checked;
+          });
+          renderPfStagingTable();
+        });
+
+        els.pfStagingTbody.addEventListener('change', (e) => {
+          const tr = e.target.closest('tr[data-pf-match-id]');
+          if (!tr) return;
+          const matchId = tr.getAttribute('data-pf-match-id');
+          const item = state.pfMatches.find(r => r.pfMatchId === matchId);
+          if (!item) return;
+
+          if (e.target.classList.contains('pf-row-chk')) {
+            item.selected = e.target.checked;
+            renderPfStagingTable();
+            return;
+          }
+
+          if (e.target.getAttribute('data-pf-field') === 'newPlannedFinish') {
+            item.newPlannedFinish = normalizeDateValue(e.target.value);
+            renderPfStagingTable();
+          }
+        });
+
+        els.pfStagingTbody.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr[data-pf-match-id]');
+          if (!tr) return;
+          const matchId = tr.getAttribute('data-pf-match-id');
+
+          if (e.target.closest('.btn-apply-single-pf')) {
+            applyPfUpdates('SINGLE', matchId);
+          } else if (e.target.closest('.btn-discard-single-pf')) {
+            state.pfMatches = state.pfMatches.filter(r => r.pfMatchId !== matchId);
+            renderPfStagingTable();
+            if (state.pfMatches.length === 0) {
+              els.pfStagingPanel.classList.remove('open');
+            }
+          }
+        });
+
+        els.btnApplySelectedPf.addEventListener('click', () => applyPfUpdates('SELECTED'));
+        els.btnApplyAllPf.addEventListener('click', () => applyPfUpdates('ALL'));
+        els.btnClearPfStaging.addEventListener('click', () => {
+          state.pfMatches = [];
+          state.pfWorkbook = null;
+          els.pfStagingPanel.classList.remove('open');
         });
 
         els.btnToggleMapping.addEventListener('click', () => {

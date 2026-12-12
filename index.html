@@ -1798,10 +1798,10 @@
           <button type="button" class="btn" id="btnToggleMapping" style="padding:5px 10px; font-size:0.75rem;">
             Column Mapping
           </button>
-          <button type="button" class="btn" id="btnSyncUpdatesOnly" style="padding:5px 10px; font-size:0.75rem; border-color:rgba(245,158,11,0.55); color:#fbbf24; background:rgba(245,158,11,0.12);" title="Sync Status, Last Response & Truck Down updates for matching existing tickets only">
+          <button type="button" class="btn" id="btnSyncUpdatesOnly" style="padding:5px 10px; font-size:0.75rem; border-color: rgba(245, 158, 11, 0.55); color: #fbbf24;" title="Sync Status updates onto matching existing tickets only">
             ↻ Sync Updates (<span id="stageUpdatesCount">0</span>)
           </button>
-          <button type="button" class="btn" id="btnAddNewOnly" style="padding:5px 10px; font-size:0.75rem; border-color:rgba(56,189,248,0.55); color:#38bdf8; background:rgba(56,189,248,0.12);" title="Authorize and add only brand-new non-duplicate tickets">
+          <button type="button" class="btn" id="btnAddNewOnly" style="padding:5px 10px; font-size:0.75rem; border-color: rgba(56, 189, 248, 0.55); color: #38bdf8;" title="Add only non-duplicate new tickets">
             + Add Non-Duplicates (<span id="stageNewCount">0</span>)
           </button>
           <button type="button" class="btn btn-primary" id="btnAuthorizeSelected" style="padding:5px 10px; font-size:0.75rem;">
@@ -3735,12 +3735,10 @@
 
         for (let r = startRow; r < aoa.length; r++) {
           const row = aoa[r] || [];
-          const hasAnyContent = row.some(c => c !== null && c !== undefined && String(c).trim() !== '');
-          if (!hasAnyContent) continue;
-
           const getVal = (fieldKey) => {
-            const idx = map[fieldKey];
-            return idx !== undefined && idx >= 0 ? row[idx] : '';
+            const cIdx = map[fieldKey];
+            if (cIdx === undefined || cIdx < 0) return '';
+            return row[cIdx] ?? '';
           };
 
           const ticketNo = cleanIdString(getVal('ticketNo'));
@@ -3752,7 +3750,8 @@
           const owner = String(getVal('owner') || '').trim();
           const dateCreated = normalizeDateValue(getVal('dateCreated')) || getTodayISO();
           const plannedFinish = normalizeDateValue(getVal('plannedFinish'));
-          const lastResponse = normalizeDateValue(getVal('lastResponse')) || dateCreated;
+          const rawLastResp = normalizeDateValue(getVal('lastResponse'));
+          const lastResponse = rawLastResp || dateCreated;
           const expectedRev = parseCurrencyInput(getVal('expectedRev'));
           const actualRev = parseCurrencyInput(getVal('actualRev'));
           const baseStatus = normalizeStatusValue(getVal('status'));
@@ -3778,6 +3777,7 @@
             dateCreated,
             plannedFinish,
             lastResponse,
+            hasExplicitLastResponse: Boolean(rawLastResp),
             expectedRev,
             actualRev,
             status,
@@ -3874,15 +3874,7 @@
       function hasMeaningfulUpdateForExisting(existingTicket, stagedRow) {
         const existingStatus = normalizeStatusValue(existingTicket.status);
         const incomingStatus = normalizeStatusValue(stagedRow.status);
-        const existingResp = normalizeDateValue(existingTicket.lastResponse) || normalizeDateValue(existingTicket.dateCreated) || '';
-        const incomingResp = normalizeDateValue(stagedRow.lastResponse) || '';
-        const existingTruckDown = Boolean(existingTicket.truckDown);
-        const incomingTruckDown = Boolean(stagedRow.truckDown);
-
-        const statusChanged = incomingStatus !== existingStatus;
-        const responseChanged = Boolean(incomingResp) && incomingResp !== existingResp;
-        const truckDownChanged = incomingTruckDown !== existingTruckDown;
-        return statusChanged || responseChanged || truckDownChanged;
+        return incomingStatus !== existingStatus;
       }
 
       function renderStagingTable() {
@@ -3893,18 +3885,19 @@
           : '';
         els.stagingCountLabel.textContent = `${rows.length} line${rows.length === 1 ? '' : 's'} pending review${skippedNote}`;
 
-        let updatesCount = 0;
-        let newCount = 0;
+        let updateRowsCount = 0;
+        let newRowsCount = 0;
         rows.forEach(r => {
-          if (findMatchingTicketInLedger(r)) updatesCount++;
-          else newCount++;
+          if (findMatchingTicketInLedger(r)) updateRowsCount++;
+          else newRowsCount++;
         });
 
         const selectedCount = rows.filter(r => r.selected).length;
-        if (els.stageUpdatesCount) els.stageUpdatesCount.textContent = updatesCount;
-        if (els.stageNewCount) els.stageNewCount.textContent = newCount;
-        if (els.btnSyncUpdatesOnly) els.btnSyncUpdatesOnly.disabled = updatesCount === 0;
-        if (els.btnAddNewOnly) els.btnAddNewOnly.disabled = newCount === 0;
+
+        if (els.stageUpdatesCount) els.stageUpdatesCount.textContent = updateRowsCount;
+        if (els.btnSyncUpdatesOnly) els.btnSyncUpdatesOnly.disabled = updateRowsCount === 0;
+        if (els.stageNewCount) els.stageNewCount.textContent = newRowsCount;
+        if (els.btnAddNewOnly) els.btnAddNewOnly.disabled = newRowsCount === 0;
 
         els.selectedStageCount.textContent = selectedCount;
         els.btnAuthorizeSelected.disabled = selectedCount === 0;
@@ -3916,7 +3909,7 @@
             <tr>
               <td colspan="15" style="text-align:center; padding:18px; color:var(--text-muted);">
                 ${state.stagingSkippedUnchanged > 0
-                  ? `No new tickets or Status / Last Response / Truck Down updates found (${state.stagingSkippedUnchanged} unchanged duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} skipped).`
+                  ? `No new tickets or Status updates found (${state.stagingSkippedUnchanged} duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} without a Status change omitted).`
                   : 'All staged lines have been authorized or removed.'}
               </td>
             </tr>`;
@@ -3948,7 +3941,7 @@
                   <div style="display:flex; align-items:center; gap:5px;">
                     <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Ticket #" style="min-width:80px;" />
                     ${tdBadge}
-                    ${isDup ? `<span class="dup-badge" title="Matches existing ticket ${escapeHtml(existingMatch.ticketNo)} — will sync Status, Last Response & Truck Down">UPDATE</span>` : ''}
+                    ${isDup ? `<span class="dup-badge" title="Matches existing ticket ${escapeHtml(existingMatch.ticketNo)} (${escapeHtml(existingMatch.status)} → ${escapeHtml(r.status)})">STATUS UPDATE</span>` : ''}
                   </div>
                 </td>
                 <td><input type="text" class="cell-edit cell-mono" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" style="min-width:86px;" /></td>
@@ -3975,8 +3968,10 @@
                   </button>
                 </td>
                 <td style="text-align:right; white-space:nowrap;">
-                  <button type="button" class="btn-authorize btn-authorize-single" title="${isDup ? 'Update Status, Last Response & Truck Down on existing ticket' : 'Authorize and add this line to your active ticket list'}">${isDup ? '↻ Update' : '✓ Authorize'}</button>
-                  <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard staged line">✕</button>
+                  <button type="button" class="btn-authorize btn-authorize-single" title="${isDup ? 'Sync Status update onto existing ticket' : 'Authorize & Add to Active Ledger'}">
+                    ${isDup ? '↻ Sync' : '✓ Add'}
+                  </button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard staged line" style="padding:4px 6px;">✕</button>
                 </td>
               </tr>`;
           })
@@ -3985,10 +3980,10 @@
 
       function applyStagedRowUpdateToExisting(existingTicket, stagedRow) {
         const nextStatus = normalizeStatusValue(stagedRow.status);
-        const nextResponse = normalizeDateValue(stagedRow.lastResponse) || getTodayISO();
         existingTicket.status = nextStatus;
-        existingTicket.lastResponse = nextResponse;
-        existingTicket.truckDown = Boolean(stagedRow.truckDown);
+        if (stagedRow.hasExplicitLastResponse && stagedRow.lastResponse) {
+          existingTicket.lastResponse = normalizeDateValue(stagedRow.lastResponse);
+        }
         if (nextStatus === 'Invoiced') {
           existingTicket.invoiced = 'Yes';
         }
@@ -4010,7 +4005,7 @@
           if (state.stagingRows.length === 0) {
             els.stagingPanel.classList.remove('open');
           }
-          showToast(`Updated Status, Last Response & Truck Down for existing ticket ${existingMatch.ticketNo}.`, 'success');
+          showToast(`Updated Status to "${existingMatch.status}" for existing ticket ${existingMatch.ticketNo}.`, 'success');
           return;
         }
 
@@ -4054,13 +4049,7 @@
 
       function authorizeBatch(mode = 'ALL') {
         // mode: 'ALL' | 'SELECTED' | 'UPDATES_ONLY' | 'NEW_ONLY'
-        const targets = state.stagingRows.filter(r => {
-          if (mode === 'SELECTED') return r.selected;
-          if (mode === 'UPDATES_ONLY') return Boolean(findMatchingTicketInLedger(r));
-          if (mode === 'NEW_ONLY') return !Boolean(findMatchingTicketInLedger(r));
-          return true;
-        });
-        if (targets.length === 0) return;
+        if (state.stagingRows.length === 0) return;
 
         let addedCount = 0;
         let updatedCount = 0;
@@ -4069,17 +4058,17 @@
 
         state.stagingRows.forEach(row => {
           const existingMatch = findMatchingTicketInLedger(row);
-          const isMatch = Boolean(existingMatch);
+          const isDup = Boolean(existingMatch);
 
           if (mode === 'SELECTED' && !row.selected) {
             remaining.push(row);
             return;
           }
-          if (mode === 'UPDATES_ONLY' && !isMatch) {
+          if (mode === 'UPDATES_ONLY' && !isDup) {
             remaining.push(row);
             return;
           }
-          if (mode === 'NEW_ONLY' && isMatch) {
+          if (mode === 'NEW_ONLY' && isDup) {
             remaining.push(row);
             return;
           }
@@ -4133,7 +4122,7 @@
         if (addedCount > 0 || updatedCount > 0) {
           const parts = [];
           if (addedCount > 0) parts.push(`added ${addedCount} new`);
-          if (updatedCount > 0) parts.push(`synced ${updatedCount} existing (Status, Last Response & Truck Down)`);
+          if (updatedCount > 0) parts.push(`updated Status on ${updatedCount} existing`);
           if (skippedCount > 0) parts.push(`${skippedCount} skipped missing Ticket # or Customer`);
           showToast(`Processed staged rows: ${parts.join(', ')}.`, 'success');
         } else if (skippedCount > 0) {

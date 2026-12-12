@@ -2031,6 +2031,7 @@
         expectedRev: 'Expected Rev',
         actualRev: 'Actual Rev',
         status: 'Status',
+        schedulingStatus: 'Current Scheduling Status',
         invoiced: 'Invoiced Y/N'
       };
 
@@ -2047,6 +2048,7 @@
         lastResponse: ['last response', 'last response time', 'response time', 'last update', 'updated', 'last contact', 'last activity', 'follow up'],
         expectedRev: ['expected', 'expected rev', 'expected revenue', 'est', 'estimated', 'quote', 'quoted', 'budget', 'projected'],
         actualRev: ['actual', 'actual rev', 'actual revenue', 'billed', 'invoiced rev', 'final', 'revenue', 'total', 'amount'],
+        schedulingStatus: ['current scheduling status', 'scheduling status', 'schedule status', 'dispatch status'],
         status: ['status', 'job status', 'state', 'stage', 'progress', 'condition'],
         invoiced: ['invoiced', 'invoiced y/n', 'invoiced y/o', 'billed y/n', 'inv', 'is invoiced']
       };
@@ -2299,9 +2301,25 @@
         if (s.includes('complet') || s.includes('done') || s.includes('clos') || s.includes('finish')) return 'Completed';
         if (s.includes('part') || s.includes('hold') || s.includes('wait')) return 'Pending Parts';
         if (s.includes('prog') || s.includes('active') || s.includes('work') || s.includes('site')) return 'In Progress';
+        if (s.includes('ready for sched') || s.includes('ready to sched')) return 'Open';
         if (s.includes('sched') || s.includes('dispatch') || s.includes('assign')) return 'Scheduled';
         if (s.includes('cancel') || s.includes('void')) return 'Cancelled';
         return 'Open';
+      }
+
+      /**
+       * Checks "Current Scheduling Status" import text:
+       * If it indicates "Job Completed", "Technician Scheduled", or "Ready for Scheduling",
+       * returns the mapped status override ('Completed', 'Scheduled', or 'Open'); otherwise returns null.
+       */
+      function resolveSchedulingStatusOverride(rawSchedVal) {
+        if (rawSchedVal === null || rawSchedVal === undefined) return null;
+        const s = String(rawSchedVal).trim().toLowerCase();
+        if (!s) return null;
+        if (s.includes('job completed') || s === 'completed') return 'Completed';
+        if (s.includes('technician scheduled') || s === 'tech scheduled' || s === 'scheduled') return 'Scheduled';
+        if (s.includes('ready for scheduling') || s.includes('ready to schedule')) return 'Open';
+        return null;
       }
 
       function normalizeInvoicedValue(val, fallbackStatus = '') {
@@ -3172,8 +3190,11 @@
       function buildAutoColumnMap(headers) {
         const map = {};
         const usedCols = new Set();
+        // Match specific schedulingStatus before generic status so "Current Scheduling Status" isn't swallowed by "status"
+        const orderedKeys = ['schedulingStatus', ...Object.keys(HEADER_SYNONYMS).filter(k => k !== 'schedulingStatus')];
 
-        for (const [fieldKey, synonyms] of Object.entries(HEADER_SYNONYMS)) {
+        for (const fieldKey of orderedKeys) {
+          const synonyms = HEADER_SYNONYMS[fieldKey];
           let bestCol = -1;
           let bestRank = 0;
 
@@ -3244,6 +3265,7 @@
         const startRow = state.stagingHeaderRowIdx + 1;
         const map = state.stagingColMap;
         const staged = [];
+        let skippedUnchangedCount = 0;
 
         for (let r = startRow; r < aoa.length; r++) {
           const row = aoa[r] || [];
@@ -3266,7 +3288,9 @@
           const lastResponse = normalizeDateValue(getVal('lastResponse')) || dateCreated;
           const expectedRev = parseCurrencyInput(getVal('expectedRev'));
           const actualRev = parseCurrencyInput(getVal('actualRev'));
-          const status = normalizeStatusValue(getVal('status'));
+          const baseStatus = normalizeStatusValue(getVal('status'));
+          const schedOverride = resolveSchedulingStatusOverride(getVal('schedulingStatus'));
+          const status = schedOverride || baseStatus;
           const invoiced = normalizeInvoicedValue(getVal('invoiced'), status);
 
           if (!ticketNo && !requestNo && !customer && expectedRev === 0 && actualRev === 0) {

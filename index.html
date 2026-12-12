@@ -1080,6 +1080,22 @@
       line-height: 1.25;
     }
 
+    .created-age-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      line-height: 1.25;
+      flex-shrink: 0;
+    }
+
     .status-select {
       appearance: none;
       -webkit-appearance: none;
@@ -3516,6 +3532,9 @@
             const tdDaysLabel = daysSinceCreated !== null
               ? `${daysSinceCreated} day${daysSinceCreated === 1 ? '' : 's'}`
               : '0 days';
+            const createdAgeBadgeHtml = daysSinceCreated !== null
+              ? `<span class="created-age-badge" title="Total days open since created on ${escapeHtml(t.dateCreated)} (${daysSinceCreated} day${daysSinceCreated === 1 ? '' : 's'})">${daysSinceCreated}d</span>`
+              : '';
             const truckDownBadgeHtml = isTruckDown
               ? `<button type="button" class="truck-down-badge is-down btn-toggle-truck-down" data-td-created="${escapeHtml(t.dateCreated || '')}" title="Truck Down (${tdDaysLabel} since created on ${escapeHtml(t.dateCreated || 'N/A')}) — Click to turn off">🚚 Truck Down • ${tdDaysLabel}</button>`
               : `<button type="button" class="truck-down-badge is-normal btn-toggle-truck-down" title="Click to flag as Truck Down">+ Truck Down</button>`;
@@ -3537,7 +3556,12 @@
                 <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:74px;" aria-label="Technician" /></td>
                 <td class="num-col col-compact"><input type="number" step="0.25" min="0" class="cell-edit cell-hours" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" aria-label="Tech Hours" /></td>
                 <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:115px;" aria-label="Agent" /></td>
-                <td><input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" /></td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:4px;">
+                    <input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" />
+                    ${createdAgeBadgeHtml}
+                  </div>
+                </td>
                 <td><input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Overdue Planned Finish Date' : ''}" aria-label="Planned Finish" /></td>
                 <td>
                   <div style="display:flex; align-items:center; gap:4px;">

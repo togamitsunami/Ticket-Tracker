@@ -558,6 +558,36 @@
       font-size: 0.85rem;
     }
 
+    .viz-month-col {
+      cursor: pointer;
+    }
+
+    .viz-month-col:hover .viz-month-bg {
+      fill: rgba(56, 189, 248, 0.14);
+    }
+
+    .viz-month-col.selected .viz-month-bg {
+      fill: rgba(16, 185, 129, 0.18);
+      stroke: #34d399;
+      stroke-width: 1;
+    }
+
+    .viz-clear-chip {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.63rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .viz-clear-chip:hover {
+      background: rgba(56, 189, 248, 0.3);
+      color: #ffffff;
+    }
+
     /* ==========================================================================
        SINGLE-LINE ENTRY BAR (COMMAND STRIP)
        ========================================================================== */
@@ -2220,8 +2250,8 @@
 
     <div class="viz-slot-card" id="vizSlot3">
       <div class="viz-slot-header">
-        <span class="viz-slot-title">Monthly Rev Trend</span>
-        <span class="viz-slot-badge" id="vizSlot3Badge">Exp vs Act</span>
+        <span class="viz-slot-title">Actual Rev by Month</span>
+        <span class="viz-slot-badge" id="vizSlot3Badge">Planned Finish</span>
       </div>
       <div class="viz-slot-body" id="vizSlot3Body"></div>
     </div>
@@ -3055,6 +3085,7 @@
         filterTech: 'ALL',
         filterTruckDownOnly: false,
         filterBillingType: 'ALL',
+        filterPlannedMonth: 'ALL',
         columnFilters: {},
         activePopoverCol: null,
         popoverDraftSelected: null,
@@ -3998,6 +4029,14 @@
           return false;
         }
 
+        if (excludeCol !== 'plannedMonth' && state.filterPlannedMonth !== 'ALL') {
+          const pf = normalizeDateValue(ticket.plannedFinish);
+          const ym = pf ? pf.slice(0, 7) : '__UNSCHEDULED__';
+          if (ym !== state.filterPlannedMonth) {
+            return false;
+          }
+        }
+
         if (excludeCol !== 'billingType' && billingFilter !== 'ALL') {
           const bVal = normalizeBillingTypeValue(ticket.billingType);
           if (billingFilter === 'UNSET') {
@@ -4187,91 +4226,91 @@
             });
           });
         });
-
-        if (els.vizSlot2Badge) els.vizSlot2Badge.textContent = `${grandTechHours.toFixed(1)} hrs`;
-        if (techStats.size === 0) {
-          els.vizSlot2Body.innerHTML = `<div class="viz-empty-note">No technician hours logged</div>`;
-        } else {
-          const sortedTechs = Array.from(techStats.entries())
-            .sort((a, b) => (b[1].hours - a[1].hours) || (b[1].jobs - a[1].jobs))
-            .slice(0, 4);
-          const maxVal = Math.max(
-            1,
-            ...sortedTechs.map(([, d]) => (d.hours > 0 ? d.hours : d.jobs))
-          );
-          const techColors = ['#fbbf24', '#38bdf8', '#34d399', '#c084fc'];
-
-          els.vizSlot2Body.innerHTML = `<div class="viz-bar-list">${sortedTechs
-            .map(([code, d], i) => {
-              const basis = d.hours > 0 ? d.hours : d.jobs;
-              const wPct = Math.max(8, Math.round((basis / maxVal) * 100));
-              return `
-                <div class="viz-bar-row">
-                  <div class="viz-bar-meta">
-                    <span class="viz-bar-name">${escapeHtml(code)}</span>
-                    <span class="viz-bar-val">${d.hours.toFixed(1)}h • ${d.jobs}j</span>
-                  </div>
-                  <div class="viz-bar-track">
-                    <div class="viz-bar-fill" style="width:${wPct}%; background-color:${techColors[i % techColors.length]};"></div>
-                  </div>
-                </div>`;
-            })
-            .join('')}</div>`;
-        }
-
-        // 3. SLOT 3: Monthly Expected vs Actual Revenue Trend
+        // 3. SLOT 3: Actual Revenue by Planned Finish Month (Interactive / Selectable)
+        const baseRowsForMonths = state.tickets.filter(t => passesGlobalAndColumnFilters(t, 'plannedMonth'));
         const monthBuckets = new Map();
-        rows.forEach(r => {
+        baseRowsForMonths.forEach(r => {
           const pf = normalizeDateValue(r.plannedFinish);
-          if (!pf) return;
-          const ym = pf.slice(0, 7);
+          const ym = pf ? pf.slice(0, 7) : '__UNSCHEDULED__';
           if (!monthBuckets.has(ym)) {
-            monthBuckets.set(ym, { ym, exp: 0, act: 0 });
+            monthBuckets.set(ym, { ym, exp: 0, act: 0, invCount: 0, totalCount: 0 });
           }
           const b = monthBuckets.get(ym);
+          b.totalCount += 1;
           b.exp += parseFloat(r.expectedRev) || 0;
           if (normalizeInvoicedValue(r.invoiced, r.status) === 'Yes') {
             b.act += parseFloat(r.actualRev) || 0;
+            b.invCount += 1;
           }
         });
 
-        const sortedMonths = Array.from(monthBuckets.keys()).sort().slice(-4);
+        const sortedMonths = Array.from(monthBuckets.keys())
+          .sort((a, b) => {
+            if (a === '__UNSCHEDULED__') return 1;
+            if (b === '__UNSCHEDULED__') return -1;
+            return a.localeCompare(b);
+          })
+          .slice(-6);
+
+        const activeMonth = state.filterPlannedMonth;
         if (els.vizSlot3Badge) {
-          els.vizSlot3Badge.textContent = sortedMonths.length > 0 ? `${sortedMonths.length} Mo` : 'No Dates';
+          if (activeMonth !== 'ALL') {
+            els.vizSlot3Badge.textContent = activeMonth === '__UNSCHEDULED__' ? 'Unsched ×' : `${formatMonthLabel(activeMonth)} ×`;
+            els.vizSlot3Badge.style.cursor = 'pointer';
+            els.vizSlot3Badge.title = 'Click to clear month filter';
+          } else {
+            els.vizSlot3Badge.textContent = sortedMonths.length > 0 ? `${sortedMonths.length} Mo • Click` : 'Planned Finish';
+            els.vizSlot3Badge.style.cursor = 'default';
+            els.vizSlot3Badge.title = 'Click any month bar below to filter the dashboard';
+          }
         }
+
         if (sortedMonths.length === 0) {
-          els.vizSlot3Body.innerHTML = `<div class="viz-empty-note">Add Planned Finish dates for monthly trend</div>`;
+          els.vizSlot3Body.innerHTML = `<div class="viz-empty-note">Add Planned Finish dates to chart Actual Revenue</div>`;
         } else {
           const maxRev = Math.max(
             1,
-            ...sortedMonths.map(ym => Math.max(monthBuckets.get(ym).exp, monthBuckets.get(ym).act))
+            ...sortedMonths.map(ym => Math.max(monthBuckets.get(ym).act, monthBuckets.get(ym).exp * 0.35))
           );
+          const colStep = 44;
+          const svgWidth = Math.max(150, sortedMonths.length * colStep + 12);
           const barColsHtml = sortedMonths
             .map((ym, idx) => {
               const b = monthBuckets.get(ym);
-              const expH = Math.max(4, Math.round((b.exp / maxRev) * 64));
-              const actH = Math.max(4, Math.round((b.act / maxRev) * 64));
-              const xBase = idx * 54 + 14;
-              const moLabel = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1)
-                .toLocaleDateString('en-US', { month: 'short' });
+              const actH = b.act > 0 ? Math.max(6, Math.round((b.act / maxRev) * 56)) : 2;
+              const expH = b.exp > 0 ? Math.max(4, Math.round((b.exp / maxRev) * 56)) : 0;
+              const xBase = idx * colStep + 8;
+              const isSelected = activeMonth === ym;
+              const moLabel = ym === '__UNSCHEDULED__'
+                ? 'Unsched'
+                : new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1)
+                    .toLocaleDateString('en-US', { month: 'short' });
+              const fullTitle = ym === '__UNSCHEDULED__' ? 'Unscheduled (No Planned Finish)' : formatMonthLabel(ym);
+              const valTag = b.act > 0 ? formatCompactK(b.act) : '$0';
+
               return `
-                <g>
-                  <title>${ym}: Expected ${formatCurrency(b.exp)} | Invoiced Actual ${formatCurrency(b.act)}</title>
-                  <rect x="${xBase}" y="${72 - expH}" width="14" height="${expH}" rx="2" fill="#38bdf8" opacity="0.88" />
-                  <rect x="${xBase + 17}" y="${72 - actH}" width="14" height="${actH}" rx="2" fill="#10b981" />
-                  <text x="${xBase + 15}" y="86" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="monospace">${escapeHtml(moLabel)}</text>
+                <g class="viz-month-col ${isSelected ? 'selected' : ''}" data-month-ym="${escapeHtml(ym)}">
+                  <title>${fullTitle}: Actual Rev ${formatCurrency(b.act)} (${b.invCount} invoiced) | Expected ${formatCurrency(b.exp)} — Click to ${isSelected ? 'clear filter' : 'filter by month'}</title>
+                  <rect class="viz-month-bg" x="${xBase - 2}" y="2" width="${colStep - 4}" height="86" rx="4" fill="transparent" />
+                  ${expH > 0 ? `<rect x="${xBase + 4}" y="${68 - expH}" width="11" height="${expH}" rx="2" fill="#38bdf8" opacity="0.35" />` : ''}
+                  <rect x="${xBase + 17}" y="${68 - actH}" width="15" height="${actH}" rx="2" fill="${isSelected ? '#34d399' : '#10b981'}" />
+                  <text x="${xBase + 18}" y="${Math.max(10, 65 - actH)}" fill="${isSelected ? '#6ee7b7' : '#cbd5e1'}" font-size="8" text-anchor="middle" font-family="monospace">${escapeHtml(valTag)}</text>
+                  <text x="${xBase + 18}" y="82" fill="${isSelected ? '#34d399' : '#94a3b8'}" font-size="9" font-weight="${isSelected ? '700' : '400'}" text-anchor="middle" font-family="monospace">${escapeHtml(moLabel)}</text>
                 </g>`;
             })
             .join('');
 
+          const activeMonthNote = activeMonth !== 'ALL'
+            ? `<button type="button" class="viz-clear-chip" id="btnClearVizMonth">Clear: ${escapeHtml(activeMonth === '__UNSCHEDULED__' ? 'Unsched' : formatMonthLabel(activeMonth))} ✕</button>`
+            : `<span>Click bar to select</span>`;
+
           els.vizSlot3Body.innerHTML = `
-            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.67rem; color:var(--text-secondary);">
-              <span><span style="color:#38bdf8;">■</span> Expected</span>
-              <span>Peak ${formatCompactK(maxRev)}</span>
-              <span><span style="color:#10b981;">■</span> Actual</span>
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.66rem; color:var(--text-secondary); gap:4px;">
+              <span><span style="color:#10b981;">■</span> Actual <span style="color:#38bdf8; opacity:0.65;">■</span> Exp</span>
+              ${activeMonthNote}
             </div>
-            <svg viewBox="0 0 ${Math.max(120, sortedMonths.length * 54 + 14)} 92" style="width:100%; height:96px; overflow:visible;">
-              <line x1="6" y1="72" x2="${Math.max(114, sortedMonths.length * 54 + 8)}" y2="72" stroke="#334155" stroke-width="1" />
+            <svg viewBox="0 0 ${svgWidth} 90" style="width:100%; height:96px; overflow:visible;">
+              <line x1="4" y1="68" x2="${svgWidth - 4}" y2="68" stroke="#334155" stroke-width="1" />
               ${barColsHtml}
             </svg>`;
         }
@@ -4761,9 +4800,19 @@
         }
 
         const activeColKeys = Object.keys(state.columnFilters);
+        const badgeParts = [];
+        if (state.filterPlannedMonth !== 'ALL') {
+          const mLabel = state.filterPlannedMonth === '__UNSCHEDULED__'
+            ? 'Unscheduled'
+            : formatMonthLabel(state.filterPlannedMonth);
+          badgeParts.push(`Month: ${mLabel}`);
+        }
         if (activeColKeys.length > 0) {
           const names = activeColKeys.map(k => FIELD_LABELS[k] || k).join(', ');
-          els.activeColFilterBadge.textContent = `Column Filters (${activeColKeys.length}): ${names}`;
+          badgeParts.push(`Columns (${activeColKeys.length}): ${names}`);
+        }
+        if (badgeParts.length > 0) {
+          els.activeColFilterBadge.textContent = `Filtered • ${badgeParts.join(' | ')}`;
           els.activeColFilterBadge.style.display = 'inline';
         } else {
           els.activeColFilterBadge.style.display = 'none';
@@ -4775,6 +4824,7 @@
           state.filterTech !== 'ALL' ||
           state.filterTruckDownOnly ||
           state.filterBillingType !== 'ALL' ||
+          state.filterPlannedMonth !== 'ALL' ||
           activeColKeys.length > 0;
         els.btnClearFilters.style.display = hasActiveFilter ? 'inline-flex' : 'none';
 
@@ -7459,6 +7509,7 @@
           state.filterTech = 'ALL';
           state.filterTruckDownOnly = false;
           state.filterBillingType = 'ALL';
+          state.filterPlannedMonth = 'ALL';
           state.columnFilters = {};
           els.filterSearch.value = '';
           els.filterStatus.value = 'ALL';
@@ -7467,6 +7518,31 @@
           closeColumnFilterPopover();
           renderTable();
         });
+
+        // Interactive Month Selection in Visualization Slot 3 (Actual Rev by Planned Finish Month)
+        if (els.vizSlot3Body) {
+          els.vizSlot3Body.addEventListener('click', (e) => {
+            if (e.target.closest('#btnClearVizMonth')) {
+              state.filterPlannedMonth = 'ALL';
+              renderTable();
+              return;
+            }
+            const colGroup = e.target.closest('.viz-month-col[data-month-ym]');
+            if (!colGroup) return;
+            const ym = colGroup.getAttribute('data-month-ym');
+            state.filterPlannedMonth = state.filterPlannedMonth === ym ? 'ALL' : ym;
+            renderTable();
+          });
+        }
+
+        if (els.vizSlot3Badge) {
+          els.vizSlot3Badge.addEventListener('click', () => {
+            if (state.filterPlannedMonth !== 'ALL') {
+              state.filterPlannedMonth = 'ALL';
+              renderTable();
+            }
+          });
+        }
 
         // Header Data Portability & Modal Actions
         if (els.btnManualSave) els.btnManualSave.addEventListener('click', handleManualSave);

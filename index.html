@@ -285,6 +285,7 @@
         minmax(110px, 0.95fr) /* Ticket Owner */
         minmax(118px, 0.9fr)  /* Date Created */
         minmax(118px, 0.9fr)  /* Planned Finish */
+        minmax(118px, 0.9fr)  /* Last Response */
         minmax(98px, 0.82fr)  /* Expected Rev */
         minmax(98px, 0.82fr)  /* Actual Rev */
         minmax(124px, 0.95fr) /* Job Status */
@@ -294,7 +295,7 @@
       align-items: end;
     }
 
-    @media (max-width: 1480px) {
+    @media (max-width: 1580px) {
       .entry-form {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       }
@@ -879,20 +880,32 @@
       font-weight: 600;
     }
 
-    /* Status Pill Select inside Table */
-    .status-select {
-      appearance: none;
-      -webkit-appearance: none;
-      padding: 4px 22px 4px 9px;
-      border-radius: 999px;
-      font-size: 0.75rem;
+    /* Stale Last Response (> 2 Days without update) Row & Cell Flagging */
+    tr.row-stale-response {
+      background-color: rgba(239, 68, 68, 0.085);
+    }
+
+    tr.row-stale-response:hover {
+      background-color: rgba(239, 68, 68, 0.15);
+    }
+
+    tr.row-stale-response td:first-child {
+      box-shadow: inset 3px 0 0 #ef4444;
+    }
+
+    .stale-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background-color: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.65rem;
       font-weight: 700;
-      border: 1px solid transparent;
-      cursor: pointer;
-      background-repeat: no-repeat;
-      background-position: right 7px center;
-      background-size: 9px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='currentColor'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      line-height: 1.25;
     }
 
     .status-select:focus {
@@ -1535,6 +1548,7 @@
               <th class="no-sort">Ticket Owner</th>
               <th class="no-sort">Date Created</th>
               <th class="no-sort">Planned Finish</th>
+              <th class="no-sort">Last Response</th>
               <th class="no-sort num-col">Expected ($)</th>
               <th class="no-sort num-col">Actual ($)</th>
               <th class="no-sort">Status</th>
@@ -1555,7 +1569,7 @@
     <div class="entry-card">
       <div class="entry-header">
         <strong>+ Quick Ticket Entry</strong>
-        <span>Type & press <b>Enter</b> to log ticket • Request No auto-formats as <b>Req ###</b> (or <b>Req ####</b>)</span>
+        <span>Type & press <b>Enter</b> to log ticket • Flags active rows &gt; 2 days since Last Response</span>
       </div>
 
       <form id="ticketEntryForm" class="entry-form" autocomplete="off">
@@ -1619,7 +1633,13 @@
           <input type="date" id="inPlannedFinish" class="field-input" />
         </div>
 
-        <!-- 8. Expected Revenue -->
+        <!-- 8. Last Response Time -->
+        <div class="field-group">
+          <label for="inLastResponse">Last Response</label>
+          <input type="date" id="inLastResponse" class="field-input" />
+        </div>
+
+        <!-- 9. Expected Revenue -->
         <div class="field-group">
           <label for="inExpectedRev">Expected ($)</label>
           <input type="number" id="inExpectedRev" class="field-input" step="0.01" min="0" placeholder="0.00" />
@@ -1775,6 +1795,14 @@
               <div class="th-inner">
                 <span class="th-label-wrap">Planned Finish <span class="sort-indicator"></span></span>
                 <button type="button" class="col-filter-btn" data-filter-col="plannedFinish" title="Sort & Filter Planned Finish" aria-label="Filter Planned Finish">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="lastResponse">
+              <div class="th-inner">
+                <span class="th-label-wrap">Last Response <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="lastResponse" title="Sort & Filter Last Response Time" aria-label="Filter Last Response Time">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
                 </button>
               </div>
@@ -1954,6 +1982,7 @@
         owner: 'Ticket Owner',
         dateCreated: 'Date Created',
         plannedFinish: 'Planned Finish',
+        lastResponse: 'Last Response',
         expectedRev: 'Expected Rev',
         actualRev: 'Actual Rev',
         status: 'Status',
@@ -1970,6 +1999,7 @@
         owner: ['owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
         dateCreated: ['created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
         plannedFinish: ['planned', 'planned finish', 'planned finish date', 'due', 'due date', 'target', 'eta', 'finish', 'completion date'],
+        lastResponse: ['last response', 'last response time', 'response time', 'last update', 'updated', 'last contact', 'last activity', 'follow up'],
         expectedRev: ['expected', 'expected rev', 'expected revenue', 'est', 'estimated', 'quote', 'quoted', 'budget', 'projected'],
         actualRev: ['actual', 'actual rev', 'actual revenue', 'billed', 'invoiced rev', 'final', 'revenue', 'total', 'amount'],
         status: ['status', 'job status', 'state', 'stage', 'progress', 'condition'],
@@ -1987,6 +2017,7 @@
         inOwner: document.getElementById('inOwner'),
         inDateCreated: document.getElementById('inDateCreated'),
         inPlannedFinish: document.getElementById('inPlannedFinish'),
+        inLastResponse: document.getElementById('inLastResponse'),
         inExpectedRev: document.getElementById('inExpectedRev'),
         inActualRev: document.getElementById('inActualRev'),
         inStatus: document.getElementById('inStatus'),
@@ -2072,6 +2103,19 @@
         const month = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
+      }
+
+      /**
+       * Calculates whole calendar days elapsed from isoDateStr to todayISO.
+       * Returns null if date is invalid.
+       */
+      function getDaysSinceISO(isoDateStr, todayISO = getTodayISO()) {
+        if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return null;
+        const [y1, m1, d1] = isoDateStr.split('-').map(Number);
+        const [y2, m2, d2] = todayISO.split('-').map(Number);
+        const t1 = Date.UTC(y1, m1 - 1, d1);
+        const t2 = Date.UTC(y2, m2 - 1, d2);
+        return Math.floor((t2 - t1) / 86400000);
       }
 
       function generateId() {
@@ -2274,8 +2318,11 @@
               state.tickets = parsed.map(t => {
                 const scrubbedReq = formatRequestNo(t.requestNo || '');
                 const normInv = normalizeInvoicedValue(t.invoiced, t.status);
-                if (scrubbedReq !== (t.requestNo || '') || normInv !== t.invoiced) migrated = true;
-                return { ...t, requestNo: scrubbedReq, invoiced: normInv };
+                const normResp = normalizeDateValue(t.lastResponse) || normalizeDateValue(t.dateCreated) || '';
+                if (scrubbedReq !== (t.requestNo || '') || normInv !== t.invoiced || normResp !== (t.lastResponse || '')) {
+                  migrated = true;
+                }
+                return { ...t, requestNo: scrubbedReq, invoiced: normInv, lastResponse: normResp };
               });
               if (migrated) {
                 localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
@@ -2613,7 +2660,7 @@
         els.efpTitle.textContent = colTitle;
 
         const isNumeric = col === 'expectedRev' || col === 'actualRev' || col === 'techHours';
-        const isDate = col === 'dateCreated' || col === 'plannedFinish';
+        const isDate = col === 'dateCreated' || col === 'plannedFinish' || col === 'lastResponse';
 
         if (isNumeric) {
           els.efpSortAscLabel.textContent = 'Sort Smallest → Largest';
@@ -2796,7 +2843,7 @@
         if (rows.length === 0) {
           els.tbody.innerHTML = `
             <tr>
-              <td colspan="13">
+              <td colspan="14">
                 <div class="empty-state">
                   <p>${state.tickets.length === 0 ? 'No service tickets recorded yet.' : 'No tickets match your current filters.'}</p>
                   <span>${state.tickets.length === 0 ? 'Use the Quick Ticket Entry bar above or drop an Excel/CSV file to get started.' : 'Try clearing your search or column filters.'}</span>
@@ -2810,6 +2857,9 @@
           .map(t => {
             const isClosed = t.status === 'Completed' || t.status === 'Invoiced' || t.status === 'Cancelled';
             const isOverdue = !isClosed && t.plannedFinish && t.plannedFinish < today;
+            const refResponseDate = t.lastResponse || t.dateCreated;
+            const daysSinceResponse = getDaysSinceISO(refResponseDate, today);
+            const isStaleResponse = !isClosed && daysSinceResponse !== null && daysSinceResponse > 2;
             const statusClass = 'status-' + String(t.status || 'Open').replace(/\s+/g, '-');
             const invoicedVal = normalizeInvoicedValue(t.invoiced, t.status);
 
@@ -2818,7 +2868,7 @@
             ).join('');
 
             return `
-              <tr data-id="${escapeHtml(t.id)}">
+              <tr data-id="${escapeHtml(t.id)}" class="${isStaleResponse ? 'row-stale-response' : ''}">
                 <td><input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" aria-label="Ticket Number" /></td>
                 <td><input type="text" class="cell-edit cell-mono" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" /></td>
                 <td><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" aria-label="Customer Name" /></td>
@@ -2827,6 +2877,12 @@
                 <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:120px;" aria-label="Ticket Owner" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" /></td>
                 <td><input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Overdue Planned Finish Date' : ''}" aria-label="Planned Finish" /></td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:4px;">
+                    <input type="date" class="cell-edit cell-date ${isStaleResponse ? 'date-overdue' : ''}" data-field="lastResponse" value="${escapeHtml(t.lastResponse || '')}" title="${isStaleResponse ? `Flagged: ${daysSinceResponse} days since last response (> 2 days)` : 'Last Response Date'}" aria-label="Last Response Time" />
+                    ${isStaleResponse ? `<span class="stale-badge" title="Flagged: ${daysSinceResponse} days without an update">⚠ ${daysSinceResponse}d</span>` : ''}
+                  </div>
+                </td>
                 <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="expectedRev" value="${Number(t.expectedRev || 0).toFixed(2)}" aria-label="Expected Revenue" /></td>
                 <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="actualRev" value="${Number(t.actualRev || 0).toFixed(2)}" aria-label="Actual Revenue" /></td>
                 <td>
@@ -2852,6 +2908,8 @@
          ====================================================================== */
       function addTicket(ticketObj, silent = false) {
         const normStatus = normalizeStatusValue(ticketObj.status);
+        const normCreated = normalizeDateValue(ticketObj.dateCreated) || getTodayISO();
+        const normResponse = normalizeDateValue(ticketObj.lastResponse) || normCreated;
         const cleaned = {
           id: ticketObj.id || generateId(),
           ticketNo: cleanIdString(ticketObj.ticketNo),
@@ -2860,8 +2918,9 @@
           tech: String(ticketObj.tech || '').trim(),
           techHours: parseHoursInput(ticketObj.techHours),
           owner: String(ticketObj.owner || '').trim(),
-          dateCreated: normalizeDateValue(ticketObj.dateCreated) || getTodayISO(),
+          dateCreated: normCreated,
           plannedFinish: normalizeDateValue(ticketObj.plannedFinish),
+          lastResponse: normResponse,
           expectedRev: parseCurrencyInput(ticketObj.expectedRev),
           actualRev: parseCurrencyInput(ticketObj.actualRev),
           status: normStatus,
@@ -2916,6 +2975,8 @@
           if (val) learnDropdownValue('owners', val);
         } else if (field === 'techHours') {
           ticket.techHours = parseHoursInput(rawValue);
+        } else if (field === 'lastResponse' || field === 'dateCreated' || field === 'plannedFinish') {
+          ticket[field] = normalizeDateValue(rawValue);
         } else if (field === 'expectedRev' || field === 'actualRev') {
           ticket[field] = parseCurrencyInput(rawValue);
         } else if (field === 'status') {
@@ -3132,6 +3193,7 @@
           const owner = String(getVal('owner') || '').trim();
           const dateCreated = normalizeDateValue(getVal('dateCreated')) || getTodayISO();
           const plannedFinish = normalizeDateValue(getVal('plannedFinish'));
+          const lastResponse = normalizeDateValue(getVal('lastResponse')) || dateCreated;
           const expectedRev = parseCurrencyInput(getVal('expectedRev'));
           const actualRev = parseCurrencyInput(getVal('actualRev'));
           const status = normalizeStatusValue(getVal('status'));
@@ -3152,6 +3214,7 @@
             owner,
             dateCreated,
             plannedFinish,
+            lastResponse,
             expectedRev,
             actualRev,
             status,
@@ -3223,16 +3286,20 @@
         reader.readAsArrayBuffer(file);
       }
 
-      function isDuplicateInLedger(stagedRow) {
+      function findMatchingTicketInLedger(stagedRow) {
         const tNo = cleanIdString(stagedRow.ticketNo).toLowerCase();
         const rNo = formatRequestNo(stagedRow.requestNo).toLowerCase();
-        return state.tickets.some(existing => {
+        return state.tickets.find(existing => {
           const exT = cleanIdString(existing.ticketNo).toLowerCase();
           const exR = formatRequestNo(existing.requestNo).toLowerCase();
           if (tNo && exT && tNo === exT) return true;
           if (rNo && exR && rNo === exR) return true;
           return false;
-        });
+        }) || null;
+      }
+
+      function isDuplicateInLedger(stagedRow) {
+        return Boolean(findMatchingTicketInLedger(stagedRow));
       }
 
       function renderStagingTable() {
@@ -3248,7 +3315,7 @@
         if (rows.length === 0) {
           els.stagingTbody.innerHTML = `
             <tr>
-              <td colspan="14" style="text-align:center; padding:18px; color:var(--text-muted);">
+              <td colspan="15" style="text-align:center; padding:18px; color:var(--text-muted);">
                 All staged lines have been authorized or removed.
               </td>
             </tr>`;
@@ -3257,7 +3324,8 @@
 
         els.stagingTbody.innerHTML = rows
           .map(r => {
-            const isDup = isDuplicateInLedger(r);
+            const existingMatch = findMatchingTicketInLedger(r);
+            const isDup = Boolean(existingMatch);
             const invoicedVal = normalizeInvoicedValue(r.invoiced, r.status);
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${r.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
@@ -3271,7 +3339,7 @@
                 <td>
                   <div style="display:flex; align-items:center;">
                     <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Req'd" style="min-width:85px;" />
-                    ${isDup ? '<span class="dup-badge" title="Matching Ticket # or Request No already exists in your active list">DUP</span>' : ''}
+                    ${isDup ? '<span class="dup-badge" title="Matches existing ticket — authorizing will update Status & Last Response only">UPDATE</span>' : ''}
                   </div>
                 </td>
                 <td><input type="text" class="cell-edit cell-mono" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" style="min-width:88px;" /></td>
@@ -3281,6 +3349,7 @@
                 <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Owner" style="max-width:105px;" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="plannedFinish" value="${escapeHtml(r.plannedFinish)}" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="lastResponse" value="${escapeHtml(r.lastResponse || '')}" /></td>
                 <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="expectedRev" value="${Number(r.expectedRev || 0).toFixed(2)}" /></td>
                 <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="actualRev" value="${Number(r.actualRev || 0).toFixed(2)}" /></td>
                 <td>
@@ -3294,7 +3363,7 @@
                   </button>
                 </td>
                 <td style="text-align:right; white-space:nowrap;">
-                  <button type="button" class="btn-authorize btn-authorize-single" title="Authorize and add this line to your active ticket list">✓ Authorize</button>
+                  <button type="button" class="btn-authorize btn-authorize-single" title="${isDup ? 'Update Status & Last Response on existing ticket' : 'Authorize and add this line to your active ticket list'}">${isDup ? '↻ Update' : '✓ Authorize'}</button>
                   <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard staged line">✕</button>
                 </td>
               </tr>`;
@@ -3302,10 +3371,35 @@
           .join('');
       }
 
+      function applyStagedRowUpdateToExisting(existingTicket, stagedRow) {
+        const nextStatus = normalizeStatusValue(stagedRow.status);
+        const nextResponse = normalizeDateValue(stagedRow.lastResponse) || getTodayISO();
+        existingTicket.status = nextStatus;
+        existingTicket.lastResponse = nextResponse;
+        if (nextStatus === 'Invoiced') {
+          existingTicket.invoiced = 'Yes';
+        }
+      }
+
       function authorizeStagedRow(stageId) {
         const idx = state.stagingRows.findIndex(r => r.stageId === stageId);
         if (idx === -1) return;
         const row = state.stagingRows[idx];
+
+        const existingMatch = findMatchingTicketInLedger(row);
+        if (existingMatch) {
+          applyStagedRowUpdateToExisting(existingMatch, row);
+          saveState();
+          renderTable();
+
+          state.stagingRows.splice(idx, 1);
+          renderStagingTable();
+          if (state.stagingRows.length === 0) {
+            els.stagingPanel.classList.remove('open');
+          }
+          showToast(`Updated Status & Last Response for existing ticket ${existingMatch.ticketNo}.`, 'success');
+          return;
+        }
 
         if (!cleanIdString(row.ticketNo) && !formatRequestNo(row.requestNo)) {
           showToast('Please enter a Ticket # or Request No before authorizing.', 'warning');
@@ -3327,6 +3421,7 @@
             owner: row.owner,
             dateCreated: row.dateCreated,
             plannedFinish: row.plannedFinish,
+            lastResponse: row.lastResponse,
             expectedRev: row.expectedRev,
             actualRev: row.actualRev,
             status: row.status,
@@ -3348,6 +3443,7 @@
         if (targets.length === 0) return;
 
         let addedCount = 0;
+        let updatedCount = 0;
         let skippedCount = 0;
         const remaining = [];
 
@@ -3356,6 +3452,14 @@
             remaining.push(row);
             return;
           }
+
+          const existingMatch = findMatchingTicketInLedger(row);
+          if (existingMatch) {
+            applyStagedRowUpdateToExisting(existingMatch, row);
+            updatedCount++;
+            return;
+          }
+
           const finalTicketNo = cleanIdString(row.ticketNo) || formatRequestNo(row.requestNo);
           const customer = String(row.customer || '').trim();
           if (!finalTicketNo || !customer) {
@@ -3373,6 +3477,7 @@
               owner: row.owner,
               dateCreated: row.dateCreated,
               plannedFinish: row.plannedFinish,
+              lastResponse: row.lastResponse,
               expectedRev: row.expectedRev,
               actualRev: row.actualRev,
               status: row.status,
@@ -3383,17 +3488,23 @@
           addedCount++;
         });
 
+        if (updatedCount > 0) {
+          saveState();
+          renderTable();
+        }
+
         state.stagingRows = remaining;
         renderStagingTable();
         if (state.stagingRows.length === 0) {
           els.stagingPanel.classList.remove('open');
         }
 
-        if (addedCount > 0) {
-          showToast(
-            `Authorized ${addedCount} ticket${addedCount === 1 ? '' : 's'}${skippedCount > 0 ? ` (${skippedCount} skipped missing Ticket # or Customer)` : ''}.`,
-            'success'
-          );
+        if (addedCount > 0 || updatedCount > 0) {
+          const parts = [];
+          if (addedCount > 0) parts.push(`added ${addedCount} new`);
+          if (updatedCount > 0) parts.push(`updated ${updatedCount} existing (Status & Last Response)`);
+          if (skippedCount > 0) parts.push(`${skippedCount} skipped missing Ticket # or Customer`);
+          showToast(`Processed staged rows: ${parts.join(', ')}.`, 'success');
         } else if (skippedCount > 0) {
           showToast(`Skipped ${skippedCount} row(s) missing Ticket # or Customer Name.`, 'warning');
         }
@@ -3450,6 +3561,7 @@
           'Ticket Owner',
           'Date Created',
           'Planned Finish',
+          'Last Response Time',
           'Expected Revenue',
           'Actual Revenue',
           'Job Status',
@@ -3467,6 +3579,7 @@
               r.owner,
               r.dateCreated,
               r.plannedFinish,
+              r.lastResponse || '',
               Number(r.expectedRev || 0).toFixed(2),
               Number(r.actualRev || 0).toFixed(2),
               r.status,
@@ -3507,6 +3620,7 @@
           'Ticket Owner',
           'Date Created',
           'Planned Finish',
+          'Last Response Time',
           'Expected Revenue',
           'Actual Revenue',
           'Job Status',
@@ -3531,6 +3645,7 @@
               r.owner,
               r.dateCreated,
               r.plannedFinish,
+              r.lastResponse || '',
               Number(r.expectedRev || 0).toFixed(2),
               Number(r.actualRev || 0).toFixed(2),
               r.status,
@@ -3633,8 +3748,9 @@
          EVENT LISTENERS & INITIALIZATION
          ====================================================================== */
       function bindEvents() {
-        // Default creation date to today
+        // Default creation date & last response date to today
         els.inDateCreated.value = getTodayISO();
+        els.inLastResponse.value = getTodayISO();
 
         // Format Request No on blur in quick entry bar
         els.inRequestNo.addEventListener('blur', () => {
@@ -3665,19 +3781,21 @@
             owner: ownerVal,
             dateCreated: els.inDateCreated.value || getTodayISO(),
             plannedFinish: els.inPlannedFinish.value,
+            lastResponse: els.inLastResponse.value || els.inDateCreated.value || getTodayISO(),
             expectedRev: els.inExpectedRev.value,
             actualRev: els.inActualRev.value,
             status: els.inStatus.value,
             invoiced: els.inInvoiced.value
           });
 
-          // Reset entry fields while preserving Date Created and Ticket Owner for rapid batch entry
+          // Reset entry fields while preserving Date Created, Last Response, and Ticket Owner for rapid batch entry
           els.inTicketNo.value = '';
           els.inRequestNo.value = '';
           els.inCustomer.value = '';
           els.inTech.value = '';
           els.inTechHours.value = '';
           els.inPlannedFinish.value = '';
+          els.inLastResponse.value = getTodayISO();
           els.inExpectedRev.value = '';
           els.inActualRev.value = '';
           els.inStatus.value = 'Open';

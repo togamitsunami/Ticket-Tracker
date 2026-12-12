@@ -226,6 +226,29 @@
       background-color: rgba(239, 68, 68, 0.12);
     }
 
+    .btn-danger-outline {
+      background-color: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: rgba(239, 68, 68, 0.24);
+      border-color: #f87171;
+      color: #ffffff;
+    }
+
+    .btn-danger-solid {
+      background-color: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-danger-solid:hover:not(:disabled) {
+      background-color: #b91c1c;
+      border-color: #b91c1c;
+    }
+
     /* ==========================================================================
        KPI SUMMARY STRIP
        ========================================================================== */
@@ -2043,6 +2066,9 @@
     <div class="table-meta">
       <span id="activeColFilterBadge" style="display:none; color:#38bdf8; font-weight:600;"></span>
       <span id="rowCountLabel">Showing 0 tickets</span>
+      <button type="button" class="btn btn-danger-outline" id="btnDeleteAllTickets" style="padding:5px 10px; font-size:0.76rem;" title="Delete all recorded tickets (asks for confirmation first)">
+        Delete All
+      </button>
     </div>
   </section>
 
@@ -2232,6 +2258,30 @@
     </div>
   </div>
 
+  <!-- ========================================================================
+       DELETE ALL CONFIRMATION MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="confirmDeleteAllModal" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteAllTitle">
+    <div class="modal-card" style="max-width:430px;">
+      <div class="modal-header" style="border-bottom-color: rgba(239, 68, 68, 0.35);">
+        <h2 id="confirmDeleteAllTitle" style="color:#fca5a5; display:flex; align-items:center; gap:8px;">
+          <span>⚠️</span> Confirm Delete All
+        </h2>
+        <button type="button" class="btn btn-danger-ghost" id="btnCloseDeleteAllModal" aria-label="Close confirmation modal">✕</button>
+      </div>
+      <div style="padding:18px; font-size:0.88rem; color:var(--text-primary); line-height:1.5;">
+        <p style="font-weight:600; margin-bottom:6px;">Are you sure you want to delete all tickets?</p>
+        <p id="confirmDeleteAllDesc" style="font-size:0.8rem; color:var(--text-secondary);">
+          This will remove all recorded tickets from the tracker. Your learned dropdown lists will remain intact.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnCancelDeleteAll">Cancel</button>
+        <button type="button" class="btn btn-danger-solid" id="btnConfirmDeleteAll">Yes, Delete All</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
@@ -2364,6 +2414,7 @@
         btnClearFilters: document.getElementById('btnClearFilters'),
         activeColFilterBadge: document.getElementById('activeColFilterBadge'),
         rowCountLabel: document.getElementById('rowCountLabel'),
+        btnDeleteAllTickets: document.getElementById('btnDeleteAllTickets'),
 
         tbody: document.getElementById('ticketsTbody'),
         thead: document.querySelector('#ticketsTable thead'),
@@ -2437,6 +2488,12 @@
         chipsCustomers: document.getElementById('chipsCustomers'),
         chipsTechnicians: document.getElementById('chipsTechnicians'),
         chipsOwners: document.getElementById('chipsOwners'),
+
+        confirmDeleteAllModal: document.getElementById('confirmDeleteAllModal'),
+        confirmDeleteAllDesc: document.getElementById('confirmDeleteAllDesc'),
+        btnCloseDeleteAllModal: document.getElementById('btnCloseDeleteAllModal'),
+        btnCancelDeleteAll: document.getElementById('btnCancelDeleteAll'),
+        btnConfirmDeleteAll: document.getElementById('btnConfirmDeleteAll'),
 
         toastContainer: document.getElementById('toastContainer')
       };
@@ -3367,6 +3424,9 @@
         }
 
         els.rowCountLabel.textContent = `Showing ${rows.length} of ${state.tickets.length} ticket${state.tickets.length === 1 ? '' : 's'}`;
+        if (els.btnDeleteAllTickets) {
+          els.btnDeleteAllTickets.disabled = state.tickets.length === 0;
+        }
 
         const activeColKeys = Object.keys(state.columnFilters);
         if (activeColKeys.length > 0) {
@@ -3590,6 +3650,26 @@
             renderTable();
             showToast('Ticket restored.', 'success');
           }
+        });
+      }
+
+      function deleteAllTickets() {
+        const count = state.tickets.length;
+        if (count === 0) return;
+
+        const backupCopy = [...state.tickets];
+        state.tickets = [];
+        state.columnFilters = {};
+        state.filterTruckDownOnly = false;
+        closeColumnFilterPopover();
+        saveState();
+        renderTable();
+
+        showToast(`Deleted all ${count} ticket${count === 1 ? '' : 's'}.`, 'warning', 'Undo', () => {
+          state.tickets = backupCopy;
+          saveState();
+          renderTable();
+          showToast(`Restored ${backupCopy.length} ticket${backupCopy.length === 1 ? '' : 's'}.`, 'success');
         });
       }
 
@@ -4555,10 +4635,38 @@
         });
 
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && els.efpPopover.classList.contains('open')) {
-            closeColumnFilterPopover();
+          if (e.key === 'Escape') {
+            if (els.efpPopover.classList.contains('open')) {
+              closeColumnFilterPopover();
+            }
+            if (els.confirmDeleteAllModal && els.confirmDeleteAllModal.classList.contains('open')) {
+              els.confirmDeleteAllModal.classList.remove('open');
+            }
           }
         });
+
+        // Delete All Confirmation Modal Controls
+        if (els.btnDeleteAllTickets && els.confirmDeleteAllModal) {
+          els.btnDeleteAllTickets.addEventListener('click', () => {
+            if (state.tickets.length === 0) return;
+            const total = state.tickets.length;
+            els.confirmDeleteAllDesc.textContent =
+              `Are you sure you want to delete all ${total} recorded ticket${total === 1 ? '' : 's'}? Your learned dropdown lists will be preserved.`;
+            els.confirmDeleteAllModal.classList.add('open');
+          });
+
+          const closeDeleteAllModal = () => els.confirmDeleteAllModal.classList.remove('open');
+          els.btnCloseDeleteAllModal.addEventListener('click', closeDeleteAllModal);
+          els.btnCancelDeleteAll.addEventListener('click', closeDeleteAllModal);
+          els.confirmDeleteAllModal.addEventListener('click', (e) => {
+            if (e.target === els.confirmDeleteAllModal) closeDeleteAllModal();
+          });
+
+          els.btnConfirmDeleteAll.addEventListener('click', () => {
+            closeDeleteAllModal();
+            deleteAllTickets();
+          });
+        }
 
         // Inline Cell Edits in Active Ledger
         els.tbody.addEventListener('change', (e) => {

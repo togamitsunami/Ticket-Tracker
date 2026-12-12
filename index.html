@@ -311,24 +311,25 @@
       display: grid;
       grid-template-columns:
         minmax(92px, 0.8fr)   /* Ticket # */
+        minmax(84px, 0.7fr)   /* Truck Down */
         minmax(94px, 0.82fr)  /* Request # */
         minmax(140px, 1.35fr) /* Customer Name */
         minmax(95px, 0.85fr)  /* Tech Assigned */
         minmax(78px, 0.65fr)  /* Tech Hours */
-        minmax(110px, 0.95fr) /* Ticket Owner */
+        minmax(110px, 0.95fr) /* Agent */
         minmax(118px, 0.9fr)  /* Date Created */
         minmax(118px, 0.9fr)  /* Planned Finish */
         minmax(118px, 0.9fr)  /* Last Response */
         minmax(98px, 0.82fr)  /* Expected Rev */
         minmax(98px, 0.82fr)  /* Actual Rev */
         minmax(124px, 0.95fr) /* Job Status */
-        minmax(92px, 0.72fr)  /* Invoiced Y/N */
+        minmax(86px, 0.68fr)  /* Invoiced Y/N */
         auto;                 /* Submit Button */
       gap: 8px;
       align-items: end;
     }
 
-    @media (max-width: 1580px) {
+    @media (max-width: 1680px) {
       .entry-form {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       }
@@ -533,6 +534,79 @@
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+
+    /* ==========================================================================
+       TRUCK DOWN BADGE & TOOLBAR TOGGLE
+       ========================================================================== */
+    .btn-truck-down-filter {
+      height: 33px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .btn-truck-down-filter:hover:not(:disabled) {
+      border-color: rgba(249, 115, 22, 0.55);
+      color: #fdba74;
+    }
+
+    .btn-truck-down-filter.active {
+      background-color: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+    }
+
+    .td-filter-count {
+      background-color: rgba(249, 115, 22, 0.22);
+      color: #fdba74;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.69rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .truck-down-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .truck-down-badge.is-down {
+      background-color: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.25);
+    }
+
+    .truck-down-badge.is-down:hover {
+      background-color: rgba(239, 68, 68, 0.34);
+    }
+
+    .truck-down-badge.is-normal {
+      background-color: rgba(148, 163, 184, 0.08);
+      border-color: rgba(148, 163, 184, 0.22);
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+
+    tr:hover .truck-down-badge.is-normal,
+    .truck-down-badge.is-normal:focus {
+      opacity: 1;
+      color: var(--text-secondary);
+      border-color: rgba(148, 163, 184, 0.4);
     }
 
     /* ==========================================================================
@@ -939,6 +1013,20 @@
       border-radius: 4px;
       white-space: nowrap;
       line-height: 1.25;
+    }
+
+    .status-select {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      text-align: center;
+      min-width: 112px;
     }
 
     .status-select:focus {
@@ -1573,18 +1661,11 @@
         Monthly Revenue
       </button>
 
-      <button type="button" class="btn" id="btnManageLists" title="View or prune learned Customers, Technicians, and Owners">
+      <button type="button" class="btn" id="btnManageLists" title="View or prune learned Customers, Technicians, and Agents">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
         Learned Lists
-      </button>
-
-      <button type="button" class="btn" id="btnToggleMonthly" title="View Historical & Projected Revenue grouped by Planned Finish month">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-        </svg>
-        Monthly Revenue
       </button>
 
       <button type="button" class="btn btn-success" id="btnCopyExcel" title="Copy filtered table rows as tab-separated values for direct Excel paste">
@@ -1785,13 +1866,22 @@
           <input type="text" id="inTicketNo" class="field-input cell-mono" placeholder="e.g. T-1042" required />
         </div>
 
-        <!-- 2. Request No -->
+        <!-- 2. Truck Down Flag -->
+        <div class="field-group">
+          <label for="inTruckDown">Truck Down</label>
+          <select id="inTruckDown" class="field-input">
+            <option value="No">No</option>
+            <option value="Yes">🚚 Yes</option>
+          </select>
+        </div>
+
+        <!-- 3. Request No -->
         <div class="field-group">
           <label for="inRequestNo">Request No</label>
           <input type="text" id="inRequestNo" class="field-input cell-mono" placeholder="e.g. 42 → Req 042" />
         </div>
 
-        <!-- 3. Customer Name (Learning Combobox) -->
+        <!-- 4. Customer Name (Learning Combobox) -->
         <div class="field-group">
           <label for="inCustomer">Customer Name *</label>
           <div class="combobox-wrap" data-list="customers">
@@ -1801,7 +1891,7 @@
           </div>
         </div>
 
-        <!-- 4. Technician Assigned (Learning Combobox pre-seeded with AH, JC, JJ, MT, GP) -->
+        <!-- 5. Technician Assigned (Learning Combobox pre-seeded with AH, JC, JJ, MT, GP) -->
         <div class="field-group">
           <label for="inTech">Tech Assigned</label>
           <div class="combobox-wrap" data-list="technicians">
@@ -1811,13 +1901,13 @@
           </div>
         </div>
 
-        <!-- 5. Tech Hours -->
+        <!-- 6. Tech Hours -->
         <div class="field-group">
           <label for="inTechHours">Tech Hours</label>
           <input type="number" id="inTechHours" class="field-input" step="0.25" min="0" placeholder="0.0" />
         </div>
 
-        <!-- 6. Agent (Learning Combobox) -->
+        <!-- 7. Agent (Learning Combobox) -->
         <div class="field-group">
           <label for="inOwner">Agent</label>
           <div class="combobox-wrap" data-list="owners">
@@ -1827,37 +1917,37 @@
           </div>
         </div>
 
-        <!-- 6. Date Created -->
+        <!-- 8. Date Created -->
         <div class="field-group">
           <label for="inDateCreated">Date Created</label>
           <input type="date" id="inDateCreated" class="field-input" />
         </div>
 
-        <!-- 7. Planned Finish Date -->
+        <!-- 9. Planned Finish Date -->
         <div class="field-group">
           <label for="inPlannedFinish">Planned Finish</label>
           <input type="date" id="inPlannedFinish" class="field-input" />
         </div>
 
-        <!-- 8. Last Response Time -->
+        <!-- 10. Last Response Time -->
         <div class="field-group">
           <label for="inLastResponse">Last Response</label>
           <input type="date" id="inLastResponse" class="field-input" />
         </div>
 
-        <!-- 9. Expected Revenue -->
+        <!-- 11. Expected Revenue -->
         <div class="field-group">
           <label for="inExpectedRev">Expected ($)</label>
           <input type="number" id="inExpectedRev" class="field-input" step="0.01" min="0" placeholder="0.00" />
         </div>
 
-        <!-- 9. Actual Revenue -->
+        <!-- 12. Actual Revenue -->
         <div class="field-group">
           <label for="inActualRev">Actual ($)</label>
           <input type="number" id="inActualRev" class="field-input" step="0.01" min="0" placeholder="0.00" />
         </div>
 
-        <!-- 10. Job Status -->
+        <!-- 13. Job Status -->
         <div class="field-group">
           <label for="inStatus">Job Status</label>
           <select id="inStatus" class="field-input">
@@ -1871,7 +1961,7 @@
           </select>
         </div>
 
-        <!-- 11. Invoiced Y/N -->
+        <!-- 14. Invoiced Y/N -->
         <div class="field-group">
           <label for="inInvoiced">Invoiced</label>
           <select id="inInvoiced" class="field-input">
@@ -1923,6 +2013,10 @@
       <select id="filterTech" class="filter-select" aria-label="Filter by Technician">
         <option value="ALL">All Technicians</option>
       </select>
+
+      <button type="button" class="btn btn-truck-down-filter" id="btnToggleTruckDownFilter" aria-pressed="false" title="Show only Truck Down tickets">
+        🚚 Truck Down Only <span class="td-filter-count" id="truckDownCountBadge">0</span>
+      </button>
 
       <button type="button" class="btn" id="btnClearFilters" style="display:none; border-color: rgba(56, 189, 248, 0.5); color: #38bdf8;">Clear All Filters</button>
     </div>
@@ -2162,6 +2256,7 @@
         filterSearch: '',
         filterStatus: 'ALL',
         filterTech: 'ALL',
+        filterTruckDownOnly: false,
         columnFilters: {}, // { [colKey]: Set<string> } of allowed normalized values
         activePopoverCol: null,
         popoverDraftSelected: null,
@@ -2183,6 +2278,7 @@
       // Canonical Field Metadata for Auto-Mapping & Display
       const FIELD_LABELS = {
         ticketNo: 'Ticket #',
+        truckDown: 'Truck Down',
         requestNo: 'Request No',
         customer: 'Customer Name',
         tech: 'Technician',
@@ -2201,6 +2297,7 @@
       // Fuzzy Header Synonyms for Smart Spreadsheet Auto-Mapping
       const HEADER_SYNONYMS = {
         ticketNo: ['ticket', 'ticket #', 'ticket no', 'ticket number', 'wo', 'work order', 'job #', 'job no', 'case', 'id'],
+        truckDown: ['truck down', 'unit down', 'vor', 'vehicle off road', 'down', 'emergency', 'breakdown'],
         requestNo: ['request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
         customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
         tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
@@ -2220,6 +2317,7 @@
       const els = {
         form: document.getElementById('ticketEntryForm'),
         inTicketNo: document.getElementById('inTicketNo'),
+        inTruckDown: document.getElementById('inTruckDown'),
         inRequestNo: document.getElementById('inRequestNo'),
         inCustomer: document.getElementById('inCustomer'),
         inTech: document.getElementById('inTech'),
@@ -2232,11 +2330,15 @@
         inActualRev: document.getElementById('inActualRev'),
         inStatus: document.getElementById('inStatus'),
         inInvoiced: document.getElementById('inInvoiced'),
+        dlCustomers: document.getElementById('dlCustomers'),
+        dlTechnicians: document.getElementById('dlTechnicians'),
         dlOwners: document.getElementById('dlOwners'),
 
         filterSearch: document.getElementById('filterSearch'),
         filterStatus: document.getElementById('filterStatus'),
         filterTech: document.getElementById('filterTech'),
+        btnToggleTruckDownFilter: document.getElementById('btnToggleTruckDownFilter'),
+        truckDownCountBadge: document.getElementById('truckDownCountBadge'),
         btnClearFilters: document.getElementById('btnClearFilters'),
         activeColFilterBadge: document.getElementById('activeColFilterBadge'),
         rowCountLabel: document.getElementById('rowCountLabel'),
@@ -2296,11 +2398,6 @@
         saveStatusText: document.getElementById('saveStatusText'),
         btnManualSave: document.getElementById('btnManualSave'),
         btnPullLatest: document.getElementById('btnPullLatest'),
-        btnToggleMonthly: document.getElementById('btnToggleMonthly'),
-        monthlySection: document.getElementById('monthlySection'),
-        btnCloseMonthly: document.getElementById('btnCloseMonthly'),
-        monthlyTbody: document.getElementById('monthlyTbody'),
-        monthlyTfoot: document.getElementById('monthlyTfoot'),
         btnManageLists: document.getElementById('btnManageLists'),
         btnCopyExcel: document.getElementById('btnCopyExcel'),
         btnExportCsv: document.getElementById('btnExportCsv'),
@@ -2339,7 +2436,7 @@
         const [y2, m2, d2] = todayISO.split('-').map(Number);
         const t1 = Date.UTC(y1, m1 - 1, d1);
         const t2 = Date.UTC(y2, m2 - 1, d2);
-        return Math.floor((t2 - t1) / 86400000);
+        return Math.max(0, Math.floor((t2 - t1) / 86400000));
       }
 
       function generateId() {
@@ -2364,7 +2461,6 @@
       function cleanIdString(val) {
         if (val === null || val === undefined) return '';
         let s = String(val).trim();
-        // Strip trailing .0 from numeric IDs parsed by Excel
         if (/^\d+\.0+$/.test(s)) {
           s = s.replace(/\.0+$/, '');
         }
@@ -2382,12 +2478,10 @@
         let s = String(val).trim();
         if (!s) return '';
 
-        // Strip trailing .0 if raw numeric cell from Excel
         if (/^\d+\.0+$/.test(s)) {
           s = s.replace(/\.0+$/, '');
         }
 
-        // Priority 1: First explicit "Req" or "Request" token with digits from left to right
         const reqMatch = s.match(/(?:req(?:uest)?\s*[.#:\-]?\s*)(\d+)/i);
         if (reqMatch && reqMatch[1]) {
           const numStr = reqMatch[1].replace(/^0+(?=\d)/, '');
@@ -2395,7 +2489,6 @@
           return `Req ${padded}`;
         }
 
-        // Priority 2: First standalone number from left to right
         const numMatch = s.match(/\b(\d+)\b/);
         if (numMatch && numMatch[1]) {
           const numStr = numMatch[1].replace(/^0+(?=\d)/, '');
@@ -2437,7 +2530,6 @@
           return `${y}-${m}-${d}`;
         }
         if (typeof val === 'number' && val > 20000 && val < 90000) {
-          // Excel serial date conversion (1900 date system)
           const utcDays = Math.floor(val - 25569);
           const date = new Date(utcDays * 86400 * 1000);
           if (!isNaN(date.getTime())) {
@@ -2482,11 +2574,6 @@
         return 'Open';
       }
 
-      /**
-       * Checks "Current Scheduling Status" import text:
-       * If it indicates "Job Completed", "Technician Scheduled", or "Ready for Scheduling",
-       * returns the mapped status override ('Completed', 'Scheduled', or 'Open'); otherwise returns null.
-       */
       function resolveSchedulingStatusOverride(rawSchedVal) {
         if (rawSchedVal === null || rawSchedVal === undefined) return null;
         const s = String(rawSchedVal).trim().toLowerCase();
@@ -2504,6 +2591,12 @@
         if (s === 'y' || s === 'yes' || s === 'true' || s === '1' || s === 'invoiced') return 'Yes';
         if (s === 'n' || s === 'no' || s === 'false' || s === '0') return 'No';
         return String(fallbackStatus || '').toLowerCase() === 'invoiced' ? 'Yes' : 'No';
+      }
+
+      function normalizeTruckDownValue(val) {
+        if (val === true || val === 1) return true;
+        const s = String(val ?? '').trim().toLowerCase();
+        return s === 'y' || s === 'yes' || s === 'true' || s === '1' || s === 'truck down' || s === 'down' || s === 'vor';
       }
 
       function showToast(message, type = 'info', actionLabel = null, onAction = null) {
@@ -2559,7 +2652,6 @@
       }
 
       function handleManualSave() {
-        // Flush any currently focused inline table input before persisting
         const activeEl = document.activeElement;
         if (activeEl && activeEl.matches('input.cell-edit, select.status-select')) {
           activeEl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -2582,10 +2674,22 @@
                 const scrubbedReq = formatRequestNo(t.requestNo || '');
                 const normInv = normalizeInvoicedValue(t.invoiced, t.status);
                 const normResp = normalizeDateValue(t.lastResponse) || normalizeDateValue(t.dateCreated) || '';
-                if (scrubbedReq !== (t.requestNo || '') || normInv !== t.invoiced || normResp !== (t.lastResponse || '')) {
+                const normTD = normalizeTruckDownValue(t.truckDown);
+                if (
+                  scrubbedReq !== (t.requestNo || '') ||
+                  normInv !== t.invoiced ||
+                  normResp !== (t.lastResponse || '') ||
+                  normTD !== Boolean(t.truckDown)
+                ) {
                   migrated = true;
                 }
-                return { ...t, requestNo: scrubbedReq, invoiced: normInv, lastResponse: normResp };
+                return {
+                  ...t,
+                  requestNo: scrubbedReq,
+                  invoiced: normInv,
+                  lastResponse: normResp,
+                  truckDown: normTD
+                };
               });
               if (migrated) {
                 localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
@@ -2655,7 +2759,6 @@
         populateDatalist(els.dlTechnicians, state.technicians);
         populateDatalist(els.dlOwners, state.owners);
 
-        // Update Technician filter dropdown while preserving selection
         if (els.filterTech) {
           const prev = els.filterTech.value;
           const allTechs = new Set([...state.technicians]);
@@ -2783,6 +2886,10 @@
         const statusFilter = state.filterStatus;
         const techFilter = state.filterTech;
 
+        if (state.filterTruckDownOnly && !ticket.truckDown) {
+          return false;
+        }
+
         if (excludeCol !== 'status') {
           if (statusFilter === 'ACTIVE_ONLY') {
             if (ticket.status === 'Completed' || ticket.status === 'Invoiced' || ticket.status === 'Cancelled') {
@@ -2808,7 +2915,8 @@
             ticket.owner,
             ticket.status,
             ticket.dateCreated,
-            ticket.plannedFinish
+            ticket.plannedFinish,
+            ticket.truckDown ? 'truck down' : ''
           ]
             .join(' ')
             .toLowerCase();
@@ -3219,8 +3327,16 @@
         const today = getTodayISO();
 
         updateKPIs(rows);
-        renderMonthlyRevenueBreakdown(rows);
         updateSortHeaders();
+
+        const totalTruckDown = state.tickets.filter(t => Boolean(t.truckDown)).length;
+        if (els.truckDownCountBadge) {
+          els.truckDownCountBadge.textContent = totalTruckDown;
+        }
+        if (els.btnToggleTruckDownFilter) {
+          els.btnToggleTruckDownFilter.classList.toggle('active', state.filterTruckDownOnly);
+          els.btnToggleTruckDownFilter.setAttribute('aria-pressed', String(state.filterTruckDownOnly));
+        }
 
         els.rowCountLabel.textContent = `Showing ${rows.length} of ${state.tickets.length} ticket${state.tickets.length === 1 ? '' : 's'}`;
 
@@ -3237,6 +3353,7 @@
           state.filterSearch.trim() !== '' ||
           state.filterStatus !== 'ALL' ||
           state.filterTech !== 'ALL' ||
+          state.filterTruckDownOnly ||
           activeColKeys.length > 0;
         els.btnClearFilters.style.display = hasActiveFilter ? 'inline-flex' : 'none';
 
@@ -3263,13 +3380,25 @@
             const statusClass = 'status-' + String(t.status || 'Open').replace(/\s+/g, '-');
             const invoicedVal = normalizeInvoicedValue(t.invoiced, t.status);
 
+            const isTruckDown = Boolean(t.truckDown);
+            const daysSinceCreated = getDaysSinceISO(t.dateCreated, today);
+            const tdDaysLabel = daysSinceCreated !== null ? `${daysSinceCreated}d` : '0d';
+            const truckDownBadgeHtml = isTruckDown
+              ? `<button type="button" class="truck-down-badge is-down btn-toggle-truck-down" title="Truck Down (${tdDaysLabel} since created on ${escapeHtml(t.dateCreated || 'N/A')}) — Click to turn off">🚚 Truck Down • ${tdDaysLabel}</button>`
+              : `<button type="button" class="truck-down-badge is-normal btn-toggle-truck-down" title="Click to flag as Truck Down">+ Truck Down</button>`;
+
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
 
             return `
               <tr data-id="${escapeHtml(t.id)}" class="${isStaleResponse ? 'row-stale-response' : ''}">
-                <td><input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" aria-label="Ticket Number" /></td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" style="min-width:82px;" aria-label="Ticket Number" />
+                    ${truckDownBadgeHtml}
+                  </div>
+                </td>
                 <td><input type="text" class="cell-edit cell-mono" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" /></td>
                 <td><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" aria-label="Customer Name" /></td>
                 <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:85px;" aria-label="Technician" /></td>
@@ -3313,6 +3442,7 @@
         const cleaned = {
           id: ticketObj.id || generateId(),
           ticketNo: cleanIdString(ticketObj.ticketNo),
+          truckDown: normalizeTruckDownValue(ticketObj.truckDown),
           requestNo: formatRequestNo(ticketObj.requestNo),
           customer: String(ticketObj.customer || '').trim(),
           tech: String(ticketObj.tech || '').trim(),
@@ -3386,6 +3516,8 @@
           }
         } else if (field === 'invoiced') {
           ticket.invoiced = normalizeInvoicedValue(rawValue);
+        } else if (field === 'truckDown') {
+          ticket.truckDown = normalizeTruckDownValue(rawValue);
         } else {
           ticket[field] = String(rawValue || '').trim();
         }
@@ -3400,6 +3532,14 @@
         if (!ticket) return;
         const current = normalizeInvoicedValue(ticket.invoiced, ticket.status);
         ticket.invoiced = current === 'Yes' ? 'No' : 'Yes';
+        saveState();
+        renderTable();
+      }
+
+      function toggleTicketTruckDown(id) {
+        const ticket = state.tickets.find(t => t.id === id);
+        if (!ticket) return;
+        ticket.truckDown = !Boolean(ticket.truckDown);
         saveState();
         renderTable();
       }
@@ -3502,7 +3642,6 @@
       function buildAutoColumnMap(headers) {
         const map = {};
         const usedCols = new Set();
-        // Match specific schedulingStatus before generic status so "Current Scheduling Status" isn't swallowed by "status"
         const orderedKeys = ['schedulingStatus', ...Object.keys(HEADER_SYNONYMS).filter(k => k !== 'schedulingStatus')];
 
         for (const fieldKey of orderedKeys) {
@@ -3590,6 +3729,7 @@
           };
 
           const ticketNo = cleanIdString(getVal('ticketNo'));
+          const truckDown = normalizeTruckDownValue(getVal('truckDown'));
           const requestNo = formatRequestNo(getVal('requestNo'));
           const customer = String(getVal('customer') || '').trim();
           const tech = String(getVal('tech') || '').trim();
@@ -3613,6 +3753,7 @@
             stageId: 'st_' + r + '_' + Math.random().toString(36).slice(2, 6),
             selected: true,
             ticketNo,
+            truckDown,
             requestNo,
             customer,
             tech,
@@ -3627,7 +3768,6 @@
             invoiced
           };
 
-          // Skip unchanged duplicates where neither Status nor Last Response Time differs from the existing ticket
           const existingMatch = findMatchingTicketInLedger(candidateRow);
           if (existingMatch && !hasMeaningfulUpdateForExisting(existingMatch, candidateRow)) {
             skippedUnchangedCount++;
@@ -3725,12 +3865,9 @@
         return statusChanged || responseChanged;
       }
 
-      function isDuplicateInLedger(stagedRow) {
-        return Boolean(findMatchingTicketInLedger(stagedRow));
-      }
-
       function renderStagingTable() {
         const rows = state.stagingRows;
+        const today = getTodayISO();
         const skippedNote = state.stagingSkippedUnchanged > 0
           ? ` (${state.stagingSkippedUnchanged} unchanged duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} omitted)`
           : '';
@@ -3759,6 +3896,13 @@
             const existingMatch = findMatchingTicketInLedger(r);
             const isDup = Boolean(existingMatch);
             const invoicedVal = normalizeInvoicedValue(r.invoiced, r.status);
+            const isTD = Boolean(r.truckDown);
+            const tdDays = getDaysSinceISO(r.dateCreated, today);
+            const tdDaysTxt = tdDays !== null ? `${tdDays}d` : '0d';
+            const tdBadge = isTD
+              ? `<button type="button" class="truck-down-badge is-down btn-stage-toggle-td" title="Truck Down (${tdDaysTxt}) — Click to toggle">🚚 ${tdDaysTxt}</button>`
+              : `<button type="button" class="truck-down-badge is-normal btn-stage-toggle-td" title="Flag as Truck Down">+ TD</button>`;
+
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${r.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
@@ -3769,8 +3913,9 @@
                   <input type="checkbox" class="staging-checkbox stage-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select row" />
                 </td>
                 <td>
-                  <div style="display:flex; align-items:center;">
-                    <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Req'd" style="min-width:85px;" />
+                  <div style="display:flex; align-items:center; gap:4px;">
+                    <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Req'd" style="min-width:80px;" />
+                    ${tdBadge}
                     ${isDup ? '<span class="dup-badge" title="Matches existing ticket — authorizing will update Status & Last Response only">UPDATE</span>' : ''}
                   </div>
                 </td>
@@ -3846,6 +3991,7 @@
         addTicket(
           {
             ticketNo: finalTicketNo,
+            truckDown: row.truckDown,
             requestNo: formatRequestNo(row.requestNo),
             customer: row.customer,
             tech: row.tech,
@@ -3902,6 +4048,7 @@
           addTicket(
             {
               ticketNo: finalTicketNo,
+              truckDown: row.truckDown,
               requestNo: formatRequestNo(row.requestNo),
               customer,
               tech: row.tech,
@@ -3986,6 +4133,7 @@
         }
         const headers = [
           'Ticket #',
+          'Truck Down',
           'Request No',
           'Customer Name',
           'Technician',
@@ -4004,6 +4152,7 @@
           ...rows.map(r =>
             [
               r.ticketNo,
+              r.truckDown ? 'Yes' : 'No',
               r.requestNo,
               r.customer,
               r.tech,
@@ -4045,6 +4194,7 @@
         }
         const headers = [
           'Ticket #',
+          'Truck Down',
           'Request No',
           'Customer Name',
           'Technician',
@@ -4070,6 +4220,7 @@
           ...rows.map(r =>
             [
               r.ticketNo,
+              r.truckDown ? 'Yes' : 'No',
               r.requestNo,
               r.customer,
               r.tech,
@@ -4130,6 +4281,7 @@
             state.tickets = parsed.tickets.map(t => ({
               ...t,
               id: t.id || generateId(),
+              truckDown: normalizeTruckDownValue(t.truckDown),
               requestNo: formatRequestNo(t.requestNo),
               invoiced: normalizeInvoicedValue(t.invoiced, t.status)
             }));
@@ -4180,11 +4332,9 @@
          EVENT LISTENERS & INITIALIZATION
          ====================================================================== */
       function bindEvents() {
-        // Default creation date & last response date to today
         els.inDateCreated.value = getTodayISO();
         els.inLastResponse.value = getTodayISO();
 
-        // Format Request No on blur in quick entry bar
         els.inRequestNo.addEventListener('blur', () => {
           els.inRequestNo.value = formatRequestNo(els.inRequestNo.value);
         });
@@ -4206,6 +4356,7 @@
 
           addTicket({
             ticketNo,
+            truckDown: els.inTruckDown.value,
             requestNo: formatRequestNo(els.inRequestNo.value),
             customer,
             tech: els.inTech.value,
@@ -4220,8 +4371,8 @@
             invoiced: els.inInvoiced.value
           });
 
-          // Reset entry fields while preserving Date Created, Last Response, and Ticket Owner for rapid batch entry
           els.inTicketNo.value = '';
+          els.inTruckDown.value = 'No';
           els.inRequestNo.value = '';
           els.inCustomer.value = '';
           els.inTech.value = '';
@@ -4235,7 +4386,6 @@
           els.inTicketNo.focus();
         });
 
-        // Setup custom learning dropdowns on entry inputs
         setupLearningCombobox(els.inCustomer, document.getElementById('menuCustomers'), 'customers');
         setupLearningCombobox(els.inTech, document.getElementById('menuTechnicians'), 'technicians');
         setupLearningCombobox(els.inOwner, document.getElementById('menuOwners'), 'owners');
@@ -4367,6 +4517,13 @@
         });
 
         els.tbody.addEventListener('click', (e) => {
+          const toggleTdBtn = e.target.closest('.btn-toggle-truck-down');
+          if (toggleTdBtn) {
+            const tr = toggleTdBtn.closest('tr[data-id]');
+            if (tr) toggleTicketTruckDown(tr.getAttribute('data-id'));
+            return;
+          }
+
           const toggleInvBtn = e.target.closest('.btn-toggle-invoiced');
           if (toggleInvBtn) {
             const tr = toggleInvBtn.closest('tr[data-id]');
@@ -4396,10 +4553,18 @@
           renderTable();
         });
 
+        if (els.btnToggleTruckDownFilter) {
+          els.btnToggleTruckDownFilter.addEventListener('click', () => {
+            state.filterTruckDownOnly = !state.filterTruckDownOnly;
+            renderTable();
+          });
+        }
+
         els.btnClearFilters.addEventListener('click', () => {
           state.filterSearch = '';
           state.filterStatus = 'ALL';
           state.filterTech = 'ALL';
+          state.filterTruckDownOnly = false;
           state.columnFilters = {};
           els.filterSearch.value = '';
           els.filterStatus.value = 'ALL';
@@ -4580,6 +4745,15 @@
           const tr = e.target.closest('tr[data-stage-id]');
           if (!tr) return;
           const stageId = tr.getAttribute('data-stage-id');
+
+          if (e.target.closest('.btn-stage-toggle-td')) {
+            const row = state.stagingRows.find(r => r.stageId === stageId);
+            if (row) {
+              row.truckDown = !Boolean(row.truckDown);
+              renderStagingTable();
+            }
+            return;
+          }
 
           if (e.target.closest('.btn-stage-toggle-invoiced')) {
             const row = state.stagingRows.find(r => r.stageId === stageId);

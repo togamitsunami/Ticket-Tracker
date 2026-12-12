@@ -4054,10 +4054,10 @@
 
             const billingType = normalizeBillingTypeValue(t.billingType);
             const billingBadgeHtml = billingType === 'Warranty'
-              ? `<button type="button" class="billing-badge is-warranty btn-cycle-billing" title="Warranty — Click to switch to Customer Pay">🛡️ Warranty</button>`
+              ? `<button type="button" class="billing-badge is-warranty btn-cycle-billing" title="Warranty — Click to switch to Customer Pay">W</button>`
               : billingType === 'Customer Pay'
-                ? `<button type="button" class="billing-badge is-customer-pay btn-cycle-billing" title="Customer Pay — Click to clear">💳 Customer Pay</button>`
-                : `<button type="button" class="billing-badge is-unset btn-cycle-billing" title="Click to tag Warranty or Customer Pay">+ Pay Type</button>`;
+                ? `<button type="button" class="billing-badge is-customer-pay btn-cycle-billing" title="Customer Pay — Click to clear">CP</button>`
+                : `<button type="button" class="billing-badge is-unset btn-cycle-billing" title="Click to tag Warranty (W) or Customer Pay (CP)">+ Pay</button>`;
 
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
@@ -4655,10 +4655,10 @@
 
             const stageBilling = normalizeBillingTypeValue(r.billingType);
             const stageBillingBadge = stageBilling === 'Warranty'
-              ? `<button type="button" class="billing-badge is-warranty btn-stage-cycle-billing" title="Warranty — Click to switch to Customer Pay">🛡️ Warranty</button>`
+              ? `<button type="button" class="billing-badge is-warranty btn-stage-cycle-billing" title="Warranty — Click to switch to Customer Pay">W</button>`
               : stageBilling === 'Customer Pay'
-                ? `<button type="button" class="billing-badge is-customer-pay btn-stage-cycle-billing" title="Customer Pay — Click to clear">💳 Cust Pay</button>`
-                : `<button type="button" class="billing-badge is-unset btn-stage-cycle-billing" title="Tag Warranty or Customer Pay">+ Pay</button>`;
+                ? `<button type="button" class="billing-badge is-customer-pay btn-stage-cycle-billing" title="Customer Pay — Click to clear">CP</button>`
+                : `<button type="button" class="billing-badge is-unset btn-stage-cycle-billing" title="Tag Warranty (W) or Customer Pay (CP)">+ Pay</button>`;
 
             const statusOptionsHtml = STATUS_OPTIONS.map(
               opt => `<option value="${escapeHtml(opt)}" ${r.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`

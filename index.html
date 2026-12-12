@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Field Service Ticket & Revenue Tracker -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -2036,7 +2037,7 @@
           </div>
           <div class="dropzone-text">
             <strong>Drop Invoice Sheet to Sync Actual Revenue by Request ID</strong>
-            <span>Sums (Qty to Invoice × Sales Price Amount/Base) per Request ID</span>
+            <span>Sums (Qty to Invoice × Sales Price Amount/Base) &amp; sets Invoiced Y/N = Yes if Status is Invoiced/Closed</span>
           </div>
         </div>
         <div class="dropzone-actions">
@@ -2090,6 +2091,7 @@
               <th class="no-sort col-customer">Customer Name</th>
               <th class="no-sort num-col">Current Actual Rev</th>
               <th class="no-sort num-col">Summed Invoiced Total ($)</th>
+              <th class="no-sort" style="text-align:center;">Invoiced Y/N</th>
               <th class="no-sort" style="text-align:right; min-width:118px;">Action</th>
             </tr>
           </thead>
@@ -2769,15 +2771,16 @@
         techColMap: { requestNo: -1, resourceId: -1, workHours: -1 },
         techMatches: [],
         techUnmatchedCount: 0,
+        techUnmatchedSamples: [],
         techAlreadyCurrentCount: 0,
         showTechMappingBar: false,
-        // Invoiced / Actual Revenue Sync Dropzone State (Quantity to Invoice * Sales Price Amount/Currency Rate summed by Request ID)
+        // Invoiced / Actual Revenue Sync Dropzone State (Qty to Invoice * Sales Price Amount/Base summed by Request ID)
         invWorkbook: null,
         invFileName: '',
         invRawRows: [],
         invHeaders: [],
         invHeaderRowIdx: 0,
-        invColMap: { requestNo: -1, qtyToInvoice: -1, salesPrice: -1 },
+        invColMap: { requestNo: -1, qtyToInvoice: -1, salesPrice: -1, status: -1 },
         invMatches: [],
         invUnmatchedCount: 0,
         invUnmatchedSamples: [],
@@ -3744,16 +3747,28 @@
             });
           }
           const b = buckets.get(key);
-          b.totalJobs += 1;
           const exp = parseFloat(t.expectedRev) || 0;
-          b.projectedRev += exp;
+          const act = parseFloat(t.actualRev) || 0;
+          const isInv = normalizeInvoicedValue(t.invoiced, t.status) === 'Yes';
 
-          if (normalizeInvoicedValue(t.invoiced, t.status) === 'Yes') {
+          b.totalJobs += 1;
+          b.projectedRev += exp;
+          if (isInv) {
             b.invoicedJobs += 1;
             b.invoicedExpectedRev += exp;
-            b.historicalActualRev += parseFloat(t.actualRev) || 0;
+            b.historicalActualRev += act;
           }
         });
+
+        if (buckets.size === 0) {
+          els.monthlyTbody.innerHTML = `
+            <tr>
+              <td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">
+                No tickets in current view to summarize by Planned Finish month.
+              </td>
+            </tr>`;
+          return;
+        }
 
         const sortedKeys = Array.from(buckets.keys()).sort((a, b) => {
           if (a === '__UNSCHEDULED__') return 1;
@@ -3761,57 +3776,47 @@
           return a.localeCompare(b);
         });
 
-        if (sortedKeys.length === 0) {
-          els.monthlyTbody.innerHTML = `
-            <tr>
-              <td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">
-                No ticket data in current view to summarize by month.
-              </td>
-            </tr>`;
-          return;
-        }
-
-        let grandProjected = 0;
-        let grandHistorical = 0;
-        let grandInvoicedExp = 0;
         let grandJobs = 0;
         let grandInvJobs = 0;
+        let grandProjected = 0;
+        let grandInvoicedExp = 0;
+        let grandHistorical = 0;
 
         const rowsHtml = sortedKeys
-          .map(k => {
-            const b = buckets.get(k);
-            grandProjected += b.projectedRev;
-            grandHistorical += b.historicalActualRev;
-            grandInvoicedExp += b.invoicedExpectedRev;
+          .map(key => {
+            const b = buckets.get(key);
             grandJobs += b.totalJobs;
             grandInvJobs += b.invoicedJobs;
+            grandProjected += b.projectedRev;
+            grandInvoicedExp += b.invoicedExpectedRev;
+            grandHistorical += b.historicalActualRev;
 
             const variance = b.historicalActualRev - b.invoicedExpectedRev;
             const varClass = variance > 0 ? 'text-positive' : variance < 0 ? 'text-negative' : '';
             const ratio = b.projectedRev > 0 ? Math.min(100, Math.round((b.historicalActualRev / b.projectedRev) * 100)) : 0;
 
-            let badgeHtml = `<span class="period-pill period-unscheduled">No Date</span>`;
-            if (k !== '__UNSCHEDULED__') {
-              if (k < currentYM) {
-                badgeHtml = `<span class="period-pill period-past">Historical</span>`;
-              } else if (k === currentYM) {
-                badgeHtml = `<span class="period-pill period-current">Current Month</span>`;
-              } else {
-                badgeHtml = `<span class="period-pill period-future">Projected</span>`;
-              }
+            let horizonHtml = '';
+            if (key === '__UNSCHEDULED__') {
+              horizonHtml = `<span class="period-pill period-unscheduled">Unscheduled</span>`;
+            } else if (key < currentYM) {
+              horizonHtml = `<span class="period-pill period-past">Historical</span>`;
+            } else if (key === currentYM) {
+              horizonHtml = `<span class="period-pill period-current">Current Month</span>`;
+            } else {
+              horizonHtml = `<span class="period-pill period-future">Projected</span>`;
             }
 
             return `
               <tr>
-                <td style="font-weight:700;">${escapeHtml(formatMonthLabel(k))}</td>
-                <td>${badgeHtml}</td>
+                <td style="font-weight:600;">${escapeHtml(formatMonthLabel(key))}</td>
+                <td>${horizonHtml}</td>
                 <td class="num-col cell-mono">${b.totalJobs}</td>
                 <td class="num-col cell-mono">${b.invoicedJobs}</td>
                 <td class="num-col cell-mono">${formatCurrency(b.projectedRev)}</td>
                 <td class="num-col cell-mono text-positive">${formatCurrency(b.historicalActualRev)}</td>
                 <td class="num-col cell-mono ${varClass}">${(variance >= 0 ? '+' : '') + formatCurrency(variance)}</td>
                 <td style="text-align:right; white-space:nowrap;">
-                  <div class="rev-bar-track" title="${ratio}% of Projected Revenue Invoiced">
+                  <div class="rev-bar-track" title="${ratio}% of projected revenue invoiced">
                     <div class="rev-bar-fill" style="width:${ratio}%;"></div>
                   </div>
                   <span class="cell-mono" style="font-size:0.72rem; color:var(--text-secondary); margin-left:6px;">${ratio}%</span>
@@ -4442,7 +4447,7 @@
 
           headers.forEach((h, idx) => {
             if (usedCols.has(idx)) return;
-            const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+            const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (!norm) return;
 
             // Avoid matching generic "status" to "current scheduling status"
@@ -5336,7 +5341,7 @@
         const partialSyns = ['request', 'req'];
 
         headers.forEach((h, idx) => {
-          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           for (const syn of exactSyns) {
             if (norm === syn && bestRank < 4) {
@@ -5382,7 +5387,7 @@
       function findResourceIdColumnIndex(headers, aoa = [], headerRowIdx = 0) {
         const candidates = [];
         headers.forEach((h, idx) => {
-          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           if (/\btechnician\s+on\b|\btech\s+on\b|\bon\s*site\b|\bon\s*route\b|\bon\s*way\b/.test(norm)) return;
           if (norm === 'resource id description' || norm === 'resource description' || norm === 'resource name' || norm === 'employee name' || norm === 'technician name') {
@@ -5432,7 +5437,7 @@
         const partialSyns = ['work hour', 'hour', 'hrs'];
 
         headers.forEach((h, idx) => {
-          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           for (const syn of exactSyns) {
             if (norm === syn && bestRank < 4) {
@@ -5774,7 +5779,7 @@
 
       /* ======================================================================
          INVOICED / ACTUAL REVENUE SYNC DROPZONE
-         (SUM OF QUANTITY TO INVOICE * SALES PRICE AMOUNT/CURRENCY RATE BY REQUEST ID)
+         (SUM OF QTY TO INVOICE * SALES PRICE AMOUNT/BASE + INVOICED/CLOSED STATUS)
          ====================================================================== */
       function findQtyToInvoiceColumnIndex(headers) {
         let bestIdx = -1;
@@ -5783,7 +5788,7 @@
         const partialSyns = ['qty to inv', 'quantity to inv', 'qty', 'quantity'];
 
         headers.forEach((h, idx) => {
-          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           for (const syn of exactSyns) {
             if (norm === syn && bestRank < 4) {
@@ -5817,7 +5822,7 @@
         const partialSyns = ['sales price amount/base', 'sales price amount', 'sales price', 'unit price', 'price'];
 
         headers.forEach((h, idx) => {
-          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           for (const syn of exactSyns) {
             if (norm === syn && bestRank < 4) {
@@ -5835,6 +5840,47 @@
         return bestIdx;
       }
 
+      function findInvoiceStatusColumnIndex(headers) {
+        let bestIdx = -1;
+        let bestRank = 0;
+        const exactSyns = ['status', 'invoice status', 'line status', 'order status', 'state'];
+        const partialSyns = ['status', 'state'];
+
+        headers.forEach((h, idx) => {
+          const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#\/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!norm) return;
+          for (const syn of exactSyns) {
+            if (norm === syn && bestRank < 4) {
+              bestRank = 4;
+              bestIdx = idx;
+            }
+          }
+          for (const syn of partialSyns) {
+            if (norm.includes(syn) && bestRank < 3) {
+              bestRank = 3;
+              bestIdx = idx;
+            }
+          }
+        });
+        return bestIdx;
+      }
+
+      function isInvoiceStatusInvoicedClosed(rawVal) {
+        const s = String(rawVal ?? '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, ' ');
+        if (!s) return false;
+        return (
+          s === 'invoiced/closed' ||
+          s === 'invoiced / closed' ||
+          s === 'invoiced-closed' ||
+          s === 'invoiced' ||
+          s === 'closed' ||
+          (s.includes('invoic') && s.includes('clos'))
+        );
+      }
+
       function renderInvMappingControls() {
         const bar = els.invMappingBar;
         if (!bar) return;
@@ -5844,7 +5890,8 @@
         const fields = [
           { key: 'requestNo', label: 'Request ID / No Column' },
           { key: 'qtyToInvoice', label: 'Qty to Invoice Column' },
-          { key: 'salesPrice', label: 'Sales Price Amount/Base Column' }
+          { key: 'salesPrice', label: 'Sales Price Amount/Base Column' },
+          { key: 'status', label: 'Status Column (Invoiced/Closed → Yes)' }
         ];
 
         const itemsHtml = fields
@@ -5872,7 +5919,7 @@
         bar.innerHTML = `
           <div class="mapping-bar-header">
             <span><strong>Invoice Sheet Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
-            <span>Computes Σ (Qty to Invoice × Sales Price Amount/Base) per Request ID</span>
+            <span>Computes Σ (Qty to Invoice × Sales Price Amount/Base) &amp; sets Invoiced Y/N = Yes when Status is Invoiced/Closed</span>
           </div>
           ${itemsHtml}`;
       }
@@ -5883,7 +5930,9 @@
         const reqIdx = state.invColMap.requestNo;
         const qtyIdx = state.invColMap.qtyToInvoice;
         const priceIdx = state.invColMap.salesPrice;
+        const statusIdx = state.invColMap.status;
         const hasCalcCols = reqIdx >= 0 && qtyIdx >= 0 && priceIdx >= 0;
+        const hasStatusCol = statusIdx !== undefined && statusIdx >= 0;
 
         const ticketsByReq = new Map();
         state.tickets.forEach(t => {
@@ -5897,17 +5946,19 @@
         const unmatchedSamples = new Set();
         let unmatched = 0;
 
-        if (hasCalcCols) {
+        if (reqIdx >= 0 && (hasCalcCols || hasStatusCol)) {
           for (let r = startRow; r < aoa.length; r++) {
             const row = aoa[r] || [];
             const formattedReq = formatRequestNo(row[reqIdx]);
             if (!formattedReq) continue;
 
-            const qty = parseNumericQuantity(row[qtyIdx]);
-            const unitPrice = parseCurrencyInput(row[priceIdx]);
+            const qty = qtyIdx >= 0 ? parseNumericQuantity(row[qtyIdx]) : 0;
+            const unitPrice = priceIdx >= 0 ? parseCurrencyInput(row[priceIdx]) : 0;
             const lineTotal = qty * unitPrice;
+            const rawStatus = hasStatusCol ? String(row[statusIdx] ?? '').trim() : '';
+            const rowIsInvoicedClosed = hasStatusCol && isInvoiceStatusInvoicedClosed(rawStatus);
 
-            if (qty === 0 && unitPrice === 0) continue;
+            if (qty === 0 && unitPrice === 0 && !rowIsInvoicedClosed) continue;
 
             const key = formattedReq.toLowerCase();
             if (!ticketsByReq.has(key)) {
@@ -5920,12 +5971,22 @@
               incomingByReq.set(key, {
                 formattedReq,
                 totalInvoiced: 0,
-                lineCount: 0
+                lineCount: 0,
+                hasAmountData: false,
+                markInvoicedYes: false,
+                matchedStatusLabel: ''
               });
             }
             const agg = incomingByReq.get(key);
-            agg.totalInvoiced += lineTotal;
-            agg.lineCount += 1;
+            if (hasCalcCols && (qty !== 0 || unitPrice !== 0)) {
+              agg.totalInvoiced += lineTotal;
+              agg.lineCount += 1;
+              agg.hasAmountData = true;
+            }
+            if (rowIsInvoicedClosed) {
+              agg.markInvoicedYes = true;
+              if (!agg.matchedStatusLabel) agg.matchedStatusLabel = rawStatus;
+            }
           }
         }
 
@@ -5937,7 +5998,14 @@
           const matchedTickets = ticketsByReq.get(reqKey) || [];
           matchedTickets.forEach(ticket => {
             const currentActual = parseCurrencyInput(ticket.actualRev);
-            if (Math.abs(currentActual - cleanTotal) < 0.005) {
+            const targetActual = entry.hasAmountData ? cleanTotal : currentActual;
+            const revChanged = entry.hasAmountData && Math.abs(currentActual - targetActual) >= 0.005;
+
+            const currentInv = normalizeInvoicedValue(ticket.invoiced, ticket.status);
+            const targetInv = entry.markInvoicedYes ? 'Yes' : currentInv;
+            const invChanged = entry.markInvoicedYes && currentInv !== 'Yes';
+
+            if (!revChanged && !invChanged) {
               alreadyCurrent++;
               return;
             }
@@ -5949,7 +6017,12 @@
               requestNo: formatRequestNo(ticket.requestNo) || entry.formattedReq,
               customer: ticket.customer || '',
               currentActualRev: currentActual,
-              newActualRev: cleanTotal,
+              newActualRev: targetActual,
+              revChanged,
+              currentInvoiced: currentInv,
+              newInvoiced: targetInv,
+              invChanged,
+              matchedStatusLabel: entry.matchedStatusLabel,
               lineCount: entry.lineCount
             });
           });
@@ -5988,13 +6061,14 @@
           const reqColName = state.invColMap.requestNo >= 0 ? `Col ${state.invColMap.requestNo + 1} (${state.invHeaders[state.invColMap.requestNo] || 'Blank'})` : 'Unmapped';
           const qtyColName = state.invColMap.qtyToInvoice >= 0 ? `Col ${state.invColMap.qtyToInvoice + 1} (${state.invHeaders[state.invColMap.qtyToInvoice] || 'Blank'})` : 'Unmapped';
           const priceColName = state.invColMap.salesPrice >= 0 ? `Col ${state.invColMap.salesPrice + 1} (${state.invHeaders[state.invColMap.salesPrice] || 'Blank'})` : 'Unmapped';
-          const diagMsg = `Mapped: Request = ${reqColName} • Qty = ${qtyColName} • Sales Price/Rate = ${priceColName}`;
+          const statusColName = state.invColMap.status >= 0 ? `Col ${state.invColMap.status + 1} (${state.invHeaders[state.invColMap.status] || 'Blank'})` : 'Unmapped';
+          const diagMsg = `Mapped: Request = ${reqColName} • Qty = ${qtyColName} • Price = ${priceColName} • Status = ${statusColName}`;
 
           els.invStagingTbody.innerHTML = `
             <tr>
-              <td colspan="7" style="text-align:center; padding:14px; color:var(--text-muted); line-height:1.5;">
+              <td colspan="8" style="text-align:center; padding:14px; color:var(--text-muted); line-height:1.5;">
                 <div>${state.invAlreadyCurrentCount > 0 || state.invUnmatchedCount > 0
-                  ? `No new Actual Revenue changes needed (${notes.join(', ')}).`
+                  ? `No new Actual Revenue or Invoiced Y/N changes needed (${notes.join(', ')}).`
                   : 'No matching Request IDs found between this invoice sheet and your active tickets.'}</div>
                 <div style="font-size:0.72rem; color:#94a3b8; margin-top:4px; font-family:var(--font-mono);">${escapeHtml(diagMsg)}</div>
               </td>
@@ -6007,6 +6081,9 @@
             const linePill = r.lineCount > 1
               ? `<span class="dup-badge" style="background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.4); color:#7dd3fc;" title="Summed across ${r.lineCount} invoice lines for ${escapeHtml(r.requestNo)}">${r.lineCount} lines</span>`
               : '';
+            const invPill = r.invChanged
+              ? `<span class="invoiced-toggle-btn invoiced-Yes" style="cursor:default;" title="Status '${escapeHtml(r.matchedStatusLabel)}' sets Invoiced Y/N to Yes">${escapeHtml(r.currentInvoiced)} → Yes</span>`
+              : `<span style="color:var(--text-secondary); font-size:0.76rem;">${escapeHtml(r.newInvoiced)}</span>`;
             return `
               <tr data-inv-match-id="${escapeHtml(r.invMatchId)}">
                 <td style="text-align:center;">
@@ -6018,12 +6095,13 @@
                 <td class="num-col"><span class="cell-mono" style="color:var(--text-secondary);">${formatCurrency(r.currentActualRev)}</span></td>
                 <td class="num-col">
                   <div style="display:inline-flex; align-items:center; justify-content:flex-end; gap:5px;">
-                    <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-inv-field="newActualRev" value="${Number(r.newActualRev || 0).toFixed(2)}" style="color:#34d399; font-weight:700; min-width:96px;" />
+                    <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-inv-field="newActualRev" value="${Number(r.newActualRev || 0).toFixed(2)}" style="${r.revChanged ? 'color:#34d399; font-weight:700;' : 'color:var(--text-secondary);'} min-width:96px;" />
                     ${linePill}
                   </div>
                 </td>
+                <td style="text-align:center;">${invPill}</td>
                 <td style="text-align:right; white-space:nowrap;">
-                  <button type="button" class="btn-authorize btn-apply-single-inv" title="Update Actual Revenue on ticket ${escapeHtml(r.ticketNo)}">
+                  <button type="button" class="btn-authorize btn-apply-single-inv" title="Update Actual Revenue & Invoiced Y/N on ticket ${escapeHtml(r.ticketNo)}">
                     ↻ Update
                   </button>
                   <button type="button" class="btn btn-danger-ghost btn-discard-single-inv" title="Dismiss" style="padding:4px 6px;">✕</button>
@@ -6052,7 +6130,12 @@
 
           const ticket = state.tickets.find(t => t.id === item.ticketId);
           if (ticket) {
-            ticket.actualRev = parseCurrencyInput(item.newActualRev);
+            if (item.revChanged || Math.abs(parseCurrencyInput(ticket.actualRev) - parseCurrencyInput(item.newActualRev)) >= 0.005) {
+              ticket.actualRev = parseCurrencyInput(item.newActualRev);
+            }
+            if (item.invChanged || item.newInvoiced === 'Yes') {
+              ticket.invoiced = 'Yes';
+            }
             updatedCount++;
           }
         });
@@ -6060,7 +6143,7 @@
         if (updatedCount > 0) {
           saveState();
           renderTable();
-          showToast(`Updated Actual Revenue on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
+          showToast(`Updated Actual Revenue & Invoiced status on ${updatedCount} existing ticket${updatedCount === 1 ? '' : 's'}.`, 'success');
         }
 
         state.invMatches = remaining;
@@ -6083,7 +6166,7 @@
           const row = aoa[r] || [];
           const hasReqAndInvoiceCols =
             row.some(c => /request\s*(id|no|#)/i.test(String(c || ''))) &&
-            row.some(c => /quantity\s*to\s*invoice|sales\s*price/i.test(String(c || '')));
+            row.some(c => /qty\s*to\s*invoice|quantity\s*to\s*invoice|sales\s*price|status/i.test(String(c || '')));
           if (hasReqAndInvoiceCols) {
             bestIdx = r;
             break;
@@ -6098,14 +6181,16 @@
         const reqIdx = findRequestIdColumnIndex(state.invHeaders, aoa, state.invHeaderRowIdx);
         const qtyIdx = findQtyToInvoiceColumnIndex(state.invHeaders);
         const priceIdx = findSalesPriceRateColumnIndex(state.invHeaders);
+        const statusIdx = findInvoiceStatusColumnIndex(state.invHeaders);
 
         state.invColMap = {
           requestNo: reqIdx,
           qtyToInvoice: qtyIdx,
-          salesPrice: priceIdx
+          salesPrice: priceIdx,
+          status: statusIdx
         };
 
-        if (reqIdx < 0 || qtyIdx < 0 || priceIdx < 0) {
+        if (reqIdx < 0 || (qtyIdx < 0 && priceIdx < 0 && statusIdx < 0)) {
           state.showInvMappingBar = true;
         }
 
@@ -7308,3 +7393,4 @@
   </script>
 </body>
 </html>
+<!-- End of Field Service Ticket & Revenue Tracker -->

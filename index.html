@@ -2370,7 +2370,7 @@
         </div>
       </div>
 
-      <div class="dropzone-bar dropzone-inv" id="invDropzone" tabindex="0" role="button" aria-label="Request Task Sales">
+      <div class="dropzone-bar dropzone-inv" id="invDropzone" tabindex="0" role="button" aria-label="Customer Order Lines">
         <div class="dropzone-info">
           <div class="dropzone-icon inv-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2378,7 +2378,7 @@
             </svg>
           </div>
           <div class="dropzone-text">
-            <strong>Request Task Sales</strong>
+            <strong>Customer Order Lines</strong>
             <span>Sums (Qty to Invoice × Sales Price Amount/Base) &amp; sets Invoiced Y/N = Yes if Status is Invoiced/Closed</span>
           </div>
         </div>
@@ -6659,7 +6659,7 @@
 
         bar.innerHTML = `
           <div class="mapping-bar-header">
-            <span><strong>Request Task Sales Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
+            <span><strong>Customer Order Lines Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
             <span>Computes Σ (Qty to Invoice × Sales Price Amount/Base) &amp; sets Invoiced Y/N = Yes when Status is Invoiced/Closed</span>
           </div>
           ${itemsHtml}`;
@@ -6896,7 +6896,7 @@
 
       function loadInvWorksheetData(aoa) {
         if (!Array.isArray(aoa) || aoa.length === 0) {
-          showToast('Request Task Sales spreadsheet appears empty.', 'warning');
+          showToast('Customer Order Lines spreadsheet appears empty.', 'warning');
           return;
         }
         state.invRawRows = aoa;
@@ -6975,8 +6975,8 @@
               showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
             }
           } catch (err) {
-            console.error('Request Task Sales spreadsheet parse error:', err);
-            showToast('Could not parse Request Task Sales spreadsheet. Verify format and try again.', 'warning');
+            console.error('Customer Order Lines spreadsheet parse error:', err);
+            showToast('Could not parse Customer Order Lines spreadsheet. Verify format and try again.', 'warning');
           }
         };
         reader.readAsArrayBuffer(file);

@@ -2518,7 +2518,7 @@
         ticketNo: ['ticket', 'ticket #', 'ticket no', 'ticket number', 'wo', 'work order', 'job #', 'job no', 'case', 'id'],
         truckDown: ['truck down', 'unit down', 'vor', 'vehicle off road', 'down', 'emergency', 'breakdown'],
         requestNo: ['request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
-        billingType: ['warranty', 'customer pay', 'pay type', 'billing type', 'bill type', 'charge type', 'payment type', 'coverage', 'warranty / customer pay', 'warranty/customer pay'],
+        billingType: ['in warranty', 'in warranty status', 'warranty', 'customer pay', 'pay type', 'billing type', 'bill type', 'charge type', 'payment type', 'coverage', 'warranty / customer pay', 'warranty/customer pay'],
         customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
         tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
         techHours: [],
@@ -2849,13 +2849,17 @@
         return s === 'y' || s === 'yes' || s === 'true' || s === '1' || s === 'truck down' || s === 'down' || s === 'vor';
       }
 
-      function normalizeBillingTypeValue(val) {
-        if (val === null || val === undefined) return '';
+      function normalizeBillingTypeValue(val, defaultToCustomerPay = false) {
+        if (val === true || val === 1) return 'Warranty';
+        if (val === false || val === 0) return 'Customer Pay';
+        if (val === null || val === undefined) return defaultToCustomerPay ? 'Customer Pay' : '';
         const s = String(val).trim().toLowerCase().replace(/\s+/g, ' ');
-        if (!s || s === '-' || s === '—' || s === 'n/a' || s === 'none') return '';
-        if (s === 'w' || s.includes('warr')) return 'Warranty';
-        if (s === 'cp' || s === 'c/p' || s.includes('cust') || s.includes('billable') || s === 'pay' || s === 'cod') return 'Customer Pay';
-        return '';
+        if (!s || s === '-' || s === '—' || s === 'n/a' || s === 'none') {
+          return defaultToCustomerPay ? 'Customer Pay' : '';
+        }
+        if (s === 'y' || s === 'yes' || s === 'true' || s === '1' || s === 'w' || s.includes('warr')) return 'Warranty';
+        if (s === 'n' || s === 'no' || s === 'false' || s === '0' || s === 'cp' || s === 'c/p' || s.includes('cust') || s.includes('billable') || s === 'pay' || s === 'cod') return 'Customer Pay';
+        return defaultToCustomerPay ? 'Customer Pay' : '';
       }
 
       function showToast(message, type = 'info', actionLabel = null, onAction = null) {
@@ -4082,7 +4086,10 @@
           const ticketNo = cleanIdString(getVal('ticketNo'));
           const truckDown = normalizeTruckDownValue(getVal('truckDown'));
           const requestNo = formatRequestNo(getVal('requestNo'));
-          const billingType = normalizeBillingTypeValue(getVal('billingType'));
+          const hasBillingCol = map.billingType !== undefined && map.billingType >= 0;
+          const billingType = hasBillingCol
+            ? normalizeBillingTypeValue(getVal('billingType'), true)
+            : '';
           const customer = String(getVal('customer') || '').trim();
           const tech = String(getVal('tech') || '').trim();
           const rawTechHours = getVal('techHours');

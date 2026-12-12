@@ -1045,6 +1045,12 @@
       color: #38bdf8;
       border-color: rgba(56, 189, 248, 0.35);
     }
+    .status-Ready-for-Scheduling {
+      background-color: rgba(20, 184, 166, 0.18);
+      color: #2dd4bf;
+      border-color: rgba(20, 184, 166, 0.4);
+    }
+    .status-Technician-Scheduled,
     .status-Scheduled {
       background-color: rgba(99, 102, 241, 0.18);
       color: #818cf8;
@@ -1060,6 +1066,7 @@
       color: #fb923c;
       border-color: rgba(249, 115, 22, 0.38);
     }
+    .status-Job-Completed,
     .status-Completed {
       background-color: rgba(16, 185, 129, 0.18);
       color: #34d399;
@@ -1958,9 +1965,12 @@
           <label for="inStatus">Job Status</label>
           <select id="inStatus" class="field-input">
             <option value="Open">Open</option>
+            <option value="Ready for Scheduling">Ready for Scheduling</option>
+            <option value="Technician Scheduled">Technician Scheduled</option>
             <option value="Scheduled">Scheduled</option>
             <option value="In Progress">In Progress</option>
             <option value="Pending Parts">Pending Parts</option>
+            <option value="Job Completed">Job Completed</option>
             <option value="Completed">Completed</option>
             <option value="Invoiced">Invoiced</option>
             <option value="Cancelled">Cancelled</option>
@@ -2008,9 +2018,12 @@
         <option value="ALL">All Statuses</option>
         <option value="ACTIVE_ONLY">All Active (Exclude Completed/Cancelled)</option>
         <option value="Open">Open</option>
+        <option value="Ready for Scheduling">Ready for Scheduling</option>
+        <option value="Technician Scheduled">Technician Scheduled</option>
         <option value="Scheduled">Scheduled</option>
         <option value="In Progress">In Progress</option>
         <option value="Pending Parts">Pending Parts</option>
+        <option value="Job Completed">Job Completed</option>
         <option value="Completed">Completed</option>
         <option value="Invoiced">Invoiced</option>
         <option value="Cancelled">Cancelled</option>
@@ -2240,9 +2253,12 @@
 
       const STATUS_OPTIONS = [
         'Open',
+        'Ready for Scheduling',
+        'Technician Scheduled',
         'Scheduled',
         'In Progress',
         'Pending Parts',
+        'Job Completed',
         'Completed',
         'Invoiced',
         'Cancelled'
@@ -2573,12 +2589,14 @@
 
       function normalizeStatusValue(val) {
         if (!val) return 'Open';
-        const s = String(val).trim().toLowerCase();
+        const s = String(val).trim().toLowerCase().replace(/\s+/g, ' ');
         if (s.includes('invoic') || s.includes('bill')) return 'Invoiced';
+        if (s.includes('job completed') || s.includes('job complete')) return 'Job Completed';
         if (s.includes('complet') || s.includes('done') || s.includes('clos') || s.includes('finish')) return 'Completed';
         if (s.includes('part') || s.includes('hold') || s.includes('wait')) return 'Pending Parts';
         if (s.includes('prog') || s.includes('active') || s.includes('work') || s.includes('site')) return 'In Progress';
-        if (s.includes('ready for sched') || s.includes('ready to sched')) return 'Open';
+        if (s.includes('ready for sched') || s.includes('ready to sched')) return 'Ready for Scheduling';
+        if (s.includes('technician sched') || s.includes('tech sched')) return 'Technician Scheduled';
         if (s.includes('sched') || s.includes('dispatch') || s.includes('assign')) return 'Scheduled';
         if (s.includes('cancel') || s.includes('void')) return 'Cancelled';
         return 'Open';
@@ -2588,9 +2606,9 @@
         if (rawSchedVal === null || rawSchedVal === undefined) return null;
         const s = String(rawSchedVal).trim().toLowerCase().replace(/\s+/g, ' ');
         if (!s || s === '-' || s === '—' || s === 'n/a' || s === 'none' || s === 'null') return null;
-        if (s.includes('job completed') || s.includes('job complete') || s.includes('complet') || s.includes('done') || s.includes('finish')) return 'Completed';
-        if (s.includes('technician scheduled') || s.includes('tech scheduled') || s.includes('dispatch') || s.includes('assign')) return 'Scheduled';
-        if (s.includes('ready for scheduling') || s.includes('ready to schedule') || s.includes('ready for sched') || s.includes('unscheduled')) return 'Open';
+        if (s.includes('job completed') || s.includes('job complete') || s.includes('complet') || s.includes('done') || s.includes('finish')) return 'Job Completed';
+        if (s.includes('technician scheduled') || s.includes('tech scheduled') || s.includes('dispatch') || s.includes('assign')) return 'Technician Scheduled';
+        if (s.includes('ready for scheduling') || s.includes('ready to schedule') || s.includes('ready for sched') || s.includes('unscheduled')) return 'Ready for Scheduling';
         return normalizeStatusValue(rawSchedVal);
       }
 
@@ -2902,7 +2920,7 @@
 
         if (excludeCol !== 'status') {
           if (statusFilter === 'ACTIVE_ONLY') {
-            if (ticket.status === 'Completed' || ticket.status === 'Invoiced' || ticket.status === 'Cancelled') {
+            if (ticket.status === 'Completed' || ticket.status === 'Job Completed' || ticket.status === 'Invoiced' || ticket.status === 'Cancelled') {
               return false;
             }
           } else if (statusFilter !== 'ALL' && ticket.status !== statusFilter) {
@@ -2968,10 +2986,10 @@
       function updateKPIs(visibleRows) {
         const total = visibleRows.length;
         const activeCount = visibleRows.filter(
-          t => t.status !== 'Completed' && t.status !== 'Invoiced' && t.status !== 'Cancelled'
+          t => t.status !== 'Completed' && t.status !== 'Job Completed' && t.status !== 'Invoiced' && t.status !== 'Cancelled'
         ).length;
         const doneCount = visibleRows.filter(
-          t => t.status === 'Completed' || t.status === 'Invoiced'
+          t => t.status === 'Completed' || t.status === 'Job Completed' || t.status === 'Invoiced'
         ).length;
 
         const invoicedRows = visibleRows.filter(
@@ -3382,7 +3400,7 @@
 
         els.tbody.innerHTML = rows
           .map(t => {
-            const isClosed = t.status === 'Completed' || t.status === 'Invoiced' || t.status === 'Cancelled';
+            const isClosed = t.status === 'Completed' || t.status === 'Job Completed' || t.status === 'Invoiced' || t.status === 'Cancelled';
             const isOverdue = !isClosed && t.plannedFinish && t.plannedFinish < today;
             const refResponseDate = t.lastResponse || t.dateCreated;
             const daysSinceResponse = getDaysSinceISO(refResponseDate, today);

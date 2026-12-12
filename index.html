@@ -2016,7 +2016,7 @@
           </div>
           <div class="dropzone-text">
             <strong>Drop Dispatch Sheet to Sync Technician &amp; Hours by Request No</strong>
-            <span>Maps "Resource ID" → Tech first name &amp; sums "Work Hours" per Request No</span>
+            <span>Maps "Resource ID Description" → Tech first name &amp; sums "Work Hours" per Request No</span>
           </div>
         </div>
         <div class="dropzone-actions">
@@ -2036,7 +2036,7 @@
           </div>
           <div class="dropzone-text">
             <strong>Drop Invoice Sheet to Sync Actual Revenue by Request ID</strong>
-            <span>Sums (Quantity to Invoice × Sales Price Amount/Currency Rate) per Request ID</span>
+            <span>Sums (Qty to Invoice × Sales Price Amount/Base) per Request ID</span>
           </div>
         </div>
         <div class="dropzone-actions">
@@ -5189,7 +5189,9 @@
           const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
           if (/\btechnician\s+on\b|\btech\s+on\b|\bon\s*site\b|\bon\s*route\b|\bon\s*way\b/.test(norm)) return;
-          if (norm === 'resource description' || norm === 'resource name' || norm === 'employee name' || norm === 'technician name') {
+          if (norm === 'resource id description' || norm === 'resource description' || norm === 'resource name' || norm === 'employee name' || norm === 'technician name') {
+            candidates.push({ idx, rank: 6 });
+          } else if (norm.includes('resource id description') || norm.includes('resource description')) {
             candidates.push({ idx, rank: 5 });
           } else if (norm === 'resource id' || norm === 'resourceid') {
             candidates.push({ idx, rank: 4 });
@@ -5201,7 +5203,12 @@
         if (candidates.length === 0) return -1;
         candidates.sort((a, b) => b.rank - a.rank);
 
-        // Prefer a candidate column whose sample data values contain alphabetic technician names rather than numeric codes or Yes/No flags
+        // If an explicit "Resource ID Description" header is present, prioritize it directly
+        if (candidates[0].rank >= 5) {
+          return candidates[0].idx;
+        }
+
+        // Otherwise prefer a candidate column whose sample data values contain alphabetic technician names rather than numeric codes or Yes/No flags
         const maxSampleRow = Math.min(aoa.length, headerRowIdx + 25);
         for (const cand of candidates) {
           let alphaSamples = 0;
@@ -5255,7 +5262,7 @@
 
         const fields = [
           { key: 'requestNo', label: 'Request ID / No Column' },
-          { key: 'resourceId', label: 'Resource / Technician Column' },
+          { key: 'resourceId', label: 'Resource ID Description Column' },
           { key: 'workHours', label: 'Work Hours Column (Summed)' }
         ];
 
@@ -5609,8 +5616,8 @@
       function findQtyToInvoiceColumnIndex(headers) {
         let bestIdx = -1;
         let bestRank = 0;
-        const exactSyns = ['quantity to invoice', 'qty to invoice', 'invoiced quantity', 'invoiced qty', 'invoice quantity', 'invoice qty', 'quantity', 'qty'];
-        const partialSyns = ['quantity to inv', 'qty to inv', 'quantity', 'qty'];
+        const exactSyns = ['qty to invoice', 'quantity to invoice', 'invoiced qty', 'invoiced quantity', 'invoice qty', 'invoice quantity', 'qty', 'quantity'];
+        const partialSyns = ['qty to inv', 'quantity to inv', 'qty', 'quantity'];
 
         headers.forEach((h, idx) => {
           const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -5635,15 +5642,16 @@
         let bestIdx = -1;
         let bestRank = 0;
         const exactSyns = [
+          'sales price amount/base',
+          'sales price amount / base',
           'sales price amount/currency rate',
           'sales price amount / currency rate',
           'sales price amount',
           'sales price',
-          'currency rate',
           'unit price',
           'price'
         ];
-        const partialSyns = ['sales price amount', 'sales price', 'currency rate', 'unit price', 'price'];
+        const partialSyns = ['sales price amount/base', 'sales price amount', 'sales price', 'unit price', 'price'];
 
         headers.forEach((h, idx) => {
           const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -5672,8 +5680,8 @@
 
         const fields = [
           { key: 'requestNo', label: 'Request ID / No Column' },
-          { key: 'qtyToInvoice', label: 'Quantity to Invoice Column' },
-          { key: 'salesPrice', label: 'Sales Price Amount/Currency Rate Column' }
+          { key: 'qtyToInvoice', label: 'Qty to Invoice Column' },
+          { key: 'salesPrice', label: 'Sales Price Amount/Base Column' }
         ];
 
         const itemsHtml = fields
@@ -5701,7 +5709,7 @@
         bar.innerHTML = `
           <div class="mapping-bar-header">
             <span><strong>Invoice Sheet Column Mapping</strong> — Detected header on row ${state.invHeaderRowIdx + 1}:</span>
-            <span>Computes Σ (Quantity to Invoice × Sales Price Amount/Currency Rate) per Request ID</span>
+            <span>Computes Σ (Qty to Invoice × Sales Price Amount/Base) per Request ID</span>
           </div>
           ${itemsHtml}`;
       }

@@ -3859,10 +3859,13 @@
         const incomingStatus = normalizeStatusValue(stagedRow.status);
         const existingResp = normalizeDateValue(existingTicket.lastResponse) || normalizeDateValue(existingTicket.dateCreated) || '';
         const incomingResp = normalizeDateValue(stagedRow.lastResponse) || '';
+        const existingTruckDown = Boolean(existingTicket.truckDown);
+        const incomingTruckDown = Boolean(stagedRow.truckDown);
 
         const statusChanged = incomingStatus !== existingStatus;
         const responseChanged = Boolean(incomingResp) && incomingResp !== existingResp;
-        return statusChanged || responseChanged;
+        const truckDownChanged = incomingTruckDown !== existingTruckDown;
+        return statusChanged || responseChanged || truckDownChanged;
       }
 
       function renderStagingTable() {
@@ -3884,10 +3887,98 @@
             <tr>
               <td colspan="15" style="text-align:center; padding:18px; color:var(--text-muted);">
                 ${state.stagingSkippedUnchanged > 0
-                  ? `No new tickets or Status / Last Response updates found (${state.stagingSkippedUnchanged} unchanged duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} skipped).`
+                  ? `No new tickets or Status / Last Response / Truck Down updates found (${state.stagingSkippedUnchanged} unchanged duplicate${state.stagingSkippedUnchanged === 1 ? '' : 's'} skipped).`
                   : 'All staged lines have been authorized or removed.'}
               </td>
             </tr>`;
+          return;
+        }
+
+        els.stagingTbody.innerHTML = rows
+          .map(r => {
+            const existingMatch = findMatchingTicketInLedger(r);
+            const isDup = Boolean(existingMatch);
+            const invoicedVal = normalizeInvoicedValue(r.invoiced, r.status);
+            const isTD = Boolean(r.truckDown);
+            const tdDays = getDaysSinceISO(r.dateCreated, today);
+            const tdDaysTxt = tdDays !== null ? `${tdDays}d` : '0d';
+            const tdBadge = isTD
+              ? `<button type="button" class="truck-down-badge is-down btn-stage-toggle-td" title="Truck Down (${tdDaysTxt}) — Click to toggle">🚚 ${tdDaysTxt}</button>`
+              : `<button type="button" class="truck-down-badge is-normal btn-stage-toggle-td" title="Flag as Truck Down">+ TD</button>`;
+
+            const statusOptionsHtml = STATUS_OPTIONS.map(
+              opt => `<option value="${escapeHtml(opt)}" ${r.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
+            ).join('');
+
+            return `
+              <tr data-stage-id="${escapeHtml(r.stageId)}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="staging-checkbox stage-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select row" />
+                </td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:4px;">
+                    <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Req'd" style="min-width:80px;" />
+                    ${tdBadge}
+                    ${isDup ? '<span class="dup-badge" title="Matches existing ticket — authorizing will update Status, Last Response & Truck Down">UPDATE</span>' : ''}
+                  </div>
+                </td>
+                <td><input type="text" class="cell-edit cell-mono" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" style="min-width:88px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer..." style="min-width:130px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:72px;" /></td>
+                <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" style="min-width:68px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Agent" style="max-width:105px;" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="plannedFinish" value="${escapeHtml(r.plannedFinish)}" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="lastResponse" value="${escapeHtml(r.lastResponse || '')}" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="expectedRev" value="${Number(r.expectedRev || 0).toFixed(2)}" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="actualRev" value="${Number(r.actualRev || 0).toFixed(2)}" /></td>
+                <td>
+                  <select class="cell-edit" data-stage-field="status" style="min-width:110px;">
+                    ${statusOptionsHtml}
+                  </select>
+                </td>
+                <td style="text-align:center;">
+                  <button type="button" class="invoiced-toggle-btn invoiced-${invoicedVal} btn-stage-toggle-invoiced" title="Click to toggle Yes / No">
+                    ${invoicedVal}
+                  </button>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="btn-authorize btn-authorize-single" title="${isDup ? 'Update Status, Last Response & Truck Down on existing ticket' : 'Authorize and add this line to your active ticket list'}">${isDup ? '↻ Update' : '✓ Authorize'}</button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard staged line">✕</button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function applyStagedRowUpdateToExisting(existingTicket, stagedRow) {
+        const nextStatus = normalizeStatusValue(stagedRow.status);
+        const nextResponse = normalizeDateValue(stagedRow.lastResponse) || getTodayISO();
+        existingTicket.status = nextStatus;
+        existingTicket.lastResponse = nextResponse;
+        existingTicket.truckDown = Boolean(stagedRow.truckDown);
+        if (nextStatus === 'Invoiced') {
+          existingTicket.invoiced = 'Yes';
+        }
+      }
+
+      function authorizeStagedRow(stageId) {
+        const idx = state.stagingRows.findIndex(r => r.stageId === stageId);
+        if (idx === -1) return;
+        const row = state.stagingRows[idx];
+
+        const existingMatch = findMatchingTicketInLedger(row);
+        if (existingMatch) {
+          applyStagedRowUpdateToExisting(existingMatch, row);
+          saveState();
+          renderTable();
+
+          state.stagingRows.splice(idx, 1);
+          renderStagingTable();
+          if (state.stagingRows.length === 0) {
+            els.stagingPanel.classList.remove('open');
+          }
+          showToast(`Updated Status, Last Response & Truck Down for existing ticket ${existingMatch.ticketNo}.`, 'success');
           return;
         }
 
@@ -4081,7 +4172,7 @@
         if (addedCount > 0 || updatedCount > 0) {
           const parts = [];
           if (addedCount > 0) parts.push(`added ${addedCount} new`);
-          if (updatedCount > 0) parts.push(`updated ${updatedCount} existing (Status & Last Response)`);
+          if (updatedCount > 0) parts.push(`updated ${updatedCount} existing (Status, Last Response & Truck Down)`);
           if (skippedCount > 0) parts.push(`${skippedCount} skipped missing Ticket # or Customer`);
           showToast(`Processed staged rows: ${parts.join(', ')}.`, 'success');
         } else if (skippedCount > 0) {

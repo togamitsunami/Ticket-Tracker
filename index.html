@@ -2710,10 +2710,10 @@
       const HEADER_SYNONYMS = {
         ticketNo: ['ticket', 'ticket #', 'ticket no', 'ticket number', 'wo', 'work order', 'job #', 'job no', 'case', 'id'],
         truckDown: ['truck down', 'unit down', 'vor', 'vehicle off road', 'down', 'emergency', 'breakdown'],
-        requestNo: ['request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
+        requestNo: ['request id', 'requestid', 'request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
         billingType: ['in warranty', 'in warranty status', 'warranty', 'customer pay', 'pay type', 'billing type', 'bill type', 'charge type', 'payment type', 'coverage', 'warranty / customer pay', 'warranty/customer pay'],
         customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
-        tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
+        tech: ['resource description', 'resource name', 'employee name', 'tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
         techHours: [],
         owner: ['agent', 'agent name', 'assigned agent', 'owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
         dateCreated: ['created time', 'created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
@@ -4994,20 +4994,63 @@
       /* ======================================================================
          TECHNICIAN & WORK HOURS SYNC DROPZONE (RESOURCE ID & SUMMED WORK HOURS BY REQUEST NO)
          ====================================================================== */
-      function findResourceIdColumnIndex(headers) {
-        let exactIdx = -1;
-        let partialIdx = -1;
+      function findResourceIdColumnIndex(headers, aoa = [], headerRowIdx = 0) {
+        // Inspect sample cell values to prefer human names (e.g. "Yovanni Ra...") over numeric IDs ("10670")
+        const isMostlyAlphabeticName = (colIdx) => {
+          let nameSamples = 0;
+          let totalSamples = 0;
+          const maxRow = Math.min(aoa.length, headerRowIdx + 25);
+          for (let r = headerRowIdx + 1; r < maxRow; r++) {
+            const val = String((aoa[r] || [])[colIdx] ?? '').trim();
+            if (!val) continue;
+            totalSamples++;
+            if (/^[a-zA-Z][a-zA-Z\s.,'-]+$/.test(val) && !/^(on highway|shop|field|techs?)/i.test(val)) {
+              nameSamples++;
+            }
+          }
+          return totalSamples > 0 && nameSamples / totalSamples >= 0.5;
+        };
+
+        let nameHeaderIdx = -1;
+        let resourceIdNameIdx = -1;
+        let resourceIdAnyIdx = -1;
+
         headers.forEach((h, idx) => {
           const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9#/\s]+/g, ' ').replace(/\s+/g, ' ').trim();
           if (!norm) return;
-          if (norm === 'resource id' || norm === 'resourceid') {
-            if (exactIdx === -1) exactIdx = idx;
-          } else if (norm.includes('resource id') && partialIdx === -1) {
-            partialIdx = idx;
+
+          if (
+            (norm === 'resource description' ||
+              norm === 'resource desc' ||
+              norm === 'resource name' ||
+              norm === 'employee name' ||
+              norm === 'technician' ||
+              norm === 'technician name') &&
+            nameHeaderIdx === -1
+          ) {
+            nameHeaderIdx = idx;
+          }
+
+          if (norm === 'resource id' || norm === 'resourceid' || norm.includes('resource id')) {
+            if (resourceIdAnyIdx === -1) resourceIdAnyIdx = idx;
+            if (resourceIdNameIdx === -1 && isMostlyAlphabeticName(idx)) {
+              resourceIdNameIdx = idx;
+            }
           }
         });
-        if (exactIdx !== -1) return exactIdx;
-        if (partialIdx !== -1) return partialIdx;
+
+        if (resourceIdNameIdx !== -1) return resourceIdNameIdx;
+        if (nameHeaderIdx !== -1) return nameHeaderIdx;
+
+        // Check any "resource" or "employee" column whose sample values are alphabetic technician names
+        for (let idx = 0; idx < headers.length; idx++) {
+          const norm = String(headers[idx] || '').trim().toLowerCase();
+          if ((norm.includes('resource') || norm.includes('employee')) && isMostlyAlphabeticName(idx)) {
+            return idx;
+          }
+        }
+
+        if (resourceIdAnyIdx !== -1) return resourceIdAnyIdx;
         const fallback = buildAutoColumnMap(headers);
         return fallback.tech ?? -1;
       }
@@ -5305,7 +5348,7 @@
         const autoMap = buildAutoColumnMap(state.techHeaders);
         state.techColMap = {
           requestNo: autoMap.requestNo ?? -1,
-          resourceId: findResourceIdColumnIndex(state.techHeaders),
+          resourceId: findResourceIdColumnIndex(state.techHeaders, aoa, state.techHeaderRowIdx),
           workHours: findWorkHoursColumnIndex(state.techHeaders)
         };
 

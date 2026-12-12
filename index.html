@@ -1653,66 +1653,35 @@
       }
 
       /**
-       * Formats Request No as "Req ###" (zero-padded to 3 digits for 1-3 digit numbers)
-       * or "Req ####" when 4 or more digits are present.
+       * Scans left-to-right for the first Request number match, strips surrounding
+       * notes, periods ("."), "#" symbols, colons, and extra request numbers,
+       * and formats strictly as "Req ###" (or "Req ####" when 4+ digits).
        * Examples:
-       *   "5"        -> "Req 005"
-       *   "42"       -> "Req 042"
-       *   "123"      -> "Req 123"
-       *   "1234"     -> "Req 1234"
-       *   "REQ-89"   -> "Req 089"
-       *   "42, 1234" -> "Req 042, Req 1234"
+       *   "Req. 42 - urgent"  -> "Req 042"
+       *   "Req.123 / Req.456" -> "Req 123"
+       *   "1234.0"            -> "Req 1234"
+       *   "5"                 -> "Req 005"
        */
       function formatRequestNo(val) {
         const cleaned = cleanStringId(val);
         if (!cleaned) return '';
 
-        const formatSingleToken = (token) => {
-          const trimmed = token.trim();
-          if (!trimmed) return '';
+        // 1. Prioritize first explicit "Req" / "Request" + digits from left to right
+        let match = cleaned.match(/(?:req(?:uest)?\s*[.#:\-]?\s*)(\d+)/i);
 
-          // Strip common prefixes like "Req", "Request", "#", "-", ":"
-          const stripped = trimmed
-            .replace(/^(?:request|req|crn|sr)[\s#:\-]*/i, '')
-            .replace(/\.0+$/, '')
-            .trim();
-
-          if (!stripped) return '';
-
-          // Pure digits: pad to at least 3 digits; keep 4+ digits intact
-          if (/^\d+$/.test(stripped)) {
-            const normalizedDigits = String(parseInt(stripped, 10));
-            const padded = normalizedDigits.length < 3
-              ? normalizedDigits.padStart(3, '0')
-              : normalizedDigits;
-            return `Req ${padded}`;
-          }
-
-          // Alphanumeric code containing digits (e.g., "89A" -> "Req 089A")
-          const alphaNumMatch = stripped.match(/^(\d+)([A-Za-z\-_]+)$/);
-          if (alphaNumMatch) {
-            const normalizedDigits = String(parseInt(alphaNumMatch[1], 10));
-            const padded = normalizedDigits.length < 3
-              ? normalizedDigits.padStart(3, '0')
-              : normalizedDigits;
-            return `Req ${padded}${alphaNumMatch[2]}`;
-          }
-
-          return /^req\s+/i.test(trimmed)
-            ? trimmed.replace(/^req\s+/i, 'Req ')
-            : `Req ${stripped}`;
-        };
-
-        // Support comma, semicolon, or slash separated multi-request cells
-        if (/[,;\/]/.test(cleaned)) {
-          return cleaned
-            .split(/[,;\/]/)
-            .map(formatSingleToken)
-            .filter(Boolean)
-            .join(', ');
+        // 2. Fallback to first standalone digit group, then any first digit sequence
+        if (!match) {
+          match = cleaned.match(/\b(\d+)\b/) || cleaned.match(/(\d+)/);
         }
 
-        return formatSingleToken(cleaned);
+        if (!match) return '';
+
+        const normalizedDigits = String(parseInt(match[1], 10));
+        const formattedNum = normalizedDigits.length < 4
+          ? normalizedDigits.padStart(3, '0')
+          : normalizedDigits;
+
+        return `Req ${formattedNum}`;
       }
 
       function showToast(message, type = 'info', actionBtn = null) {
@@ -1750,7 +1719,20 @@
           if (rawTickets) {
             const parsed = JSON.parse(rawTickets);
             if (Array.isArray(parsed)) {
-              state.tickets = parsed;
+              let migrated = false;
+              state.tickets = parsed.map(t => {
+                if (t && t.requestNo) {
+                  const scrubbedReq = formatRequestNo(t.requestNo);
+                  if (scrubbedReq !== t.requestNo) {
+                    migrated = true;
+                    return { ...t, requestNo: scrubbedReq };
+                  }
+                }
+                return t;
+              });
+              if (migrated) {
+                localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
+              }
             }
           }
 

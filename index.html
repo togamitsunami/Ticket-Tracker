@@ -277,22 +277,24 @@
     .entry-form {
       display: grid;
       grid-template-columns:
-        minmax(95px, 0.8fr)   /* Ticket # */
-        minmax(98px, 0.85fr)  /* Request # */
-        minmax(150px, 1.4fr)  /* Customer Name */
-        minmax(105px, 0.9fr)  /* Tech Assigned */
-        minmax(115px, 1fr)    /* Ticket Owner */
-        minmax(122px, 0.95fr) /* Date Created */
-        minmax(122px, 0.95fr) /* Planned Finish */
-        minmax(105px, 0.85fr) /* Expected Rev */
-        minmax(105px, 0.85fr) /* Actual Rev */
-        minmax(130px, 1fr)    /* Job Status */
+        minmax(92px, 0.8fr)   /* Ticket # */
+        minmax(94px, 0.82fr)  /* Request # */
+        minmax(140px, 1.35fr) /* Customer Name */
+        minmax(95px, 0.85fr)  /* Tech Assigned */
+        minmax(78px, 0.65fr)  /* Tech Hours */
+        minmax(110px, 0.95fr) /* Ticket Owner */
+        minmax(118px, 0.9fr)  /* Date Created */
+        minmax(118px, 0.9fr)  /* Planned Finish */
+        minmax(98px, 0.82fr)  /* Expected Rev */
+        minmax(98px, 0.82fr)  /* Actual Rev */
+        minmax(124px, 0.95fr) /* Job Status */
+        minmax(92px, 0.72fr)  /* Invoiced Y/N */
         auto;                 /* Submit Button */
       gap: 8px;
       align-items: end;
     }
 
-    @media (max-width: 1380px) {
+    @media (max-width: 1480px) {
       .entry-form {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       }
@@ -566,12 +568,240 @@
       text-align: right;
     }
 
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    th.num-col .th-inner {
+      justify-content: flex-end;
+    }
+
+    .th-label-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
     .sort-indicator {
       display: inline-block;
-      margin-left: 4px;
+      margin-left: 2px;
       font-size: 0.7rem;
       color: #38bdf8;
       width: 10px;
+    }
+
+    .col-filter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .col-filter-btn:hover {
+      background-color: #263349;
+      border-color: #475569;
+      color: var(--text-primary);
+    }
+
+    .col-filter-btn.filtered {
+      background-color: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .col-filter-btn.menu-open {
+      background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       EXCEL-STYLE FLOATING COLUMN FILTER & SORT POPOVER
+       ========================================================================== */
+    .excel-filter-popover {
+      position: fixed;
+      width: 256px;
+      background-color: #131d30;
+      border: 1px solid #475569;
+      border-radius: var(--radius-md);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78);
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+    }
+
+    .excel-filter-popover.open {
+      display: flex;
+    }
+
+    .efp-header {
+      padding: 8px 11px;
+      background-color: #19253c;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #38bdf8;
+    }
+
+    .efp-sort-group {
+      padding: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .efp-sort-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: var(--text-primary);
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 0.12s;
+    }
+
+    .efp-sort-btn:hover {
+      background-color: #1e293b;
+    }
+
+    .efp-sort-btn.active {
+      background-color: rgba(14, 165, 233, 0.18);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    .efp-search-wrap {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .efp-search-input {
+      width: 100%;
+      height: 29px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      color: var(--text-primary);
+      padding: 0 26px 0 8px;
+      font-size: 0.78rem;
+    }
+
+    .efp-search-input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    .efp-search-clear {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .efp-list {
+      max-height: 195px;
+      overflow-y: auto;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .efp-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .efp-item:hover {
+      background-color: #1e293b;
+    }
+
+    .efp-item-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .efp-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .efp-item-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.79rem;
+    }
+
+    .efp-item-text.is-blank {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .efp-item-count {
+      font-size: 0.69rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .efp-footer {
+      padding: 7px 8px;
+      background-color: #0e1626;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     tbody tr {
@@ -710,6 +940,44 @@
       background-color: rgba(148, 163, 184, 0.15);
       color: #94a3b8;
       border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    /* Clickable Invoiced Yes/No Toggle Pill */
+    .invoiced-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 54px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .invoiced-toggle-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.12);
+    }
+
+    .invoiced-toggle-btn:active {
+      transform: translateY(0);
+    }
+
+    .invoiced-Yes {
+      background-color: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .invoiced-No {
+      background-color: rgba(148, 163, 184, 0.14);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.35);
     }
 
     .empty-state {
@@ -1263,12 +1531,14 @@
               <th class="no-sort">Request No</th>
               <th class="no-sort">Customer Name</th>
               <th class="no-sort">Tech</th>
+              <th class="no-sort num-col">Tech Hrs</th>
               <th class="no-sort">Ticket Owner</th>
               <th class="no-sort">Date Created</th>
               <th class="no-sort">Planned Finish</th>
               <th class="no-sort num-col">Expected ($)</th>
               <th class="no-sort num-col">Actual ($)</th>
               <th class="no-sort">Status</th>
+              <th class="no-sort" style="text-align:center;">Invoiced</th>
               <th class="no-sort" style="text-align:right; min-width:132px;">Authorize</th>
             </tr>
           </thead>
@@ -1321,7 +1591,13 @@
           </div>
         </div>
 
-        <!-- 5. Ticket Owner (Learning Combobox) -->
+        <!-- 5. Tech Hours -->
+        <div class="field-group">
+          <label for="inTechHours">Tech Hours</label>
+          <input type="number" id="inTechHours" class="field-input" step="0.25" min="0" placeholder="0.0" />
+        </div>
+
+        <!-- 6. Ticket Owner (Learning Combobox) -->
         <div class="field-group">
           <label for="inOwner">Ticket Owner</label>
           <div class="combobox-wrap" data-list="owners">
@@ -1369,6 +1645,15 @@
           </select>
         </div>
 
+        <!-- 11. Invoiced Y/N -->
+        <div class="field-group">
+          <label for="inInvoiced">Invoiced</label>
+          <select id="inInvoiced" class="field-input">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+
         <!-- Submit -->
         <div class="field-group entry-submit-wrap">
           <label>&nbsp;</label>
@@ -1413,10 +1698,11 @@
         <option value="ALL">All Technicians</option>
       </select>
 
-      <button type="button" class="btn" id="btnClearFilters" style="display:none;">Clear Filters</button>
+      <button type="button" class="btn" id="btnClearFilters" style="display:none; border-color: rgba(56, 189, 248, 0.5); color: #38bdf8;">Clear All Filters</button>
     </div>
 
     <div class="table-meta">
+      <span id="activeColFilterBadge" style="display:none; color:#38bdf8; font-weight:600;"></span>
       <span id="rowCountLabel">Showing 0 tickets</span>
     </div>
   </section>
@@ -1429,16 +1715,102 @@
       <table id="ticketsTable">
         <thead>
           <tr>
-            <th data-sort="ticketNo">Ticket # <span class="sort-indicator"></span></th>
-            <th data-sort="requestNo">Request No <span class="sort-indicator"></span></th>
-            <th data-sort="customer">Customer Name <span class="sort-indicator"></span></th>
-            <th data-sort="tech">Tech Assigned <span class="sort-indicator"></span></th>
-            <th data-sort="owner">Ticket Owner <span class="sort-indicator"></span></th>
-            <th data-sort="dateCreated">Date Created <span class="sort-indicator"></span></th>
-            <th data-sort="plannedFinish">Planned Finish <span class="sort-indicator"></span></th>
-            <th data-sort="expectedRev" class="num-col">Expected Rev <span class="sort-indicator"></span></th>
-            <th data-sort="actualRev" class="num-col">Actual Rev <span class="sort-indicator"></span></th>
-            <th data-sort="status">Job Status <span class="sort-indicator"></span></th>
+            <th data-sort="ticketNo">
+              <div class="th-inner">
+                <span class="th-label-wrap">Ticket # <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="ticketNo" title="Sort & Filter Ticket #" aria-label="Filter Ticket #">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="requestNo">
+              <div class="th-inner">
+                <span class="th-label-wrap">Request No <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="requestNo" title="Sort & Filter Request No" aria-label="Filter Request No">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="customer">
+              <div class="th-inner">
+                <span class="th-label-wrap">Customer Name <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="customer" title="Sort & Filter Customer Name" aria-label="Filter Customer Name">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="tech">
+              <div class="th-inner">
+                <span class="th-label-wrap">Technician <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="tech" title="Sort & Filter Technician" aria-label="Filter Technician">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="techHours" class="num-col">
+              <div class="th-inner">
+                <span class="th-label-wrap">Tech Hours <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="techHours" title="Sort & Filter Tech Hours" aria-label="Filter Tech Hours">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="owner">
+              <div class="th-inner">
+                <span class="th-label-wrap">Ticket Owner <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="owner" title="Sort & Filter Ticket Owner" aria-label="Filter Ticket Owner">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="dateCreated">
+              <div class="th-inner">
+                <span class="th-label-wrap">Created <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="dateCreated" title="Sort & Filter Date Created" aria-label="Filter Date Created">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="plannedFinish">
+              <div class="th-inner">
+                <span class="th-label-wrap">Planned Finish <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="plannedFinish" title="Sort & Filter Planned Finish" aria-label="Filter Planned Finish">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="expectedRev" class="num-col">
+              <div class="th-inner">
+                <span class="th-label-wrap">Expected Rev <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="expectedRev" title="Sort & Filter Expected Revenue" aria-label="Filter Expected Revenue">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="actualRev" class="num-col">
+              <div class="th-inner">
+                <span class="th-label-wrap">Actual Rev <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="actualRev" title="Sort & Filter Actual Revenue" aria-label="Filter Actual Revenue">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="status">
+              <div class="th-inner">
+                <span class="th-label-wrap">Status <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="status" title="Sort & Filter Job Status" aria-label="Filter Job Status">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
+            <th data-sort="invoiced" style="text-align:center;">
+              <div class="th-inner">
+                <span class="th-label-wrap">Invoiced Y/N <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="invoiced" title="Sort & Filter Invoiced Y/N" aria-label="Filter Invoiced Y/N">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
+                </button>
+              </div>
+            </th>
             <th class="no-sort" style="width:44px; text-align:center;">Del</th>
           </tr>
         </thead>
@@ -1448,6 +1820,41 @@
       </table>
     </div>
   </main>
+
+  <!-- ========================================================================
+       EXCEL-STYLE COLUMN SORT & FILTER POPOVER
+       ======================================================================== -->
+  <div class="excel-filter-popover" id="excelFilterPopover" role="dialog" aria-label="Column Sort and Filter Menu">
+    <div class="efp-header">
+      <span id="efpTitle">Filter Column</span>
+      <button type="button" class="btn btn-danger-ghost" id="efpCloseBtn" style="padding:1px 5px; font-size:0.85rem;" aria-label="Close filter menu">✕</button>
+    </div>
+
+    <div class="efp-sort-group">
+      <button type="button" class="efp-sort-btn" id="efpSortAsc">
+        <span>↑</span>
+        <span id="efpSortAscLabel">Sort A → Z</span>
+      </button>
+      <button type="button" class="efp-sort-btn" id="efpSortDesc">
+        <span>↓</span>
+        <span id="efpSortDescLabel">Sort Z → A</span>
+      </button>
+    </div>
+
+    <div class="efp-search-wrap">
+      <input type="text" class="efp-search-input" id="efpSearchInput" placeholder="Search values..." autocomplete="off" />
+      <button type="button" class="efp-search-clear" id="efpSearchClear" title="Clear search">×</button>
+    </div>
+
+    <div class="efp-list" id="efpChecklist">
+      <!-- (Select All) + distinct values injected dynamically -->
+    </div>
+
+    <div class="efp-footer">
+      <button type="button" class="btn" id="efpClearColBtn" style="padding:4px 9px; font-size:0.74rem;">Clear Filter</button>
+      <button type="button" class="btn btn-primary" id="efpApplyBtn" style="padding:4px 12px; font-size:0.74rem;">Apply</button>
+    </div>
+  </div>
 
   <!-- ========================================================================
        LEARNED LISTS MANAGEMENT MODAL
@@ -1521,43 +1928,94 @@
         filterSearch: '',
         filterStatus: 'ALL',
         filterTech: 'ALL',
+        columnFilters: {}, // { [colKey]: Set<string> } of allowed normalized values
+        activePopoverCol: null,
+        popoverDraftSelected: null,
+        popoverSearchQuery: '',
         lastDeleted: null,
         // Excel / CSV Import & Staging State
-        workbook: null,
-        importFileName: '',
-        rawSheetRows: [],
-        headerRowIndex: 0,
-        sheetHeaders: [],
-        columnMap: {},
-        stagedTickets: []
+        stagingWorkbook: null,
+        stagingFileName: '',
+        stagingRawRows: [],
+        stagingHeaders: [],
+        stagingHeaderRowIdx: 0,
+        stagingColMap: {},
+        stagingRows: [],
+        showMappingBar: false
       };
 
-      // DOM References
+      // Canonical Field Metadata for Auto-Mapping & Display
+      const FIELD_LABELS = {
+        ticketNo: 'Ticket #',
+        requestNo: 'Request No',
+        customer: 'Customer Name',
+        tech: 'Technician',
+        techHours: 'Tech Hours',
+        owner: 'Ticket Owner',
+        dateCreated: 'Date Created',
+        plannedFinish: 'Planned Finish',
+        expectedRev: 'Expected Rev',
+        actualRev: 'Actual Rev',
+        status: 'Status',
+        invoiced: 'Invoiced Y/N'
+      };
+
+      // Fuzzy Header Synonyms for Smart Spreadsheet Auto-Mapping
+      const HEADER_SYNONYMS = {
+        ticketNo: ['ticket', 'ticket #', 'ticket no', 'ticket number', 'wo', 'work order', 'job #', 'job no', 'case', 'id'],
+        requestNo: ['request', 'req', 'req #', 'req no', 'request #', 'request no', 'request number', 'sr', 'po', 'reference'],
+        customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
+        tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
+        techHours: ['tech hours', 'hours', 'hrs', 'labor hours', 'man hours', 'time', 'duration', 'tech hrs', 'worked hours'],
+        owner: ['owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
+        dateCreated: ['created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
+        plannedFinish: ['planned', 'planned finish', 'planned finish date', 'due', 'due date', 'target', 'eta', 'finish', 'completion date'],
+        expectedRev: ['expected', 'expected rev', 'expected revenue', 'est', 'estimated', 'quote', 'quoted', 'budget', 'projected'],
+        actualRev: ['actual', 'actual rev', 'actual revenue', 'billed', 'invoiced rev', 'final', 'revenue', 'total', 'amount'],
+        status: ['status', 'job status', 'state', 'stage', 'progress', 'condition'],
+        invoiced: ['invoiced', 'invoiced y/n', 'invoiced y/o', 'billed y/n', 'inv', 'is invoiced']
+      };
+
+      // Cached DOM References
       const els = {
         form: document.getElementById('ticketEntryForm'),
         inTicketNo: document.getElementById('inTicketNo'),
         inRequestNo: document.getElementById('inRequestNo'),
         inCustomer: document.getElementById('inCustomer'),
         inTech: document.getElementById('inTech'),
+        inTechHours: document.getElementById('inTechHours'),
         inOwner: document.getElementById('inOwner'),
         inDateCreated: document.getElementById('inDateCreated'),
         inPlannedFinish: document.getElementById('inPlannedFinish'),
         inExpectedRev: document.getElementById('inExpectedRev'),
         inActualRev: document.getElementById('inActualRev'),
         inStatus: document.getElementById('inStatus'),
-
-        dlCustomers: document.getElementById('dlCustomers'),
-        dlTechnicians: document.getElementById('dlTechnicians'),
+        inInvoiced: document.getElementById('inInvoiced'),
         dlOwners: document.getElementById('dlOwners'),
 
         filterSearch: document.getElementById('filterSearch'),
         filterStatus: document.getElementById('filterStatus'),
         filterTech: document.getElementById('filterTech'),
         btnClearFilters: document.getElementById('btnClearFilters'),
+        activeColFilterBadge: document.getElementById('activeColFilterBadge'),
         rowCountLabel: document.getElementById('rowCountLabel'),
 
         tbody: document.getElementById('ticketsTbody'),
         thead: document.querySelector('#ticketsTable thead'),
+
+        // Excel-Style Column Header Filter Popover References
+        efpPopover: document.getElementById('excelFilterPopover'),
+        efpTitle: document.getElementById('efpTitle'),
+        efpCloseBtn: document.getElementById('efpCloseBtn'),
+        efpSortAsc: document.getElementById('efpSortAsc'),
+        efpSortAscLabel: document.getElementById('efpSortAscLabel'),
+        efpSortDesc: document.getElementById('efpSortDesc'),
+        efpSortDescLabel: document.getElementById('efpSortDescLabel'),
+        efpSearchInput: document.getElementById('efpSearchInput'),
+        efpSearchClear: document.getElementById('efpSearchClear'),
+        efpChecklist: document.getElementById('efpChecklist'),
+        efpClearColBtn: document.getElementById('efpClearColBtn'),
+        efpApplyBtn: document.getElementById('efpApplyBtn'),
 
         kpiTotalTickets: document.getElementById('kpiTotalTickets'),
         kpiFilteredNote: document.getElementById('kpiFilteredNote'),
@@ -1568,6 +2026,25 @@
         kpiVariance: document.getElementById('kpiVariance'),
         kpiVariancePct: document.getElementById('kpiVariancePct'),
 
+        // Staging & Excel Dropzone References
+        excelDropzone: document.getElementById('excelDropzone'),
+        btnBrowseExcel: document.getElementById('btnBrowseExcel'),
+        fileExcelInput: document.getElementById('fileExcelInput'),
+        stagingPanel: document.getElementById('stagingPanel'),
+        stagingFileLabel: document.getElementById('stagingFileLabel'),
+        stagingSheetSelect: document.getElementById('stagingSheetSelect'),
+        stagingCountLabel: document.getElementById('stagingCountLabel'),
+        btnToggleMapping: document.getElementById('btnToggleMapping'),
+        stagingMappingBar: document.getElementById('stagingMappingBar'),
+        mappingHeaderRowNote: document.getElementById('mappingHeaderRowNote'),
+        chkStageSelectAll: document.getElementById('chkStageSelectAll'),
+        stagingTbody: document.getElementById('stagingTbody'),
+        btnAuthorizeSelected: document.getElementById('btnAuthorizeSelected'),
+        selectedStageCount: document.getElementById('selectedStageCount'),
+        btnAuthorizeAll: document.getElementById('btnAuthorizeAll'),
+        btnClearStaging: document.getElementById('btnClearStaging'),
+
+        // Header & Modal Buttons
         btnPullLatest: document.getElementById('btnPullLatest'),
         btnManageLists: document.getElementById('btnManageLists'),
         btnCopyExcel: document.getElementById('btnCopyExcel'),
@@ -1583,54 +2060,26 @@
         chipsTechnicians: document.getElementById('chipsTechnicians'),
         chipsOwners: document.getElementById('chipsOwners'),
 
-        // Excel / CSV Staging DOM References
-        excelDropzone: document.getElementById('excelDropzone'),
-        btnBrowseExcel: document.getElementById('btnBrowseExcel'),
-        fileExcelInput: document.getElementById('fileExcelInput'),
-        stagingPanel: document.getElementById('stagingPanel'),
-        stagingFileLabel: document.getElementById('stagingFileLabel'),
-        stagingSheetSelect: document.getElementById('stagingSheetSelect'),
-        stagingCountLabel: document.getElementById('stagingCountLabel'),
-        btnToggleMapping: document.getElementById('btnToggleMapping'),
-        btnAuthorizeSelected: document.getElementById('btnAuthorizeSelected'),
-        selectedStageCount: document.getElementById('selectedStageCount'),
-        btnAuthorizeAll: document.getElementById('btnAuthorizeAll'),
-        btnClearStaging: document.getElementById('btnClearStaging'),
-        stagingMappingBar: document.getElementById('stagingMappingBar'),
-        mappingHeaderRowNote: document.getElementById('mappingHeaderRowNote'),
-        chkStageSelectAll: document.getElementById('chkStageSelectAll'),
-        stagingTbody: document.getElementById('stagingTbody'),
-
         toastContainer: document.getElementById('toastContainer')
       };
 
       /* ======================================================================
-         UTILITIES & REQUEST NUMBER FORMATTER
+         UTILITY & NORMALIZATION FUNCTIONS
          ====================================================================== */
       function getTodayISO() {
-        const now = new Date();
-        const offset = now.getTimezoneOffset();
-        const local = new Date(now.getTime() - offset * 60000);
-        return local.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
       }
 
       function generateId() {
-        return 'tkt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-      }
-
-      function formatCurrency(val) {
-        const num = parseFloat(val) || 0;
-        return new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency: 'USD',
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(num);
+        return 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
       }
 
       function escapeHtml(str) {
-        if (str === null || str === undefined) return '';
-        return String(str)
+        return String(str ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
@@ -1638,14 +2087,16 @@
           .replace(/'/g, '&#39;');
       }
 
-      function statusToClass(status) {
-        return 'status-' + String(status || 'Open').replace(/\s+/g, '-');
+      function formatCurrency(val) {
+        const num = parseFloat(val);
+        if (isNaN(num)) return '$0.00';
+        return num.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
       }
 
-      function cleanStringId(val) {
+      function cleanIdString(val) {
         if (val === null || val === undefined) return '';
         let s = String(val).trim();
-        // Strip stray .0 suffix caused by Excel numeric ID formatting (e.g., "1042.0" -> "1042")
+        // Strip trailing .0 from numeric IDs parsed by Excel
         if (/^\d+\.0+$/.test(s)) {
           s = s.replace(/\.0+$/, '');
         }
@@ -1653,66 +2104,166 @@
       }
 
       /**
-       * Scans left-to-right for the first Request number match, strips surrounding
-       * notes, periods ("."), "#" symbols, colons, and extra request numbers,
-       * and formats strictly as "Req ###" (or "Req ####" when 4+ digits).
-       * Examples:
-       *   "Req. 42 - urgent"  -> "Req 042"
-       *   "Req.123 / Req.456" -> "Req 123"
-       *   "1234.0"            -> "Req 1234"
-       *   "5"                 -> "Req 005"
+       * Scrubs Request No left-to-right:
+       * - Prioritizes the first "Req ###" / "Request ###" match from left to right
+       * - Strips periods ("Req. 42" -> "Req 042"), "#" signs, and trailing notes
+       * - Zero-pads 1-3 digit numbers to 3 digits ("Req 042") and preserves 4+ digits ("Req 1234")
        */
       function formatRequestNo(val) {
-        const cleaned = cleanStringId(val);
-        if (!cleaned) return '';
+        if (val === null || val === undefined) return '';
+        let s = String(val).trim();
+        if (!s) return '';
 
-        // 1. Prioritize first explicit "Req" / "Request" + digits from left to right
-        let match = cleaned.match(/(?:req(?:uest)?\s*[.#:\-]?\s*)(\d+)/i);
-
-        // 2. Fallback to first standalone digit group, then any first digit sequence
-        if (!match) {
-          match = cleaned.match(/\b(\d+)\b/) || cleaned.match(/(\d+)/);
+        // Strip trailing .0 if raw numeric cell from Excel
+        if (/^\d+\.0+$/.test(s)) {
+          s = s.replace(/\.0+$/, '');
         }
 
-        if (!match) return '';
+        // Priority 1: First explicit "Req" or "Request" token with digits from left to right
+        const reqMatch = s.match(/(?:req(?:uest)?\s*[.#:\-]?\s*)(\d+)/i);
+        if (reqMatch && reqMatch[1]) {
+          const numStr = reqMatch[1].replace(/^0+(?=\d)/, '');
+          const padded = numStr.length <= 3 ? numStr.padStart(3, '0') : numStr;
+          return `Req ${padded}`;
+        }
 
-        const normalizedDigits = String(parseInt(match[1], 10));
-        const formattedNum = normalizedDigits.length < 4
-          ? normalizedDigits.padStart(3, '0')
-          : normalizedDigits;
+        // Priority 2: First standalone number from left to right
+        const numMatch = s.match(/\b(\d+)\b/);
+        if (numMatch && numMatch[1]) {
+          const numStr = numMatch[1].replace(/^0+(?=\d)/, '');
+          const padded = numStr.length <= 3 ? numStr.padStart(3, '0') : numStr;
+          return `Req ${padded}`;
+        }
 
-        return `Req ${formattedNum}`;
+        return s;
       }
 
-      function showToast(message, type = 'info', actionBtn = null) {
+      function parseCurrencyInput(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return isNaN(val) ? 0 : Math.round(val * 100) / 100;
+        const cleaned = String(val).replace(/[^0-9.-]/g, '');
+        const parsed = parseFloat(cleaned);
+        return isNaN(parsed) ? 0 : Math.round(parsed * 100) / 100;
+      }
+
+      function parseHoursInput(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return isNaN(val) ? 0 : Math.max(0, Math.round(val * 100) / 100);
+        const cleaned = String(val).replace(/[^0-9.-]/g, '');
+        const parsed = parseFloat(cleaned);
+        return isNaN(parsed) ? 0 : Math.max(0, Math.round(parsed * 100) / 100);
+      }
+
+      function formatHoursDisplay(val) {
+        const num = parseFloat(val);
+        if (isNaN(num)) return '0.0';
+        return Number.isInteger(num) ? num.toFixed(1) : String(Math.round(num * 100) / 100);
+      }
+
+      function normalizeDateValue(val) {
+        if (val === null || val === undefined || val === '') return '';
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          const y = val.getFullYear();
+          const m = String(val.getMonth() + 1).padStart(2, '0');
+          const d = String(val.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+        if (typeof val === 'number' && val > 20000 && val < 90000) {
+          // Excel serial date conversion (1900 date system)
+          const utcDays = Math.floor(val - 25569);
+          const date = new Date(utcDays * 86400 * 1000);
+          if (!isNaN(date.getTime())) {
+            const y = date.getUTCFullYear();
+            const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(date.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+          }
+        }
+        const s = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+          return s.slice(0, 10);
+        }
+        const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+        if (slashMatch) {
+          let m = slashMatch[1].padStart(2, '0');
+          let d = slashMatch[2].padStart(2, '0');
+          let y = slashMatch[3];
+          if (y.length === 2) y = (parseInt(y, 10) > 50 ? '19' : '20') + y;
+          return `${y}-${m}-${d}`;
+        }
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          const y = parsed.getFullYear();
+          const m = String(parsed.getMonth() + 1).padStart(2, '0');
+          const d = String(parsed.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+        return '';
+      }
+
+      function normalizeStatusValue(val) {
+        if (!val) return 'Open';
+        const s = String(val).trim().toLowerCase();
+        if (s.includes('invoic') || s.includes('bill')) return 'Invoiced';
+        if (s.includes('complet') || s.includes('done') || s.includes('clos') || s.includes('finish')) return 'Completed';
+        if (s.includes('part') || s.includes('hold') || s.includes('wait')) return 'Pending Parts';
+        if (s.includes('prog') || s.includes('active') || s.includes('work') || s.includes('site')) return 'In Progress';
+        if (s.includes('sched') || s.includes('dispatch') || s.includes('assign')) return 'Scheduled';
+        if (s.includes('cancel') || s.includes('void')) return 'Cancelled';
+        return 'Open';
+      }
+
+      function normalizeInvoicedValue(val, fallbackStatus = '') {
+        if (val === true || val === 1) return 'Yes';
+        if (val === false || val === 0) return 'No';
+        const s = String(val ?? '').trim().toLowerCase();
+        if (s === 'y' || s === 'yes' || s === 'true' || s === '1' || s === 'invoiced') return 'Yes';
+        if (s === 'n' || s === 'no' || s === 'false' || s === '0') return 'No';
+        return String(fallbackStatus || '').toLowerCase() === 'invoiced' ? 'Yes' : 'No';
+      }
+
+      function showToast(message, type = 'info', actionLabel = null, onAction = null) {
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
         const span = document.createElement('span');
         span.textContent = message;
         toast.appendChild(span);
 
-        if (actionBtn) {
+        if (actionLabel && typeof onAction === 'function') {
           const btn = document.createElement('button');
-          btn.className = 'btn btn-primary';
-          btn.style.padding = '3px 9px';
+          btn.type = 'button';
+          btn.className = 'btn';
+          btn.style.padding = '3px 8px';
           btn.style.fontSize = '0.75rem';
-          btn.textContent = actionBtn.label;
-          btn.onclick = () => {
-            actionBtn.onClick();
+          btn.textContent = actionLabel;
+          btn.addEventListener('click', () => {
+            onAction();
             toast.remove();
-          };
+          });
           toast.appendChild(btn);
         }
 
         els.toastContainer.appendChild(toast);
         setTimeout(() => {
           if (toast.parentNode) toast.remove();
-        }, actionBtn ? 6000 : 3200);
+        }, actionLabel ? 6500 : 3400);
       }
 
       /* ======================================================================
-         PERSISTENCE & LEARNING LIST MANAGEMENT
+         PERSISTENCE & LEARNING DROPDOWN MANAGEMENT
          ====================================================================== */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
+          localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(state.customers));
+          localStorage.setItem(STORAGE_KEYS.TECHS, JSON.stringify(state.technicians));
+          localStorage.setItem(STORAGE_KEYS.OWNERS, JSON.stringify(state.owners));
+        } catch (err) {
+          console.error('Failed to save to localStorage:', err);
+          showToast('Warning: Browser storage quota exceeded.', 'warning');
+        }
+      }
+
       function loadState() {
         try {
           const rawTickets = localStorage.getItem(STORAGE_KEYS.TICKETS);
@@ -1721,14 +2272,10 @@
             if (Array.isArray(parsed)) {
               let migrated = false;
               state.tickets = parsed.map(t => {
-                if (t && t.requestNo) {
-                  const scrubbedReq = formatRequestNo(t.requestNo);
-                  if (scrubbedReq !== t.requestNo) {
-                    migrated = true;
-                    return { ...t, requestNo: scrubbedReq };
-                  }
-                }
-                return t;
+                const scrubbedReq = formatRequestNo(t.requestNo || '');
+                const normInv = normalizeInvoicedValue(t.invoiced, t.status);
+                if (scrubbedReq !== (t.requestNo || '') || normInv !== t.invoiced) migrated = true;
+                return { ...t, requestNo: scrubbedReq, invoiced: normInv };
               });
               if (migrated) {
                 localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
@@ -1736,20 +2283,18 @@
             }
           }
 
-          const rawCustomers = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
-          if (rawCustomers) {
-            const parsed = JSON.parse(rawCustomers);
+          const rawCust = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+          if (rawCust) {
+            const parsed = JSON.parse(rawCust);
             if (Array.isArray(parsed)) state.customers = parsed;
           }
 
           const rawTechs = localStorage.getItem(STORAGE_KEYS.TECHS);
           if (rawTechs) {
-            const parsedTechs = JSON.parse(rawTechs);
-            if (Array.isArray(parsedTechs)) {
-              state.technicians = Array.from(new Set([...DEFAULT_TECHS, ...parsedTechs]));
+            const parsed = JSON.parse(rawTechs);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.technicians = parsed;
             }
-          } else {
-            state.technicians = [...DEFAULT_TECHS];
           }
 
           const rawOwners = localStorage.getItem(STORAGE_KEYS.OWNERS);
@@ -1759,130 +2304,100 @@
           }
 
           const lastOwner = localStorage.getItem(STORAGE_KEYS.LAST_OWNER);
-          if (lastOwner) {
+          if (lastOwner && els.inOwner) {
             els.inOwner.value = lastOwner;
           }
         } catch (err) {
-          console.error('Error loading localStorage data:', err);
-          showToast('Warning: Could not read saved browser storage.', 'warning');
+          console.error('Failed to load state:', err);
         }
       }
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(state.tickets));
-          localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(state.customers));
-          localStorage.setItem(STORAGE_KEYS.TECHS, JSON.stringify(state.technicians));
-          localStorage.setItem(STORAGE_KEYS.OWNERS, JSON.stringify(state.owners));
-        } catch (err) {
-          console.error('Error saving to localStorage:', err);
-          showToast('Storage quota exceeded. Please export a JSON backup.', 'warning');
-        }
-      }
-
-      /**
-       * Learns a new value into one of the dropdown lists (case-insensitive deduplication)
-       */
-      function learnValue(listKey, rawValue) {
-        const val = (rawValue || '').trim();
+      function learnDropdownValue(listKey, rawVal) {
+        const val = String(rawVal || '').trim();
         if (!val) return;
+        const arr = state[listKey];
+        if (!Array.isArray(arr)) return;
 
-        const list = state[listKey];
-        if (!Array.isArray(list)) return;
-
-        const exists = list.some(item => item.toLowerCase() === val.toLowerCase());
+        const exists = arr.some(item => item.toLowerCase() === val.toLowerCase());
         if (!exists) {
-          list.push(val);
-          if (listKey === 'customers' || listKey === 'owners') {
-            list.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-          }
+          arr.push(val);
+          arr.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
           saveState();
-          refreshLearnedDatalists();
+          refreshDropdownOptions();
         }
       }
 
-      function refreshLearnedDatalists() {
-        els.dlCustomers.innerHTML = state.customers
-          .map(c => `<option value="${escapeHtml(c)}"></option>`)
-          .join('');
+      function syncDropdownsFromTickets() {
+        state.tickets.forEach(t => {
+          if (t.customer) learnDropdownValue('customers', t.customer);
+          if (t.tech) learnDropdownValue('technicians', t.tech);
+          if (t.owner) learnDropdownValue('owners', t.owner);
+        });
+      }
 
-        els.dlTechnicians.innerHTML = state.technicians
-          .map(t => `<option value="${escapeHtml(t)}"></option>`)
-          .join('');
+      function refreshDropdownOptions() {
+        const populateDatalist = (dlEl, items) => {
+          if (!dlEl) return;
+          dlEl.innerHTML = items.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+        };
 
-        els.dlOwners.innerHTML = state.owners
-          .map(o => `<option value="${escapeHtml(o)}"></option>`)
-          .join('');
+        populateDatalist(els.dlCustomers, state.customers);
+        populateDatalist(els.dlTechnicians, state.technicians);
+        populateDatalist(els.dlOwners, state.owners);
 
-        // Update Technician Filter Dropdown in Toolbar
-        const currentTechFilter = els.filterTech.value;
-        const allTechsInUse = Array.from(
-          new Set([
-            ...state.technicians,
-            ...state.tickets.map(t => t.tech).filter(Boolean)
-          ])
-        );
-
-        els.filterTech.innerHTML =
-          `<option value="ALL">All Technicians</option>` +
-          allTechsInUse
-            .map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`)
-            .join('');
-
-        if (allTechsInUse.includes(currentTechFilter)) {
-          els.filterTech.value = currentTechFilter;
+        // Update Technician filter dropdown while preserving selection
+        if (els.filterTech) {
+          const prev = els.filterTech.value;
+          const allTechs = new Set([...state.technicians]);
+          state.tickets.forEach(t => {
+            if (t.tech) allTechs.add(t.tech);
+          });
+          const sortedTechs = Array.from(allTechs).sort((a, b) => a.localeCompare(b));
+          els.filterTech.innerHTML =
+            `<option value="ALL">All Technicians</option>` +
+            sortedTechs.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+          if (Array.from(els.filterTech.options).some(o => o.value === prev)) {
+            els.filterTech.value = prev;
+          }
         }
       }
 
       /* ======================================================================
-         CUSTOM LEARNING COMBOBOX UI (INSTANT CLICK + TYPE FILTERING)
+         CUSTOM INTERACTIVE LEARNING COMBOBOX
          ====================================================================== */
       function setupLearningCombobox(inputEl, menuEl, listKey) {
         if (!inputEl || !menuEl) return;
-        let activeIndex = -1;
+        let activeIdx = -1;
 
         function renderMenu(filterText = '') {
-          const query = filterText.trim().toLowerCase();
           const items = state[listKey] || [];
-          const matches = query
-            ? items.filter(item => item.toLowerCase().includes(query))
+          const q = filterText.trim().toLowerCase();
+          const matches = q
+            ? items.filter(item => item.toLowerCase().includes(q))
             : items;
 
+          activeIdx = -1;
           if (matches.length === 0) {
-            if (query) {
-              menuEl.innerHTML = `
-                <div class="combobox-item" data-val="${escapeHtml(filterText.trim())}">
-                  <span>Add "<strong>${escapeHtml(filterText.trim())}</strong>"</span>
-                  <span class="combobox-badge">+ Learn</span>
-                </div>`;
+            if (q) {
+              menuEl.innerHTML = `<div class="combobox-item" data-new="1"><span>Add "<b>${escapeHtml(filterText.trim())}</b>"</span><span class="combobox-badge">New</span></div>`;
               menuEl.classList.add('open');
             } else {
               menuEl.classList.remove('open');
             }
-            activeIndex = -1;
             return;
           }
 
           menuEl.innerHTML = matches
             .map(
-              (item, idx) => `
-              <div class="combobox-item ${idx === activeIndex ? 'active' : ''}" data-val="${escapeHtml(item)}">
-                <span>${escapeHtml(item)}</span>
-              </div>`
+              (item, idx) =>
+                `<div class="combobox-item" data-val="${escapeHtml(item)}" data-idx="${idx}"><span>${escapeHtml(item)}</span></div>`
             )
             .join('');
-
           menuEl.classList.add('open');
         }
 
-        inputEl.addEventListener('focus', () => {
-          renderMenu(inputEl.value);
-        });
-
-        inputEl.addEventListener('input', () => {
-          activeIndex = -1;
-          renderMenu(inputEl.value);
-        });
+        inputEl.addEventListener('focus', () => renderMenu(inputEl.value));
+        inputEl.addEventListener('input', () => renderMenu(inputEl.value));
 
         inputEl.addEventListener('keydown', (e) => {
           const items = menuEl.querySelectorAll('.combobox-item');
@@ -1890,160 +2405,170 @@
 
           if (e.key === 'ArrowDown') {
             e.preventDefault();
-            activeIndex = (activeIndex + 1) % items.length;
-            updateActiveHighlight(items);
+            activeIdx = (activeIdx + 1) % items.length;
+            items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+            items[activeIdx].scrollIntoView({ block: 'nearest' });
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            activeIndex = (activeIndex - 1 + items.length) % items.length;
-            updateActiveHighlight(items);
-          } else if (e.key === 'Enter' && activeIndex >= 0) {
+            activeIdx = (activeIdx - 1 + items.length) % items.length;
+            items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+            items[activeIdx].scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'Enter' && activeIdx >= 0) {
             e.preventDefault();
-            const chosen = items[activeIndex].getAttribute('data-val');
-            inputEl.value = chosen;
+            const chosen = items[activeIdx].getAttribute('data-val');
+            if (chosen) inputEl.value = chosen;
             menuEl.classList.remove('open');
-            activeIndex = -1;
           } else if (e.key === 'Escape') {
             menuEl.classList.remove('open');
-            activeIndex = -1;
           }
         });
-
-        function updateActiveHighlight(items) {
-          items.forEach((el, idx) => {
-            el.classList.toggle('active', idx === activeIndex);
-            if (idx === activeIndex) {
-              el.scrollIntoView({ block: 'nearest' });
-            }
-          });
-        }
 
         menuEl.addEventListener('mousedown', (e) => {
           const itemEl = e.target.closest('.combobox-item');
           if (!itemEl) return;
           e.preventDefault();
-          inputEl.value = itemEl.getAttribute('data-val');
+          const chosen = itemEl.getAttribute('data-val');
+          if (chosen) {
+            inputEl.value = chosen;
+          }
           menuEl.classList.remove('open');
-          activeIndex = -1;
-          inputEl.focus();
         });
 
-        document.addEventListener('click', (e) => {
-          if (!inputEl.contains(e.target) && !menuEl.contains(e.target)) {
-            menuEl.classList.remove('open');
-            activeIndex = -1;
-          }
+        inputEl.addEventListener('blur', () => {
+          setTimeout(() => menuEl.classList.remove('open'), 150);
         });
       }
 
       /* ======================================================================
          FILTERING, SORTING & RENDERING ACTIVE LEDGER TABLE
          ====================================================================== */
-      function getFilteredAndSortedTickets() {
+      const BLANK_TOKEN = '__BLANK__';
+
+      function getNormalizedColFilterValue(ticket, col) {
+        if (col === 'expectedRev' || col === 'actualRev' || col === 'techHours') {
+          const num = parseFloat(ticket[col]);
+          if (isNaN(num)) return BLANK_TOKEN;
+          return num.toFixed(2);
+        }
+        const raw = ticket[col];
+        if (raw === null || raw === undefined || String(raw).trim() === '') {
+          return BLANK_TOKEN;
+        }
+        return String(raw).trim();
+      }
+
+      function formatColFilterDisplayLabel(col, normVal) {
+        if (normVal === BLANK_TOKEN) return '(Blanks)';
+        if (col === 'expectedRev' || col === 'actualRev') {
+          return formatCurrency(parseFloat(normVal));
+        }
+        if (col === 'techHours') {
+          return `${formatHoursDisplay(parseFloat(normVal))} hrs`;
+        }
+        return normVal;
+      }
+
+      function passesGlobalAndColumnFilters(ticket, excludeCol = null) {
         const q = state.filterSearch.trim().toLowerCase();
         const statusFilter = state.filterStatus;
         const techFilter = state.filterTech;
 
-        const filtered = state.tickets.filter(t => {
+        if (excludeCol !== 'status') {
           if (statusFilter === 'ACTIVE_ONLY') {
-            if (t.status === 'Completed' || t.status === 'Invoiced' || t.status === 'Cancelled') {
+            if (ticket.status === 'Completed' || ticket.status === 'Invoiced' || ticket.status === 'Cancelled') {
               return false;
             }
-          } else if (statusFilter !== 'ALL' && t.status !== statusFilter) {
+          } else if (statusFilter !== 'ALL' && ticket.status !== statusFilter) {
             return false;
           }
+        }
 
-          if (techFilter !== 'ALL' && t.tech !== techFilter) {
+        if (excludeCol !== 'tech') {
+          if (techFilter !== 'ALL' && ticket.tech !== techFilter) {
             return false;
           }
+        }
 
-          if (q) {
-            const haystack = [
-              t.ticketNo,
-              t.requestNo,
-              t.customer,
-              t.tech,
-              t.owner,
-              t.status,
-              t.dateCreated,
-              t.plannedFinish
-            ]
-              .join(' ')
-              .toLowerCase();
-            if (!haystack.includes(q)) return false;
+        if (q) {
+          const haystack = [
+            ticket.ticketNo,
+            ticket.requestNo,
+            ticket.customer,
+            ticket.tech,
+            ticket.owner,
+            ticket.status,
+            ticket.dateCreated,
+            ticket.plannedFinish
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+
+        for (const colKey of Object.keys(state.columnFilters)) {
+          if (colKey === excludeCol) continue;
+          const allowedSet = state.columnFilters[colKey];
+          if (allowedSet instanceof Set) {
+            const val = getNormalizedColFilterValue(ticket, colKey);
+            if (!allowedSet.has(val)) return false;
           }
+        }
 
-          return true;
-        });
+        return true;
+      }
+
+      function getFilteredAndSortedTickets() {
+        const filtered = state.tickets.filter(t => passesGlobalAndColumnFilters(t, null));
 
         const col = state.sortCol;
         const dir = state.sortDir === 'asc' ? 1 : -1;
 
-        filtered.sort((a, b) => {
-          let valA = a[col];
-          let valB = b[col];
-
-          if (col === 'expectedRev' || col === 'actualRev') {
-            valA = parseFloat(valA) || 0;
-            valB = parseFloat(valB) || 0;
-            return (valA - valB) * dir;
+        return filtered.sort((a, b) => {
+          if (col === 'expectedRev' || col === 'actualRev' || col === 'techHours') {
+            const na = parseFloat(a[col]) || 0;
+            const nb = parseFloat(b[col]) || 0;
+            return (na - nb) * dir;
           }
-
-          if (col === 'dateCreated' || col === 'plannedFinish') {
-            if (!valA && !valB) return 0;
-            if (!valA) return 1;
-            if (!valB) return -1;
-            return valA.localeCompare(valB) * dir;
-          }
-
-          return String(valA || '').localeCompare(String(valB || ''), undefined, {
-            numeric: true,
-            sensitivity: 'base'
-          }) * dir;
+          const va = String(a[col] || '');
+          const vb = String(b[col] || '');
+          if (!va && vb) return 1;
+          if (va && !vb) return -1;
+          return va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
         });
-
-        return filtered;
       }
 
-      function updateKPIs(displayedTickets) {
-        const totalCount = displayedTickets.length;
-        const activeCount = displayedTickets.filter(
-          t => !['Completed', 'Invoiced', 'Cancelled'].includes(t.status)
+      function updateKPIs(visibleRows) {
+        const total = visibleRows.length;
+        const activeCount = visibleRows.filter(
+          t => t.status !== 'Completed' && t.status !== 'Invoiced' && t.status !== 'Cancelled'
         ).length;
-        const closedCount = displayedTickets.filter(
-          t => ['Completed', 'Invoiced'].includes(t.status)
+        const doneCount = visibleRows.filter(
+          t => t.status === 'Completed' || t.status === 'Invoiced'
         ).length;
 
-        let sumExpected = 0;
-        let sumActual = 0;
+        const expSum = visibleRows.reduce((acc, t) => acc + (parseFloat(t.expectedRev) || 0), 0);
+        const actSum = visibleRows.reduce((acc, t) => acc + (parseFloat(t.actualRev) || 0), 0);
+        const variance = actSum - expSum;
 
-        displayedTickets.forEach(t => {
-          if (t.status !== 'Cancelled') {
-            sumExpected += parseFloat(t.expectedRev) || 0;
-            sumActual += parseFloat(t.actualRev) || 0;
-          }
-        });
-
-        const variance = sumActual - sumExpected;
-
-        els.kpiTotalTickets.textContent = totalCount;
+        els.kpiTotalTickets.textContent = total;
         els.kpiFilteredNote.textContent =
-          totalCount === state.tickets.length
+          total === state.tickets.length
             ? 'All recorded jobs'
             : `Filtered from ${state.tickets.length} total`;
 
         els.kpiActiveTickets.textContent = activeCount;
-        els.kpiCompletedNote.textContent = `${closedCount} Completed / Invoiced`;
+        els.kpiCompletedNote.textContent = `${doneCount} Completed / Invoiced`;
 
-        els.kpiExpectedRev.textContent = formatCurrency(sumExpected);
-        els.kpiActualRev.textContent = formatCurrency(sumActual);
+        els.kpiExpectedRev.textContent = formatCurrency(expSum);
+        els.kpiActualRev.textContent = formatCurrency(actSum);
 
         els.kpiVariance.textContent = (variance >= 0 ? '+' : '') + formatCurrency(variance);
         els.kpiVariance.className =
-          'kpi-value ' + (variance > 0 ? 'text-positive' : variance < 0 ? 'text-negative' : 'text-neutral');
+          'kpi-value ' + (variance > 0 ? 'text-positive' : variance < 0 ? 'text-negative' : '');
 
-        if (sumExpected > 0) {
-          const pct = ((variance / sumExpected) * 100).toFixed(1);
-          els.kpiVariancePct.textContent = `${variance >= 0 ? '+' : ''}${pct}% vs. Expected`;
+        if (expSum > 0) {
+          const pct = ((variance / expSum) * 100).toFixed(1);
+          els.kpiVariancePct.textContent = `${variance >= 0 ? '+' : ''}${pct}% vs. expected`;
         } else {
           els.kpiVariancePct.textContent = 'Actual vs. Expected';
         }
@@ -2052,13 +2577,195 @@
       function updateSortHeaders() {
         const headers = els.thead.querySelectorAll('th[data-sort]');
         headers.forEach(th => {
+          const col = th.getAttribute('data-sort');
           const indicator = th.querySelector('.sort-indicator');
-          if (th.getAttribute('data-sort') === state.sortCol) {
+          if (col === state.sortCol) {
             indicator.textContent = state.sortDir === 'asc' ? '▲' : '▼';
           } else {
             indicator.textContent = '';
           }
+
+          const filterBtn = th.querySelector('.col-filter-btn');
+          if (filterBtn) {
+            const isFiltered = state.columnFilters[col] instanceof Set;
+            const isOpen = state.activePopoverCol === col;
+            filterBtn.classList.toggle('filtered', isFiltered);
+            filterBtn.classList.toggle('menu-open', isOpen);
+          }
         });
+      }
+
+      /* ======================================================================
+         EXCEL-STYLE COLUMN HEADER FILTER & SORT POPOVER LOGIC
+         ====================================================================== */
+      function openColumnFilterPopover(col, anchorBtn) {
+        if (state.activePopoverCol === col && els.efpPopover.classList.contains('open')) {
+          closeColumnFilterPopover();
+          return;
+        }
+
+        state.activePopoverCol = col;
+        state.popoverSearchQuery = '';
+        els.efpSearchInput.value = '';
+        els.efpSearchClear.style.display = 'none';
+
+        const colTitle = FIELD_LABELS[col] || col;
+        els.efpTitle.textContent = colTitle;
+
+        const isNumeric = col === 'expectedRev' || col === 'actualRev' || col === 'techHours';
+        const isDate = col === 'dateCreated' || col === 'plannedFinish';
+
+        if (isNumeric) {
+          els.efpSortAscLabel.textContent = 'Sort Smallest → Largest';
+          els.efpSortDescLabel.textContent = 'Sort Largest → Smallest';
+        } else if (isDate) {
+          els.efpSortAscLabel.textContent = 'Sort Oldest → Newest';
+          els.efpSortDescLabel.textContent = 'Sort Newest → Oldest';
+        } else {
+          els.efpSortAscLabel.textContent = 'Sort A → Z';
+          els.efpSortDescLabel.textContent = 'Sort Z → A';
+        }
+
+        els.efpSortAsc.classList.toggle('active', state.sortCol === col && state.sortDir === 'asc');
+        els.efpSortDesc.classList.toggle('active', state.sortCol === col && state.sortDir === 'desc');
+
+        const distinctMap = new Map();
+        state.tickets.forEach(t => {
+          if (!passesGlobalAndColumnFilters(t, col)) return;
+          const normVal = getNormalizedColFilterValue(t, col);
+          distinctMap.set(normVal, (distinctMap.get(normVal) || 0) + 1);
+        });
+
+        const existingFilter = state.columnFilters[col];
+        if (existingFilter instanceof Set) {
+          existingFilter.forEach(v => {
+            if (!distinctMap.has(v)) distinctMap.set(v, 0);
+          });
+        }
+
+        const allKeys = Array.from(distinctMap.keys()).sort((a, b) => {
+          if (a === BLANK_TOKEN) return 1;
+          if (b === BLANK_TOKEN) return -1;
+          if (isNumeric) return parseFloat(a) - parseFloat(b);
+          return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        });
+
+        state.popoverDistinctEntries = allKeys.map(k => ({
+          key: k,
+          label: formatColFilterDisplayLabel(col, k),
+          count: distinctMap.get(k) || 0
+        }));
+
+        if (existingFilter instanceof Set) {
+          state.popoverDraftSelected = new Set(existingFilter);
+        } else {
+          state.popoverDraftSelected = new Set(allKeys);
+        }
+
+        els.efpClearColBtn.disabled = !(existingFilter instanceof Set);
+
+        renderPopoverChecklist();
+        updateSortHeaders();
+
+        els.efpPopover.classList.add('open');
+        const rect = anchorBtn.getBoundingClientRect();
+        const popW = 256;
+        const popH = els.efpPopover.offsetHeight || 360;
+
+        let left = rect.right - popW;
+        if (left < 10) left = Math.max(10, rect.left);
+        if (left + popW > window.innerWidth - 10) {
+          left = Math.max(10, window.innerWidth - popW - 10);
+        }
+
+        let top = rect.bottom + 5;
+        if (top + popH > window.innerHeight - 10) {
+          top = Math.max(10, rect.top - popH - 5);
+        }
+
+        els.efpPopover.style.left = `${left}px`;
+        els.efpPopover.style.top = `${top}px`;
+
+        setTimeout(() => els.efpSearchInput.focus(), 10);
+      }
+
+      function renderPopoverChecklist() {
+        const entries = state.popoverDistinctEntries || [];
+        const q = state.popoverSearchQuery.trim().toLowerCase();
+        const visible = q
+          ? entries.filter(item => item.label.toLowerCase().includes(q))
+          : entries;
+
+        if (visible.length === 0) {
+          els.efpChecklist.innerHTML = `<div style="padding:14px 8px; text-align:center; color:var(--text-muted); font-size:0.76rem;">No matching values</div>`;
+          return;
+        }
+
+        const selectedVisibleCount = visible.filter(item => state.popoverDraftSelected.has(item.key)).length;
+        const allVisibleChecked = selectedVisibleCount === visible.length;
+        const someVisibleChecked = selectedVisibleCount > 0 && selectedVisibleCount < visible.length;
+
+        const selectAllHtml = `
+          <label class="efp-item" style="border-bottom:1px solid rgba(51,65,85,0.55); margin-bottom:2px; font-weight:700;">
+            <span class="efp-item-left">
+              <input type="checkbox" id="efpSelectAllChk" ${allVisibleChecked ? 'checked' : ''} />
+              <span class="efp-item-text">(Select All${q ? ' Search Results' : ''})</span>
+            </span>
+            <span class="efp-item-count">${visible.length}</span>
+          </label>`;
+
+        const itemsHtml = visible
+          .map(item => {
+            const isChecked = state.popoverDraftSelected.has(item.key);
+            const isBlank = item.key === BLANK_TOKEN;
+            return `
+              <label class="efp-item">
+                <span class="efp-item-left">
+                  <input type="checkbox" class="efp-val-chk" data-val-key="${escapeHtml(item.key)}" ${isChecked ? 'checked' : ''} />
+                  <span class="efp-item-text ${isBlank ? 'is-blank' : ''}" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</span>
+                </span>
+                <span class="efp-item-count">${item.count}</span>
+              </label>`;
+          })
+          .join('');
+
+        els.efpChecklist.innerHTML = selectAllHtml + itemsHtml;
+
+        const selectAllEl = document.getElementById('efpSelectAllChk');
+        if (selectAllEl) {
+          selectAllEl.indeterminate = someVisibleChecked;
+        }
+      }
+
+      function applyColumnFilterFromPopover() {
+        const col = state.activePopoverCol;
+        if (!col) return;
+
+        const totalDistinct = (state.popoverDistinctEntries || []).length;
+        const selectedCount = state.popoverDraftSelected ? state.popoverDraftSelected.size : 0;
+
+        if (selectedCount === 0 || selectedCount >= totalDistinct) {
+          delete state.columnFilters[col];
+        } else {
+          state.columnFilters[col] = new Set(state.popoverDraftSelected);
+        }
+
+        closeColumnFilterPopover();
+        renderTable();
+      }
+
+      function clearSingleColumnFilter(col) {
+        if (!col) return;
+        delete state.columnFilters[col];
+        closeColumnFilterPopover();
+        renderTable();
+      }
+
+      function closeColumnFilterPopover() {
+        state.activePopoverCol = null;
+        state.popoverDraftSelected = null;
+        els.efpPopover.classList.remove('open');
+        updateSortHeaders();
       }
 
       function renderTable() {
@@ -2070,19 +2777,29 @@
 
         els.rowCountLabel.textContent = `Showing ${rows.length} of ${state.tickets.length} ticket${state.tickets.length === 1 ? '' : 's'}`;
 
+        const activeColKeys = Object.keys(state.columnFilters);
+        if (activeColKeys.length > 0) {
+          const names = activeColKeys.map(k => FIELD_LABELS[k] || k).join(', ');
+          els.activeColFilterBadge.textContent = `Column Filters (${activeColKeys.length}): ${names}`;
+          els.activeColFilterBadge.style.display = 'inline';
+        } else {
+          els.activeColFilterBadge.style.display = 'none';
+        }
+
         const hasActiveFilter =
           state.filterSearch.trim() !== '' ||
           state.filterStatus !== 'ALL' ||
-          state.filterTech !== 'ALL';
+          state.filterTech !== 'ALL' ||
+          activeColKeys.length > 0;
         els.btnClearFilters.style.display = hasActiveFilter ? 'inline-flex' : 'none';
 
         if (rows.length === 0) {
           els.tbody.innerHTML = `
             <tr>
-              <td colspan="11">
+              <td colspan="13">
                 <div class="empty-state">
-                  <p>${state.tickets.length === 0 ? 'No service tickets logged yet.' : 'No tickets match your current search or filter.'}</p>
-                  <span>${state.tickets.length === 0 ? 'Drop an Excel/CSV file above or use Quick Ticket Entry to add your first job.' : 'Try adjusting your status, technician, or keyword filter.'}</span>
+                  <p>${state.tickets.length === 0 ? 'No service tickets recorded yet.' : 'No tickets match your current filters.'}</p>
+                  <span>${state.tickets.length === 0 ? 'Use the Quick Ticket Entry bar above or drop an Excel/CSV file to get started.' : 'Try clearing your search or column filters.'}</span>
                 </div>
               </td>
             </tr>`;
@@ -2091,53 +2808,39 @@
 
         els.tbody.innerHTML = rows
           .map(t => {
-            const isClosed = ['Completed', 'Invoiced', 'Cancelled'].includes(t.status);
-            const isOverdue = t.plannedFinish && t.plannedFinish < today && !isClosed;
+            const isClosed = t.status === 'Completed' || t.status === 'Invoiced' || t.status === 'Cancelled';
+            const isOverdue = !isClosed && t.plannedFinish && t.plannedFinish < today;
+            const statusClass = 'status-' + String(t.status || 'Open').replace(/\s+/g, '-');
+            const invoicedVal = normalizeInvoicedValue(t.invoiced, t.status);
 
             const statusOptionsHtml = STATUS_OPTIONS.map(
-              st => `<option value="${st}" ${t.status === st ? 'selected' : ''}>${st}</option>`
+              opt => `<option value="${escapeHtml(opt)}" ${t.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
             ).join('');
 
             return `
               <tr data-id="${escapeHtml(t.id)}">
+                <td><input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" aria-label="Ticket Number" /></td>
+                <td><input type="text" class="cell-edit cell-mono" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" /></td>
+                <td><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" aria-label="Customer Name" /></td>
+                <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:85px;" aria-label="Technician" /></td>
+                <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" style="min-width:72px;" aria-label="Tech Hours" /></td>
+                <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:120px;" aria-label="Ticket Owner" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" /></td>
+                <td><input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Overdue Planned Finish Date' : ''}" aria-label="Planned Finish" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="expectedRev" value="${Number(t.expectedRev || 0).toFixed(2)}" aria-label="Expected Revenue" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="actualRev" value="${Number(t.actualRev || 0).toFixed(2)}" aria-label="Actual Revenue" /></td>
                 <td>
-                  <input type="text" class="cell-edit cell-mono" data-field="ticketNo" value="${escapeHtml(t.ticketNo)}" aria-label="Ticket Number" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit cell-mono" data-field="requestNo" value="${escapeHtml(t.requestNo)}" placeholder="—" aria-label="Request Number" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" aria-label="Customer Name" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="width:76px;" aria-label="Technician Assigned" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="width:105px;" aria-label="Ticket Owner" />
-                </td>
-                <td>
-                  <input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" />
-                </td>
-                <td>
-                  <input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Past Planned Finish Date' : ''}" aria-label="Planned Finish Date" />
-                </td>
-                <td class="num-col">
-                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="expectedRev" value="${t.expectedRev !== '' && t.expectedRev !== null ? Number(t.expectedRev).toFixed(2) : ''}" placeholder="0.00" aria-label="Expected Revenue" />
-                </td>
-                <td class="num-col">
-                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-field="actualRev" value="${t.actualRev !== '' && t.actualRev !== null ? Number(t.actualRev).toFixed(2) : ''}" placeholder="0.00" aria-label="Actual Revenue" />
-                </td>
-                <td>
-                  <select class="status-select ${statusToClass(t.status)}" data-field="status" aria-label="Job Status">
+                  <select class="status-select ${statusClass}" data-field="status" aria-label="Job Status">
                     ${statusOptionsHtml}
                   </select>
                 </td>
                 <td style="text-align:center;">
-                  <button type="button" class="btn btn-danger-ghost btn-delete-row" title="Delete ticket" aria-label="Delete ticket">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
+                  <button type="button" class="invoiced-toggle-btn invoiced-${invoicedVal} btn-toggle-invoiced" title="Click to toggle Yes / No" aria-label="Invoiced ${invoicedVal}">
+                    ${invoicedVal}
                   </button>
+                </td>
+                <td style="text-align:center;">
+                  <button type="button" class="btn btn-danger-ghost btn-delete-row" title="Delete ticket" aria-label="Delete ticket">✕</button>
                 </td>
               </tr>`;
           })
@@ -2147,116 +2850,109 @@
       /* ======================================================================
          TICKET CRUD OPERATIONS
          ====================================================================== */
-      function handleAddTicket(e) {
-        e.preventDefault();
-
-        const ticketNo = cleanStringId(els.inTicketNo.value);
-        const customer = els.inCustomer.value.trim();
-
-        if (!ticketNo || !customer) {
-          showToast('Ticket # and Customer Name are required.', 'warning');
-          return;
-        }
-
-        const requestNo = formatRequestNo(els.inRequestNo.value);
-        const tech = els.inTech.value.trim();
-        const owner = els.inOwner.value.trim();
-        const dateCreated = els.inDateCreated.value || getTodayISO();
-        const plannedFinish = els.inPlannedFinish.value || '';
-        const expectedRev = els.inExpectedRev.value !== '' ? parseFloat(els.inExpectedRev.value) : 0;
-        const actualRev = els.inActualRev.value !== '' ? parseFloat(els.inActualRev.value) : 0;
-        const status = els.inStatus.value || 'Open';
-
-        const newTicket = {
-          id: generateId(),
-          ticketNo,
-          requestNo,
-          customer,
-          tech,
-          owner,
-          dateCreated,
-          plannedFinish,
-          expectedRev,
-          actualRev,
-          status
+      function addTicket(ticketObj, silent = false) {
+        const normStatus = normalizeStatusValue(ticketObj.status);
+        const cleaned = {
+          id: ticketObj.id || generateId(),
+          ticketNo: cleanIdString(ticketObj.ticketNo),
+          requestNo: formatRequestNo(ticketObj.requestNo),
+          customer: String(ticketObj.customer || '').trim(),
+          tech: String(ticketObj.tech || '').trim(),
+          techHours: parseHoursInput(ticketObj.techHours),
+          owner: String(ticketObj.owner || '').trim(),
+          dateCreated: normalizeDateValue(ticketObj.dateCreated) || getTodayISO(),
+          plannedFinish: normalizeDateValue(ticketObj.plannedFinish),
+          expectedRev: parseCurrencyInput(ticketObj.expectedRev),
+          actualRev: parseCurrencyInput(ticketObj.actualRev),
+          status: normStatus,
+          invoiced: normalizeInvoicedValue(ticketObj.invoiced, normStatus)
         };
 
-        state.tickets.unshift(newTicket);
-
-        // Learn newly entered values into dropdown lists
-        learnValue('customers', customer);
-        if (tech) learnValue('technicians', tech);
-        if (owner) {
-          learnValue('owners', owner);
-          localStorage.setItem(STORAGE_KEYS.LAST_OWNER, owner);
-        }
+        state.tickets.unshift(cleaned);
+        if (cleaned.customer) learnDropdownValue('customers', cleaned.customer);
+        if (cleaned.tech) learnDropdownValue('technicians', cleaned.tech);
+        if (cleaned.owner) learnDropdownValue('owners', cleaned.owner);
 
         saveState();
-        refreshLearnedDatalists();
+        refreshDropdownOptions();
         renderTable();
 
-        // Reset rapid entry bar
-        els.inTicketNo.value = '';
-        els.inRequestNo.value = '';
-        els.inCustomer.value = '';
-        els.inTech.value = '';
-        els.inDateCreated.value = getTodayISO();
-        els.inPlannedFinish.value = '';
-        els.inExpectedRev.value = '';
-        els.inActualRev.value = '';
-        els.inStatus.value = 'Open';
-        els.inTicketNo.focus();
-
-        showToast(`Ticket ${ticketNo} added.`, 'success');
+        if (!silent) {
+          showToast(`Ticket ${cleaned.ticketNo} added.`, 'success');
+        }
+        return cleaned;
       }
 
-      function handleInlineCellUpdate(id, field, rawValue, targetEl) {
+      function updateTicketField(id, field, rawValue) {
         const ticket = state.tickets.find(t => t.id === id);
         if (!ticket) return;
 
-        if (field === 'expectedRev' || field === 'actualRev') {
-          const parsed = rawValue === '' ? 0 : parseFloat(rawValue);
-          ticket[field] = isNaN(parsed) ? 0 : parsed;
+        if (field === 'ticketNo') {
+          const val = cleanIdString(rawValue);
+          if (!val) {
+            showToast('Ticket # cannot be empty.', 'warning');
+            renderTable();
+            return;
+          }
+          ticket.ticketNo = val;
         } else if (field === 'requestNo') {
-          ticket[field] = formatRequestNo(rawValue);
-        } else if (field === 'ticketNo') {
-          ticket[field] = cleanStringId(rawValue);
+          ticket.requestNo = formatRequestNo(rawValue);
+        } else if (field === 'customer') {
+          const val = String(rawValue || '').trim();
+          if (!val) {
+            showToast('Customer Name cannot be empty.', 'warning');
+            renderTable();
+            return;
+          }
+          ticket.customer = val;
+          learnDropdownValue('customers', val);
+        } else if (field === 'tech') {
+          const val = String(rawValue || '').trim();
+          ticket.tech = val;
+          if (val) learnDropdownValue('technicians', val);
+        } else if (field === 'owner') {
+          const val = String(rawValue || '').trim();
+          ticket.owner = val;
+          if (val) learnDropdownValue('owners', val);
+        } else if (field === 'techHours') {
+          ticket.techHours = parseHoursInput(rawValue);
+        } else if (field === 'expectedRev' || field === 'actualRev') {
+          ticket[field] = parseCurrencyInput(rawValue);
+        } else if (field === 'status') {
+          ticket.status = normalizeStatusValue(rawValue);
+          if (ticket.status === 'Invoiced') {
+            ticket.invoiced = 'Yes';
+          }
+        } else if (field === 'invoiced') {
+          ticket.invoiced = normalizeInvoicedValue(rawValue);
         } else {
-          ticket[field] = rawValue.trim();
-        }
-
-        // Learn edited Customer, Technician, or Owner values
-        if (field === 'customer' && ticket.customer) {
-          learnValue('customers', ticket.customer);
-        } else if (field === 'tech' && ticket.tech) {
-          learnValue('technicians', ticket.tech);
-        } else if (field === 'owner' && ticket.owner) {
-          learnValue('owners', ticket.owner);
-        }
-
-        if (field === 'status' && targetEl) {
-          targetEl.className = `status-select ${statusToClass(ticket.status)}`;
+          ticket[field] = String(rawValue || '').trim();
         }
 
         saveState();
-        refreshLearnedDatalists();
+        refreshDropdownOptions();
         renderTable();
       }
 
-      function handleDeleteTicket(id) {
+      function toggleTicketInvoiced(id) {
+        const ticket = state.tickets.find(t => t.id === id);
+        if (!ticket) return;
+        const current = normalizeInvoicedValue(ticket.invoiced, ticket.status);
+        ticket.invoiced = current === 'Yes' ? 'No' : 'Yes';
+        saveState();
+        renderTable();
+      }
+
+      function deleteTicket(id) {
         const idx = state.tickets.findIndex(t => t.id === id);
         if (idx === -1) return;
-
         const [removed] = state.tickets.splice(idx, 1);
         state.lastDeleted = { ticket: removed, index: idx };
-
         saveState();
         renderTable();
 
-        showToast(`Deleted ticket ${removed.ticketNo}.`, 'warning', {
-          label: 'Undo',
-          onClick: () => {
-            if (!state.lastDeleted) return;
+        showToast(`Deleted ticket ${removed.ticketNo}.`, 'warning', 'Undo', () => {
+          if (state.lastDeleted) {
             state.tickets.splice(state.lastDeleted.index, 0, state.lastDeleted.ticket);
             state.lastDeleted = null;
             saveState();
@@ -2267,22 +2963,663 @@
       }
 
       /* ======================================================================
-         LEARNED LISTS MODAL MANAGER
+         EXCEL / CSV DRAG-AND-DROP IMPORT & STAGING ENGINE
          ====================================================================== */
-      function renderLearnedModal() {
-        const renderChips = (container, listKey) => {
-          const items = state[listKey];
-          if (!items.length) {
-            container.innerHTML = `<span style="font-size:0.75rem;color:var(--text-muted);">None saved yet</span>`;
+      function parseFallbackCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (c === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (c === '"') {
+              inQuotes = false;
+            } else {
+              field += c;
+            }
+          } else {
+            if (c === '"') {
+              inQuotes = true;
+            } else if (c === ',') {
+              row.push(field);
+              field = '';
+            } else if (c === '\r' && next === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (c === '\n' || c === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += c;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function detectHeaderRowIndex(aoa) {
+        let bestIdx = 0;
+        let bestScore = -1;
+        const limit = Math.min(aoa.length, 12);
+
+        for (let r = 0; r < limit; r++) {
+          const row = aoa[r] || [];
+          let score = 0;
+          row.forEach(cell => {
+            const txt = String(cell || '').trim().toLowerCase();
+            if (!txt) return;
+            for (const key of Object.keys(HEADER_SYNONYMS)) {
+              if (HEADER_SYNONYMS[key].some(syn => txt === syn || txt.includes(syn))) {
+                score += 2;
+                break;
+              }
+            }
+          });
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = r;
+          }
+        }
+        return bestScore > 0 ? bestIdx : 0;
+      }
+
+      function buildAutoColumnMap(headers) {
+        const map = {};
+        const usedCols = new Set();
+
+        for (const [fieldKey, synonyms] of Object.entries(HEADER_SYNONYMS)) {
+          let bestCol = -1;
+          let bestRank = 0;
+
+          headers.forEach((h, idx) => {
+            if (usedCols.has(idx)) return;
+            const norm = String(h || '').trim().toLowerCase();
+            if (!norm) return;
+
+            for (const syn of synonyms) {
+              if (norm === syn && bestRank < 3) {
+                bestRank = 3;
+                bestCol = idx;
+              } else if (norm.includes(syn) && bestRank < 2) {
+                bestRank = 2;
+                bestCol = idx;
+              }
+            }
+          });
+
+          if (bestCol !== -1) {
+            map[fieldKey] = bestCol;
+            usedCols.add(bestCol);
+          } else {
+            map[fieldKey] = -1;
+          }
+        }
+        return map;
+      }
+
+      function renderMappingControls() {
+        const bar = els.stagingMappingBar;
+        bar.style.display = state.showMappingBar ? 'grid' : 'none';
+        if (!state.showMappingBar) return;
+
+        const headerNote = `Detected header on row ${state.stagingHeaderRowIdx + 1}`;
+        const itemsHtml = Object.keys(FIELD_LABELS)
+          .map(fieldKey => {
+            const currentIdx = state.stagingColMap[fieldKey] ?? -1;
+            const optsHtml =
+              `<option value="-1">— Ignore —</option>` +
+              state.stagingHeaders
+                .map(
+                  (h, idx) =>
+                    `<option value="${idx}" ${currentIdx === idx ? 'selected' : ''}>Col ${idx + 1}: ${escapeHtml(h || '(Blank)')}</option>`
+                )
+                .join('');
+
+            return `
+              <div class="mapping-item">
+                <label>${escapeHtml(FIELD_LABELS[fieldKey])}</label>
+                <select class="mapping-select ${currentIdx >= 0 ? 'mapped' : ''}" data-map-field="${fieldKey}">
+                  ${optsHtml}
+                </select>
+              </div>`;
+          })
+          .join('');
+
+        bar.innerHTML = `
+          <div class="mapping-bar-header">
+            <span><strong>Detected Column Mapping</strong> — Adjust any dropdown below to re-map fields from your spreadsheet headers:</span>
+            <span>${escapeHtml(headerNote)}</span>
+          </div>
+          ${itemsHtml}`;
+      }
+
+      function rebuildStagedRowsFromRaw() {
+        const aoa = state.stagingRawRows;
+        const startRow = state.stagingHeaderRowIdx + 1;
+        const map = state.stagingColMap;
+        const staged = [];
+
+        for (let r = startRow; r < aoa.length; r++) {
+          const row = aoa[r] || [];
+          const hasAnyContent = row.some(c => c !== null && c !== undefined && String(c).trim() !== '');
+          if (!hasAnyContent) continue;
+
+          const getVal = (fieldKey) => {
+            const idx = map[fieldKey];
+            return idx !== undefined && idx >= 0 ? row[idx] : '';
+          };
+
+          const ticketNo = cleanIdString(getVal('ticketNo'));
+          const requestNo = formatRequestNo(getVal('requestNo'));
+          const customer = String(getVal('customer') || '').trim();
+          const tech = String(getVal('tech') || '').trim();
+          const techHours = parseHoursInput(getVal('techHours'));
+          const owner = String(getVal('owner') || '').trim();
+          const dateCreated = normalizeDateValue(getVal('dateCreated')) || getTodayISO();
+          const plannedFinish = normalizeDateValue(getVal('plannedFinish'));
+          const expectedRev = parseCurrencyInput(getVal('expectedRev'));
+          const actualRev = parseCurrencyInput(getVal('actualRev'));
+          const status = normalizeStatusValue(getVal('status'));
+          const invoiced = normalizeInvoicedValue(getVal('invoiced'), status);
+
+          if (!ticketNo && !requestNo && !customer && expectedRev === 0 && actualRev === 0) {
+            continue;
+          }
+
+          staged.push({
+            stageId: 'st_' + r + '_' + Math.random().toString(36).slice(2, 6),
+            selected: true,
+            ticketNo,
+            requestNo,
+            customer,
+            tech,
+            techHours,
+            owner,
+            dateCreated,
+            plannedFinish,
+            expectedRev,
+            actualRev,
+            status,
+            invoiced
+          });
+        }
+
+        state.stagingRows = staged;
+        renderMappingControls();
+        renderStagingTable();
+      }
+
+      function loadWorksheetData(aoa) {
+        if (!Array.isArray(aoa) || aoa.length === 0) {
+          showToast('Spreadsheet appears empty.', 'warning');
+          return;
+        }
+        state.stagingRawRows = aoa;
+        state.stagingHeaderRowIdx = detectHeaderRowIndex(aoa);
+        const rawHeaderRow = aoa[state.stagingHeaderRowIdx] || [];
+        const maxCols = aoa.reduce((m, r) => Math.max(m, (r || []).length), rawHeaderRow.length);
+        state.stagingHeaders = Array.from({ length: maxCols }, (_, i) => String(rawHeaderRow[i] ?? '').trim());
+        state.stagingColMap = buildAutoColumnMap(state.stagingHeaders);
+
+        els.stagingPanel.classList.add('open');
+        rebuildStagedRowsFromRaw();
+      }
+
+      function handleSpreadsheetFile(file) {
+        if (!file) return;
+        state.stagingFileName = file.name;
+        els.stagingFileLabel.textContent = file.name;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = e.target.result;
+            if (typeof XLSX !== 'undefined') {
+              const wb = XLSX.read(data, { type: 'array', cellDates: true });
+              state.stagingWorkbook = wb;
+
+              if (wb.SheetNames.length > 1) {
+                els.stagingSheetSelect.style.display = 'inline-block';
+                els.stagingSheetSelect.innerHTML = wb.SheetNames.map(
+                  name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+                ).join('');
+              } else {
+                els.stagingSheetSelect.style.display = 'none';
+              }
+
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              loadWorksheetData(aoa);
+              showToast(`Loaded ${state.stagingRows.length} staged line(s) from ${file.name}.`, 'success');
+            } else if (file.name.toLowerCase().endsWith('.csv')) {
+              const text = new TextDecoder().decode(new Uint8Array(data));
+              const aoa = parseFallbackCSV(text);
+              els.stagingSheetSelect.style.display = 'none';
+              loadWorksheetData(aoa);
+              showToast(`Loaded ${state.stagingRows.length} staged CSV line(s).`, 'success');
+            } else {
+              showToast('SheetJS library unavailable offline. Please drop a .CSV file or reconnect.', 'warning');
+            }
+          } catch (err) {
+            console.error('Spreadsheet parse error:', err);
+            showToast('Could not parse spreadsheet file. Verify format and try again.', 'warning');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function isDuplicateInLedger(stagedRow) {
+        const tNo = cleanIdString(stagedRow.ticketNo).toLowerCase();
+        const rNo = formatRequestNo(stagedRow.requestNo).toLowerCase();
+        return state.tickets.some(existing => {
+          const exT = cleanIdString(existing.ticketNo).toLowerCase();
+          const exR = formatRequestNo(existing.requestNo).toLowerCase();
+          if (tNo && exT && tNo === exT) return true;
+          if (rNo && exR && rNo === exR) return true;
+          return false;
+        });
+      }
+
+      function renderStagingTable() {
+        const rows = state.stagingRows;
+        els.stagingCountLabel.textContent = `${rows.length} line${rows.length === 1 ? '' : 's'} pending review`;
+
+        const selectedCount = rows.filter(r => r.selected).length;
+        els.selectedStageCount.textContent = selectedCount;
+        els.btnAuthorizeSelected.disabled = selectedCount === 0;
+        els.btnAuthorizeAll.disabled = rows.length === 0;
+        els.chkStageSelectAll.checked = rows.length > 0 && selectedCount === rows.length;
+
+        if (rows.length === 0) {
+          els.stagingTbody.innerHTML = `
+            <tr>
+              <td colspan="14" style="text-align:center; padding:18px; color:var(--text-muted);">
+                All staged lines have been authorized or removed.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        els.stagingTbody.innerHTML = rows
+          .map(r => {
+            const isDup = isDuplicateInLedger(r);
+            const invoicedVal = normalizeInvoicedValue(r.invoiced, r.status);
+            const statusOptionsHtml = STATUS_OPTIONS.map(
+              opt => `<option value="${escapeHtml(opt)}" ${r.status === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
+            ).join('');
+
+            return `
+              <tr data-stage-id="${escapeHtml(r.stageId)}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="staging-checkbox stage-row-chk" ${r.selected ? 'checked' : ''} aria-label="Select row" />
+                </td>
+                <td>
+                  <div style="display:flex; align-items:center;">
+                    <input type="text" class="cell-edit cell-mono" data-stage-field="ticketNo" value="${escapeHtml(r.ticketNo)}" placeholder="Req'd" style="min-width:85px;" />
+                    ${isDup ? '<span class="dup-badge" title="Matching Ticket # or Request No already exists in your active list">DUP</span>' : ''}
+                  </div>
+                </td>
+                <td><input type="text" class="cell-edit cell-mono" data-stage-field="requestNo" value="${escapeHtml(r.requestNo)}" placeholder="Req ###" style="min-width:88px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer..." style="min-width:130px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:72px;" /></td>
+                <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" style="min-width:68px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Owner" style="max-width:105px;" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
+                <td><input type="date" class="cell-edit cell-date" data-stage-field="plannedFinish" value="${escapeHtml(r.plannedFinish)}" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="expectedRev" value="${Number(r.expectedRev || 0).toFixed(2)}" /></td>
+                <td class="num-col"><input type="number" step="0.01" min="0" class="cell-edit cell-num" data-stage-field="actualRev" value="${Number(r.actualRev || 0).toFixed(2)}" /></td>
+                <td>
+                  <select class="cell-edit" data-stage-field="status" style="min-width:110px;">
+                    ${statusOptionsHtml}
+                  </select>
+                </td>
+                <td style="text-align:center;">
+                  <button type="button" class="invoiced-toggle-btn invoiced-${invoicedVal} btn-stage-toggle-invoiced" title="Click to toggle Yes / No">
+                    ${invoicedVal}
+                  </button>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="btn-authorize btn-authorize-single" title="Authorize and add this line to your active ticket list">✓ Authorize</button>
+                  <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard staged line">✕</button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function authorizeStagedRow(stageId) {
+        const idx = state.stagingRows.findIndex(r => r.stageId === stageId);
+        if (idx === -1) return;
+        const row = state.stagingRows[idx];
+
+        if (!cleanIdString(row.ticketNo) && !formatRequestNo(row.requestNo)) {
+          showToast('Please enter a Ticket # or Request No before authorizing.', 'warning');
+          return;
+        }
+        if (!String(row.customer || '').trim()) {
+          showToast('Please enter a Customer Name before authorizing.', 'warning');
+          return;
+        }
+
+        const finalTicketNo = cleanIdString(row.ticketNo) || formatRequestNo(row.requestNo);
+        addTicket(
+          {
+            ticketNo: finalTicketNo,
+            requestNo: formatRequestNo(row.requestNo),
+            customer: row.customer,
+            tech: row.tech,
+            techHours: row.techHours,
+            owner: row.owner,
+            dateCreated: row.dateCreated,
+            plannedFinish: row.plannedFinish,
+            expectedRev: row.expectedRev,
+            actualRev: row.actualRev,
+            status: row.status,
+            invoiced: row.invoiced
+          },
+          true
+        );
+
+        state.stagingRows.splice(idx, 1);
+        renderStagingTable();
+        if (state.stagingRows.length === 0) {
+          els.stagingPanel.classList.remove('open');
+        }
+        showToast(`Authorized & added ticket ${finalTicketNo}.`, 'success');
+      }
+
+      function authorizeBatch(onlySelected = false) {
+        const targets = state.stagingRows.filter(r => (!onlySelected || r.selected));
+        if (targets.length === 0) return;
+
+        let addedCount = 0;
+        let skippedCount = 0;
+        const remaining = [];
+
+        state.stagingRows.forEach(row => {
+          if (onlySelected && !row.selected) {
+            remaining.push(row);
             return;
           }
-          container.innerHTML = items
+          const finalTicketNo = cleanIdString(row.ticketNo) || formatRequestNo(row.requestNo);
+          const customer = String(row.customer || '').trim();
+          if (!finalTicketNo || !customer) {
+            skippedCount++;
+            remaining.push(row);
+            return;
+          }
+          addTicket(
+            {
+              ticketNo: finalTicketNo,
+              requestNo: formatRequestNo(row.requestNo),
+              customer,
+              tech: row.tech,
+              techHours: row.techHours,
+              owner: row.owner,
+              dateCreated: row.dateCreated,
+              plannedFinish: row.plannedFinish,
+              expectedRev: row.expectedRev,
+              actualRev: row.actualRev,
+              status: row.status,
+              invoiced: row.invoiced
+            },
+            true
+          );
+          addedCount++;
+        });
+
+        state.stagingRows = remaining;
+        renderStagingTable();
+        if (state.stagingRows.length === 0) {
+          els.stagingPanel.classList.remove('open');
+        }
+
+        if (addedCount > 0) {
+          showToast(
+            `Authorized ${addedCount} ticket${addedCount === 1 ? '' : 's'}${skippedCount > 0 ? ` (${skippedCount} skipped missing Ticket # or Customer)` : ''}.`,
+            'success'
+          );
+        } else if (skippedCount > 0) {
+          showToast(`Skipped ${skippedCount} row(s) missing Ticket # or Customer Name.`, 'warning');
+        }
+      }
+
+      /* ======================================================================
+         PULL LATEST VERSION (CACHE & SERVICE WORKER BUSTER)
+         ====================================================================== */
+      async function pullLatestVersion() {
+        try {
+          if (els.btnPullLatest) {
+            els.btnPullLatest.classList.add('spinning');
+            els.btnPullLatest.disabled = true;
+          }
+          saveState();
+          showToast('Clearing browser caches & pulling latest version...', 'info');
+
+          if ('caches' in window) {
+            const cacheNames = await caches.keys();
+            await Promise.all(cacheNames.map(name => caches.delete(name)));
+          }
+
+          if ('serviceWorker' in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations.map(reg => reg.unregister()));
+          }
+
+          const url = new URL(window.location.href);
+          url.searchParams.set('_v', Date.now().toString());
+          setTimeout(() => {
+            window.location.replace(url.toString());
+          }, 300);
+        } catch (err) {
+          console.error('Cache clear error:', err);
+          window.location.reload(true);
+        }
+      }
+
+      /* ======================================================================
+         EXPORT, CLIPBOARD & JSON BACKUP / RESTORE
+         ====================================================================== */
+      function copyTableForExcel() {
+        const rows = getFilteredAndSortedTickets();
+        if (rows.length === 0) {
+          showToast('No rows available to copy.', 'warning');
+          return;
+        }
+        const headers = [
+          'Ticket #',
+          'Request No',
+          'Customer Name',
+          'Technician',
+          'Tech Hours',
+          'Ticket Owner',
+          'Date Created',
+          'Planned Finish',
+          'Expected Revenue',
+          'Actual Revenue',
+          'Job Status',
+          'Invoiced Y/N'
+        ];
+        const tsvLines = [
+          headers.join('\t'),
+          ...rows.map(r =>
+            [
+              r.ticketNo,
+              r.requestNo,
+              r.customer,
+              r.tech,
+              formatHoursDisplay(r.techHours),
+              r.owner,
+              r.dateCreated,
+              r.plannedFinish,
+              Number(r.expectedRev || 0).toFixed(2),
+              Number(r.actualRev || 0).toFixed(2),
+              r.status,
+              normalizeInvoicedValue(r.invoiced, r.status)
+            ]
+              .map(v => String(v ?? '').replace(/[\t\r\n]+/g, ' '))
+              .join('\t')
+          )
+        ];
+
+        const ta = document.createElement('textarea');
+        ta.value = tsvLines.join('\n');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied ${rows.length} row(s) to clipboard for Excel.`, 'success');
+        } catch (err) {
+          showToast('Unable to copy to clipboard.', 'warning');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function exportCsv() {
+        const rows = getFilteredAndSortedTickets();
+        if (rows.length === 0) {
+          showToast('No rows available to export.', 'warning');
+          return;
+        }
+        const headers = [
+          'Ticket #',
+          'Request No',
+          'Customer Name',
+          'Technician',
+          'Tech Hours',
+          'Ticket Owner',
+          'Date Created',
+          'Planned Finish',
+          'Expected Revenue',
+          'Actual Revenue',
+          'Job Status',
+          'Invoiced Y/N'
+        ];
+        const escCsv = (val) => {
+          const s = String(val ?? '');
+          if (/[",\r\n]/.test(s)) {
+            return `"${s.replace(/"/g, '""')}"`;
+          }
+          return s;
+        };
+        const csvLines = [
+          headers.map(escCsv).join(','),
+          ...rows.map(r =>
+            [
+              r.ticketNo,
+              r.requestNo,
+              r.customer,
+              r.tech,
+              formatHoursDisplay(r.techHours),
+              r.owner,
+              r.dateCreated,
+              r.plannedFinish,
+              Number(r.expectedRev || 0).toFixed(2),
+              Number(r.actualRev || 0).toFixed(2),
+              r.status,
+              normalizeInvoicedValue(r.invoiced, r.status)
+            ]
+              .map(escCsv)
+              .join(',')
+          )
+        ];
+
+        const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `field_service_tickets_${getTodayISO()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${rows.length} ticket(s) to CSV.`, 'success');
+      }
+
+      function backupJson() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          tickets: state.tickets,
+          customers: state.customers,
+          technicians: state.technicians,
+          owners: state.owners
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `field_service_backup_${getTodayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('JSON backup downloaded.', 'success');
+      }
+
+      function restoreJsonFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || !Array.isArray(parsed.tickets)) {
+              showToast('Invalid JSON backup file.', 'warning');
+              return;
+            }
+            state.tickets = parsed.tickets.map(t => ({
+              ...t,
+              id: t.id || generateId(),
+              requestNo: formatRequestNo(t.requestNo),
+              invoiced: normalizeInvoicedValue(t.invoiced, t.status)
+            }));
+            if (Array.isArray(parsed.customers)) state.customers = parsed.customers;
+            if (Array.isArray(parsed.technicians) && parsed.technicians.length > 0) {
+              state.technicians = parsed.technicians;
+            }
+            if (Array.isArray(parsed.owners)) state.owners = parsed.owners;
+            syncDropdownsFromTickets();
+            saveState();
+            refreshDropdownOptions();
+            renderTable();
+            showToast(`Restored ${state.tickets.length} ticket(s) from backup.`, 'success');
+          } catch (err) {
+            showToast('Failed to parse JSON backup file.', 'warning');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ======================================================================
+         LEARNED LISTS MODAL RENDERER
+         ====================================================================== */
+      function renderLearnedListsModal() {
+        const renderChips = (containerEl, listKey) => {
+          const items = state[listKey] || [];
+          if (items.length === 0) {
+            containerEl.innerHTML = `<span style="font-size:0.75rem; color:var(--text-muted);">None learned yet</span>`;
+            return;
+          }
+          containerEl.innerHTML = items
             .map(
-              val => `
-              <span class="chip">
-                <span>${escapeHtml(val)}</span>
-                <button type="button" data-list="${listKey}" data-val="${escapeHtml(val)}" title="Remove from suggestions">×</button>
-              </span>`
+              item => `
+                <span class="chip">
+                  <span>${escapeHtml(item)}</span>
+                  <button type="button" data-remove-list="${listKey}" data-remove-val="${escapeHtml(item)}" title="Remove">×</button>
+                </span>`
             )
             .join('');
         };
@@ -2293,781 +3630,285 @@
       }
 
       /* ======================================================================
-         EXPORT, CLIPBOARD & JSON BACKUP / RESTORE
-         ====================================================================== */
-      function exportToCSV() {
-        const rows = getFilteredAndSortedTickets();
-        if (rows.length === 0) {
-          showToast('No tickets to export.', 'warning');
-          return;
-        }
-
-        const headers = [
-          'Ticket Number',
-          'Request No',
-          'Customer Name',
-          'Technician Assigned',
-          'Ticket Owner',
-          'Date Created',
-          'Planned Finish Date',
-          'Expected Revenue',
-          'Actual Revenue',
-          'Job Status'
-        ];
-
-        const csvLines = [
-          headers.join(','),
-          ...rows.map(t =>
-            [
-              t.ticketNo,
-              t.requestNo,
-              t.customer,
-              t.tech,
-              t.owner,
-              t.dateCreated,
-              t.plannedFinish,
-              (parseFloat(t.expectedRev) || 0).toFixed(2),
-              (parseFloat(t.actualRev) || 0).toFixed(2),
-              t.status
-            ]
-              .map(val => `"${String(val || '').replace(/"/g, '""')}"`)
-              .join(',')
-          )
-        ];
-
-        const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `field_service_tickets_${getTodayISO()}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        showToast(`Exported ${rows.length} tickets to CSV.`, 'success');
-      }
-
-      function copyForExcel() {
-        const rows = getFilteredAndSortedTickets();
-        if (rows.length === 0) {
-          showToast('No tickets to copy.', 'warning');
-          return;
-        }
-
-        const headers = [
-          'Ticket Number',
-          'Request No',
-          'Customer Name',
-          'Technician Assigned',
-          'Ticket Owner',
-          'Date Created',
-          'Planned Finish Date',
-          'Expected Revenue',
-          'Actual Revenue',
-          'Job Status'
-        ];
-
-        const tsvLines = [
-          headers.join('\t'),
-          ...rows.map(t =>
-            [
-              t.ticketNo,
-              t.requestNo,
-              t.customer,
-              t.tech,
-              t.owner,
-              t.dateCreated,
-              t.plannedFinish,
-              (parseFloat(t.expectedRev) || 0).toFixed(2),
-              (parseFloat(t.actualRev) || 0).toFixed(2),
-              t.status
-            ]
-              .map(val => String(val || '').replace(/\t|\r|\n/g, ' '))
-              .join('\t')
-          )
-        ];
-
-        const textArea = document.createElement('textarea');
-        textArea.value = tsvLines.join('\n');
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-9999px';
-        document.body.appendChild(textArea);
-        textArea.select();
-
-        try {
-          document.execCommand('copy');
-          showToast(`Copied ${rows.length} rows — ready to paste into Excel!`, 'success');
-        } catch (err) {
-          showToast('Could not copy to clipboard.', 'warning');
-        }
-        document.body.removeChild(textArea);
-      }
-
-      function backupJSON() {
-        const payload = {
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          tickets: state.tickets,
-          learned: {
-            customers: state.customers,
-            technicians: state.technicians,
-            owners: state.owners
-          }
-        };
-
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `field_service_backup_${getTodayISO()}.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        showToast('Full JSON backup downloaded.', 'success');
-      }
-
-      function restoreJSON(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const parsed = JSON.parse(e.target.result);
-            if (!parsed || !Array.isArray(parsed.tickets)) {
-              throw new Error('Invalid backup format');
-            }
-
-            state.tickets = parsed.tickets;
-            if (parsed.learned) {
-              if (Array.isArray(parsed.learned.customers)) state.customers = parsed.learned.customers;
-              if (Array.isArray(parsed.learned.technicians)) {
-                state.technicians = Array.from(new Set([...DEFAULT_TECHS, ...parsed.learned.technicians]));
-              }
-              if (Array.isArray(parsed.learned.owners)) state.owners = parsed.learned.owners;
-            }
-
-            saveState();
-            refreshLearnedDatalists();
-            renderTable();
-            showToast(`Restored ${state.tickets.length} tickets from backup.`, 'success');
-          } catch (err) {
-            showToast('Failed to restore JSON: invalid file structure.', 'warning');
-          }
-        };
-        reader.readAsText(file);
-      }
-
-      /**
-       * Preserves localStorage data, clears Cache API & Service Workers,
-       * and forces a cache-busting reload via _v= timestamp parameter.
-       */
-      async function pullLatestVersion() {
-        const btn = els.btnPullLatest;
-        if (btn) {
-          btn.disabled = true;
-          btn.classList.add('spinning');
-        }
-
-        // Persist current state in localStorage before clearing HTTP/SW caches
-        saveState();
-        showToast('Clearing cache & pulling latest version...', 'info');
-
-        try {
-          if ('caches' in window) {
-            const cacheNames = await caches.keys();
-            await Promise.all(cacheNames.map(name => caches.delete(name)));
-          }
-          if ('serviceWorker' in navigator) {
-            const registrations = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(registrations.map(reg => reg.unregister()));
-          }
-        } catch (err) {
-          console.warn('Cache/ServiceWorker cleanup note:', err);
-        }
-
-        // Short delay so the user sees feedback before navigating with cache-busting query param
-        setTimeout(() => {
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('_v', Date.now().toString());
-            window.location.replace(url.toString());
-          } catch (e) {
-            const base = window.location.href.split('?')[0];
-            window.location.href = `${base}?_v=${Date.now()}`;
-          }
-        }, 450);
-      }
-
-      /* ======================================================================
-         EXCEL / CSV PARSING, FUZZY COLUMN MAPPING & INDIVIDUAL AUTHORIZATION
-         ====================================================================== */
-      const FIELD_SYNONYMS = {
-        ticketNo: ['ticket', 'ticket no', 'ticket number', 'ticket #', 'work order', 'wo', 'wo #', 'case', 'service order', 'so'],
-        requestNo: ['request no', 'request number', 'req no', 'req', 'crn/req', 'crn', 'service request', 'sr', 'request'],
-        customer: ['customer', 'customer name', 'account', 'account name', 'client', 'site', 'company', 'organization'],
-        tech: ['technician', 'tech', 'assigned', 'tech assigned', 'technician assigned', 'engineer', 'resource', 'rep'],
-        owner: ['owner', 'ticket owner', 'coordinator', 'dispatcher', 'created by', 'manager', 'lead'],
-        dateCreated: ['date created', 'created', 'open date', 'opened', 'start date', 'reported date', 'date'],
-        plannedFinish: ['planned finish', 'planned finish date', 'finish date', 'due date', 'target date', 'scheduled end', 'end date', 'completion date'],
-        expectedRev: ['expected revenue', 'expected', 'est revenue', 'estimated', 'quote', 'quoted', 'total sales', 'planned revenue', 'amount', 'estimate'],
-        actualRev: ['actual revenue', 'actual', 'billed', 'invoiced', 'final revenue', 'net sales', 'realized'],
-        status: ['status', 'job status', 'state', 'stage', 'progress']
-      };
-
-      const FIELD_LABELS = {
-        ticketNo: 'Ticket #',
-        requestNo: 'Request No',
-        customer: 'Customer Name',
-        tech: 'Tech Assigned',
-        owner: 'Ticket Owner',
-        dateCreated: 'Date Created',
-        plannedFinish: 'Planned Finish',
-        expectedRev: 'Expected Rev',
-        actualRev: 'Actual Rev',
-        status: 'Job Status'
-      };
-
-      function parseCurrencyCell(val) {
-        if (val === null || val === undefined || val === '') return 0;
-        if (typeof val === 'number') return isNaN(val) ? 0 : val;
-        const cleaned = String(val).replace(/[$,\s]/g, '');
-        const num = parseFloat(cleaned);
-        return isNaN(num) ? 0 : num;
-      }
-
-      function normalizeSpreadsheetDate(val) {
-        if (val === null || val === undefined || val === '') return '';
-
-        if (val instanceof Date && !isNaN(val.getTime())) {
-          const offset = val.getTimezoneOffset();
-          const local = new Date(val.getTime() - offset * 60000);
-          return local.toISOString().split('T')[0];
-        }
-
-        // Excel Serial Date Number (e.g. 46367 -> 2026-12-11)
-        if (typeof val === 'number' && val > 20000 && val < 90000) {
-          const utcDays = Math.floor(val - 25569);
-          const utcValue = utcDays * 86400 * 1000;
-          const dateObj = new Date(utcValue);
-          if (!isNaN(dateObj.getTime())) {
-            return dateObj.toISOString().split('T')[0];
-          }
-        }
-
-        const str = String(val).trim();
-        if (!str) return '';
-
-        if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
-          return str.slice(0, 10);
-        }
-
-        const slashMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-        if (slashMatch) {
-          const month = slashMatch[1].padStart(2, '0');
-          const day = slashMatch[2].padStart(2, '0');
-          let year = slashMatch[3];
-          if (year.length === 2) year = '20' + year;
-          return `${year}-${month}-${day}`;
-        }
-
-        const parsed = new Date(str);
-        if (!isNaN(parsed.getTime())) {
-          return parsed.toISOString().split('T')[0];
-        }
-
-        return '';
-      }
-
-      function normalizeStatusValue(val) {
-        if (!val) return 'Open';
-        const raw = String(val).trim().toLowerCase();
-        if (!raw) return 'Open';
-
-        const exact = STATUS_OPTIONS.find(s => s.toLowerCase() === raw);
-        if (exact) return exact;
-
-        if (raw.includes('sched') || raw.includes('dispatch')) return 'Scheduled';
-        if (raw.includes('prog') || raw.includes('active') || raw.includes('working') || raw.includes('onsite')) return 'In Progress';
-        if (raw.includes('part') || raw.includes('hold') || raw.includes('wait') || raw.includes('pend')) return 'Pending Parts';
-        if (raw.includes('comp') || raw.includes('done') || raw.includes('finish') || raw.includes('closed')) return 'Completed';
-        if (raw.includes('inv') || raw.includes('bill') || raw.includes('paid')) return 'Invoiced';
-        if (raw.includes('canc') || raw.includes('void')) return 'Cancelled';
-
-        return 'Open';
-      }
-
-      /**
-       * Built-in RFC-4180 compliant CSV parser fallback when offline / CDN unavailable
-       */
-      function parseCsvFallback(text) {
-        const rows = [];
-        let row = [];
-        let cell = '';
-        let inQuotes = false;
-
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          const next = text[i + 1];
-
-          if (inQuotes) {
-            if (ch === '"' && next === '"') {
-              cell += '"';
-              i++;
-            } else if (ch === '"') {
-              inQuotes = false;
-            } else {
-              cell += ch;
-            }
-          } else {
-            if (ch === '"') {
-              inQuotes = true;
-            } else if (ch === ',') {
-              row.push(cell);
-              cell = '';
-            } else if (ch === '\r' && next === '\n') {
-              row.push(cell);
-              rows.push(row);
-              row = [];
-              cell = '';
-              i++;
-            } else if (ch === '\n' || ch === '\r') {
-              row.push(cell);
-              rows.push(row);
-              row = [];
-              cell = '';
-            } else {
-              cell += ch;
-            }
-          }
-        }
-        if (cell.length > 0 || row.length > 0) {
-          row.push(cell);
-          rows.push(row);
-        }
-        return rows;
-      }
-
-      /**
-       * Scans the first 10 rows of a sheet to find the best header row based on synonym hits
-       */
-      function detectHeaderRowAndMapping(rows) {
-        let bestRowIdx = 0;
-        let bestScore = -1;
-
-        const maxScan = Math.min(rows.length, 10);
-        for (let r = 0; r < maxScan; r++) {
-          const row = rows[r] || [];
-          let score = 0;
-          row.forEach(cell => {
-            const norm = String(cell || '').trim().toLowerCase();
-            if (!norm) return;
-            for (const key in FIELD_SYNONYMS) {
-              if (FIELD_SYNONYMS[key].some(syn => norm === syn || norm.includes(syn))) {
-                score++;
-                break;
-              }
-            }
-          });
-          if (score > bestScore) {
-            bestScore = score;
-            bestRowIdx = r;
-          }
-        }
-
-        const headerRow = rows[bestRowIdx] || [];
-        const headers = headerRow.map((cell, idx) => {
-          const text = String(cell || '').trim();
-          return text || `Column ${idx + 1}`;
-        });
-
-        const mapping = {};
-        const usedCols = new Set();
-
-        // Pass 1: Exact synonym match
-        for (const field in FIELD_SYNONYMS) {
-          const syns = FIELD_SYNONYMS[field];
-          const colIdx = headers.findIndex((h, idx) => {
-            if (usedCols.has(idx)) return false;
-            const norm = h.toLowerCase().trim();
-            return syns.includes(norm);
-          });
-          if (colIdx !== -1) {
-            mapping[field] = colIdx;
-            usedCols.add(colIdx);
-          }
-        }
-
-        // Pass 2: Partial / substring synonym match for remaining unmapped fields
-        for (const field in FIELD_SYNONYMS) {
-          if (mapping[field] !== undefined) continue;
-          const syns = FIELD_SYNONYMS[field];
-          const colIdx = headers.findIndex((h, idx) => {
-            if (usedCols.has(idx)) return false;
-            const norm = h.toLowerCase().trim();
-            return syns.some(syn => norm.includes(syn) || (norm.length >= 3 && syn.includes(norm)));
-          });
-          if (colIdx !== -1) {
-            mapping[field] = colIdx;
-            usedCols.add(colIdx);
-          }
-        }
-
-        return { headerRowIndex: bestRowIdx, headers, mapping };
-      }
-
-      function applyParsedRowsToStaging(rawRows, fileName) {
-        if (!rawRows || rawRows.length < 2) {
-          showToast('Selected worksheet has no data rows.', 'warning');
-          return;
-        }
-
-        state.rawSheetRows = rawRows;
-        const { headerRowIndex, headers, mapping } = detectHeaderRowAndMapping(rawRows);
-        state.headerRowIndex = headerRowIndex;
-        state.sheetHeaders = headers;
-        state.columnMap = mapping;
-
-        renderMappingBar();
-        rebuildStagedRowsFromMapping();
-
-        els.stagingFileLabel.textContent = fileName;
-        els.stagingPanel.classList.add('open');
-        showToast(`Loaded ${state.stagedTickets.length} rows into Staging Queue for review.`, 'success');
-      }
-
-      function handleSpreadsheetFile(file) {
-        if (!file) return;
-        const isCsv = /\.csv$/i.test(file.name);
-
-        // Fallback to native CSV reader if SheetJS CDN is unavailable
-        if (typeof XLSX === 'undefined') {
-          if (isCsv) {
-            const textReader = new FileReader();
-            textReader.onload = (ev) => {
-              state.workbook = null;
-              state.importFileName = file.name;
-              els.stagingSheetSelect.style.display = 'none';
-              const rows = parseCsvFallback(ev.target.result);
-              applyParsedRowsToStaging(rows, file.name);
-            };
-            textReader.readAsText(file);
-          } else {
-            showToast('Excel parser library is offline. Please save as .csv or connect to internet.', 'warning');
-          }
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            state.workbook = workbook;
-            state.importFileName = file.name;
-
-            if (workbook.SheetNames.length > 1) {
-              els.stagingSheetSelect.innerHTML = workbook.SheetNames
-                .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
-                .join('');
-              els.stagingSheetSelect.style.display = 'inline-block';
-            } else {
-              els.stagingSheetSelect.style.display = 'none';
-            }
-
-            loadWorksheetIntoStaging(workbook.SheetNames[0]);
-          } catch (err) {
-            console.error('Spreadsheet parse error:', err);
-            showToast('Could not parse file. Ensure it is a valid .xlsx, .xls, or .csv.', 'warning');
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      }
-
-      function loadWorksheetIntoStaging(sheetName) {
-        if (!state.workbook) return;
-        const sheet = state.workbook.Sheets[sheetName];
-        if (!sheet) return;
-
-        const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-        applyParsedRowsToStaging(rawRows, state.importFileName);
-      }
-
-      function renderMappingBar() {
-        const headerNote = `Detected header row: Row ${state.headerRowIndex + 1}`;
-        const optionsHtml =
-          `<option value="-1">— Unmapped —</option>` +
-          state.sheetHeaders
-            .map((h, idx) => `<option value="${idx}">${escapeHtml(h)}</option>`)
-            .join('');
-
-        const itemsHtml = Object.keys(FIELD_LABELS)
-          .map(field => {
-            const mappedIdx = state.columnMap[field] !== undefined ? state.columnMap[field] : -1;
-            return `
-              <div class="mapping-item">
-                <label>${FIELD_LABELS[field]}</label>
-                <select class="mapping-select ${mappedIdx >= 0 ? 'mapped' : ''}" data-map-field="${field}">
-                  ${optionsHtml}
-                </select>
-              </div>`;
-          })
-          .join('');
-
-        els.stagingMappingBar.innerHTML = `
-          <div class="mapping-bar-header">
-            <span><strong>Detected Column Mapping</strong> — Change any dropdown to re-map fields from your spreadsheet:</span>
-            <span>${headerNote}</span>
-          </div>
-          ${itemsHtml}`;
-
-        els.stagingMappingBar.querySelectorAll('select[data-map-field]').forEach(sel => {
-          const field = sel.getAttribute('data-map-field');
-          sel.value = state.columnMap[field] !== undefined ? String(state.columnMap[field]) : '-1';
-        });
-      }
-
-      function rebuildStagedRowsFromMapping() {
-        const startRow = state.headerRowIndex + 1;
-        const map = state.columnMap;
-        const today = getTodayISO();
-        const staged = [];
-
-        for (let r = startRow; r < state.rawSheetRows.length; r++) {
-          const row = state.rawSheetRows[r] || [];
-          if (row.every(cell => String(cell || '').trim() === '')) continue;
-
-          const getVal = (field) => {
-            const idx = map[field];
-            return idx !== undefined && idx >= 0 ? row[idx] : '';
-          };
-
-          const ticketNo = cleanStringId(getVal('ticketNo'));
-          const requestNo = formatRequestNo(getVal('requestNo'));
-          const customer = String(getVal('customer') || '').trim();
-          const tech = String(getVal('tech') || '').trim();
-          const owner = String(getVal('owner') || '').trim();
-          const dateCreated = normalizeSpreadsheetDate(getVal('dateCreated')) || today;
-          const plannedFinish = normalizeSpreadsheetDate(getVal('plannedFinish'));
-          const expectedRev = parseCurrencyCell(getVal('expectedRev'));
-          const actualRev = parseCurrencyCell(getVal('actualRev'));
-          const status = normalizeStatusValue(getVal('status'));
-
-          // Skip summary/total footer rows that have no ticket #, request #, or customer
-          if (!ticketNo && !requestNo && !customer) continue;
-
-          staged.push({
-            stageId: 'stg_' + r + '_' + Math.random().toString(36).slice(2, 6),
-            selected: true,
-            ticketNo,
-            requestNo,
-            customer,
-            tech,
-            owner,
-            dateCreated,
-            plannedFinish,
-            expectedRev,
-            actualRev,
-            status
-          });
-        }
-
-        state.stagedTickets = staged;
-        renderStagingTable();
-      }
-
-      function isDuplicateInLedger(stagedRow) {
-        const tNo = cleanStringId(stagedRow.ticketNo).toLowerCase();
-        const rNo = formatRequestNo(stagedRow.requestNo).toLowerCase();
-        if (!tNo && !rNo) return false;
-
-        return state.tickets.some(existing => {
-          const exT = cleanStringId(existing.ticketNo).toLowerCase();
-          const exR = formatRequestNo(existing.requestNo).toLowerCase();
-          return (tNo && exT && tNo === exT) || (rNo && exR && rNo === exR);
-        });
-      }
-
-      function renderStagingTable() {
-        const count = state.stagedTickets.length;
-        els.stagingCountLabel.textContent = `${count} line${count === 1 ? '' : 's'} awaiting authorization`;
-
-        const selectedCount = state.stagedTickets.filter(s => s.selected).length;
-        els.selectedStageCount.textContent = selectedCount;
-        els.btnAuthorizeSelected.disabled = selectedCount === 0;
-        els.chkStageSelectAll.checked = count > 0 && selectedCount === count;
-
-        if (count === 0) {
-          els.stagingPanel.classList.remove('open');
-          els.stagingTbody.innerHTML = '';
-          return;
-        }
-
-        els.stagingTbody.innerHTML = state.stagedTickets
-          .map(s => {
-            const isDup = isDuplicateInLedger(s);
-            const statusOptionsHtml = STATUS_OPTIONS.map(
-              st => `<option value="${st}" ${s.status === st ? 'selected' : ''}>${st}</option>`
-            ).join('');
-
-            return `
-              <tr data-stage-id="${escapeHtml(s.stageId)}">
-                <td style="text-align:center;">
-                  <input type="checkbox" class="staging-checkbox chk-stage-row" ${s.selected ? 'checked' : ''} aria-label="Select row for batch authorization" />
-                </td>
-                <td>
-                  <div style="display:flex; align-items:center;">
-                    <input type="text" class="cell-edit cell-mono" data-sfield="ticketNo" value="${escapeHtml(s.ticketNo)}" placeholder="Required" style="min-width:86px;" />
-                    ${isDup ? `<span class="dup-badge" title="A ticket with this Ticket # or Request No already exists in your main list">DUP</span>` : ''}
-                  </div>
-                </td>
-                <td>
-                  <input type="text" class="cell-edit cell-mono" data-sfield="requestNo" value="${escapeHtml(s.requestNo)}" placeholder="—" style="min-width:88px;" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit" data-sfield="customer" list="dlCustomers" value="${escapeHtml(s.customer)}" placeholder="Required" style="min-width:140px;" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit" data-sfield="tech" list="dlTechnicians" value="${escapeHtml(s.tech)}" placeholder="—" style="width:70px;" />
-                </td>
-                <td>
-                  <input type="text" class="cell-edit" data-sfield="owner" list="dlOwners" value="${escapeHtml(s.owner)}" placeholder="—" style="width:96px;" />
-                </td>
-                <td>
-                  <input type="date" class="cell-edit cell-date" data-sfield="dateCreated" value="${escapeHtml(s.dateCreated)}" />
-                </td>
-                <td>
-                  <input type="date" class="cell-edit cell-date" data-sfield="plannedFinish" value="${escapeHtml(s.plannedFinish)}" />
-                </td>
-                <td class="num-col">
-                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-sfield="expectedRev" value="${Number(s.expectedRev || 0).toFixed(2)}" />
-                </td>
-                <td class="num-col">
-                  <input type="number" step="0.01" min="0" class="cell-edit cell-num" data-sfield="actualRev" value="${Number(s.actualRev || 0).toFixed(2)}" />
-                </td>
-                <td>
-                  <select class="status-select ${statusToClass(s.status)}" data-sfield="status">
-                    ${statusOptionsHtml}
-                  </select>
-                </td>
-                <td style="text-align:right; white-space:nowrap;">
-                  <button type="button" class="btn-authorize btn-authorize-single" title="Authorize and add this line to active tickets">
-                    ✓ Authorize
-                  </button>
-                  <button type="button" class="btn btn-danger-ghost btn-discard-single" title="Discard this staged line" aria-label="Discard row">
-                    ✕
-                  </button>
-                </td>
-              </tr>`;
-          })
-          .join('');
-      }
-
-      function authorizeSingleStagedRow(stageId, silent = false) {
-        const idx = state.stagedTickets.findIndex(s => s.stageId === stageId);
-        if (idx === -1) return false;
-
-        const item = state.stagedTickets[idx];
-        const ticketNo = cleanStringId(item.ticketNo);
-        const customer = (item.customer || '').trim();
-
-        if (!ticketNo || !customer) {
-          if (!silent) {
-            showToast('Please fill in Ticket # and Customer Name before authorizing.', 'warning');
-          }
-          return false;
-        }
-
-        const newTicket = {
-          id: generateId(),
-          ticketNo,
-          requestNo: formatRequestNo(item.requestNo),
-          customer,
-          tech: (item.tech || '').trim(),
-          owner: (item.owner || '').trim(),
-          dateCreated: item.dateCreated || getTodayISO(),
-          plannedFinish: item.plannedFinish || '',
-          expectedRev: parseFloat(item.expectedRev) || 0,
-          actualRev: parseFloat(item.actualRev) || 0,
-          status: item.status || 'Open'
-        };
-
-        state.tickets.unshift(newTicket);
-
-        learnValue('customers', newTicket.customer);
-        if (newTicket.tech) learnValue('technicians', newTicket.tech);
-        if (newTicket.owner) learnValue('owners', newTicket.owner);
-
-        state.stagedTickets.splice(idx, 1);
-
-        if (!silent) {
-          saveState();
-          refreshLearnedDatalists();
-          renderStagingTable();
-          renderTable();
-          showToast(`Authorized ticket ${newTicket.ticketNo} into ledger.`, 'success');
-        }
-        return true;
-      }
-
-      function authorizeBatchStagedRows(onlySelected = false) {
-        const targets = state.stagedTickets.filter(s => (!onlySelected || s.selected));
-        if (targets.length === 0) return;
-
-        let authorizedCount = 0;
-        let skippedCount = 0;
-
-        targets.forEach(item => {
-          const ok = authorizeSingleStagedRow(item.stageId, true);
-          if (ok) authorizedCount++;
-          else skippedCount++;
-        });
-
-        saveState();
-        refreshLearnedDatalists();
-        renderStagingTable();
-        renderTable();
-
-        if (authorizedCount > 0 && skippedCount === 0) {
-          showToast(`Authorized ${authorizedCount} ticket${authorizedCount === 1 ? '' : 's'} into ledger.`, 'success');
-        } else if (authorizedCount > 0 && skippedCount > 0) {
-          showToast(`Authorized ${authorizedCount} tickets (${skippedCount} skipped due to missing Ticket # or Customer).`, 'warning');
-        } else {
-          showToast('Could not authorize: ensure Ticket # and Customer Name are filled in.', 'warning');
-        }
-      }
-
-      /* ======================================================================
          EVENT LISTENERS & INITIALIZATION
          ====================================================================== */
-      function initEventListeners() {
-        // Entry Form Submit
-        els.form.addEventListener('submit', handleAddTicket);
+      function bindEvents() {
+        // Default creation date to today
+        els.inDateCreated.value = getTodayISO();
 
-        // Auto-format Request No on blur in Quick Ticket Entry
+        // Format Request No on blur in quick entry bar
         els.inRequestNo.addEventListener('blur', () => {
-          if (els.inRequestNo.value.trim()) {
-            els.inRequestNo.value = formatRequestNo(els.inRequestNo.value);
+          els.inRequestNo.value = formatRequestNo(els.inRequestNo.value);
+        });
+
+        // Quick Ticket Entry Submission
+        els.form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const ticketNo = cleanIdString(els.inTicketNo.value);
+          const customer = String(els.inCustomer.value || '').trim();
+          if (!ticketNo || !customer) {
+            showToast('Ticket # and Customer Name are required.', 'warning');
+            return;
+          }
+
+          const ownerVal = String(els.inOwner.value || '').trim();
+          if (ownerVal) {
+            localStorage.setItem(STORAGE_KEYS.LAST_OWNER, ownerVal);
+          }
+
+          addTicket({
+            ticketNo,
+            requestNo: formatRequestNo(els.inRequestNo.value),
+            customer,
+            tech: els.inTech.value,
+            techHours: els.inTechHours.value,
+            owner: ownerVal,
+            dateCreated: els.inDateCreated.value || getTodayISO(),
+            plannedFinish: els.inPlannedFinish.value,
+            expectedRev: els.inExpectedRev.value,
+            actualRev: els.inActualRev.value,
+            status: els.inStatus.value,
+            invoiced: els.inInvoiced.value
+          });
+
+          // Reset entry fields while preserving Date Created and Ticket Owner for rapid batch entry
+          els.inTicketNo.value = '';
+          els.inRequestNo.value = '';
+          els.inCustomer.value = '';
+          els.inTech.value = '';
+          els.inTechHours.value = '';
+          els.inPlannedFinish.value = '';
+          els.inExpectedRev.value = '';
+          els.inActualRev.value = '';
+          els.inStatus.value = 'Open';
+          els.inInvoiced.value = 'No';
+          els.inTicketNo.focus();
+        });
+
+        // Setup custom learning dropdowns on entry inputs
+        setupLearningCombobox(els.inCustomer, document.getElementById('menuCustomers'), 'customers');
+        setupLearningCombobox(els.inTech, document.getElementById('menuTechnicians'), 'technicians');
+        setupLearningCombobox(els.inOwner, document.getElementById('menuOwners'), 'owners');
+
+        // Column Sorting & Excel-Style Header Filter Button Trigger
+        els.thead.addEventListener('click', (e) => {
+          const filterBtn = e.target.closest('.col-filter-btn');
+          if (filterBtn) {
+            e.stopPropagation();
+            const col = filterBtn.getAttribute('data-filter-col');
+            openColumnFilterPopover(col, filterBtn);
+            return;
+          }
+
+          const th = e.target.closest('th[data-sort]');
+          if (!th) return;
+          const col = th.getAttribute('data-sort');
+          if (state.sortCol === col) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortCol = col;
+            state.sortDir = 'asc';
+          }
+          renderTable();
+        });
+
+        // Excel-Style Column Filter Popover Events
+        els.efpCloseBtn.addEventListener('click', closeColumnFilterPopover);
+
+        els.efpSortAsc.addEventListener('click', () => {
+          if (!state.activePopoverCol) return;
+          state.sortCol = state.activePopoverCol;
+          state.sortDir = 'asc';
+          closeColumnFilterPopover();
+          renderTable();
+        });
+
+        els.efpSortDesc.addEventListener('click', () => {
+          if (!state.activePopoverCol) return;
+          state.sortCol = state.activePopoverCol;
+          state.sortDir = 'desc';
+          closeColumnFilterPopover();
+          renderTable();
+        });
+
+        els.efpSearchInput.addEventListener('input', (e) => {
+          state.popoverSearchQuery = e.target.value;
+          els.efpSearchClear.style.display = state.popoverSearchQuery ? 'block' : 'none';
+          renderPopoverChecklist();
+        });
+
+        els.efpSearchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyColumnFilterFromPopover();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeColumnFilterPopover();
           }
         });
 
-        // Excel / CSV Drag-and-Drop & Staging Listeners
-        els.excelDropzone.addEventListener('click', (e) => {
-          if (e.target.closest('button')) return;
+        els.efpSearchClear.addEventListener('click', () => {
+          state.popoverSearchQuery = '';
+          els.efpSearchInput.value = '';
+          els.efpSearchClear.style.display = 'none';
+          renderPopoverChecklist();
+          els.efpSearchInput.focus();
+        });
+
+        els.efpChecklist.addEventListener('change', (e) => {
+          if (!state.popoverDraftSelected) return;
+
+          if (e.target.id === 'efpSelectAllChk') {
+            const checked = e.target.checked;
+            const q = state.popoverSearchQuery.trim().toLowerCase();
+            const entries = state.popoverDistinctEntries || [];
+            const visible = q
+              ? entries.filter(item => item.label.toLowerCase().includes(q))
+              : entries;
+
+            visible.forEach(item => {
+              if (checked) state.popoverDraftSelected.add(item.key);
+              else state.popoverDraftSelected.delete(item.key);
+            });
+            renderPopoverChecklist();
+            return;
+          }
+
+          if (e.target.classList.contains('efp-val-chk')) {
+            const key = e.target.getAttribute('data-val-key');
+            if (e.target.checked) state.popoverDraftSelected.add(key);
+            else state.popoverDraftSelected.delete(key);
+            renderPopoverChecklist();
+          }
+        });
+
+        els.efpApplyBtn.addEventListener('click', applyColumnFilterFromPopover);
+        els.efpClearColBtn.addEventListener('click', () => {
+          clearSingleColumnFilter(state.activePopoverCol);
+        });
+
+        document.addEventListener('mousedown', (e) => {
+          if (!els.efpPopover.classList.contains('open')) return;
+          if (els.efpPopover.contains(e.target)) return;
+          if (e.target.closest('.col-filter-btn')) return;
+          closeColumnFilterPopover();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && els.efpPopover.classList.contains('open')) {
+            closeColumnFilterPopover();
+          }
+        });
+
+        // Inline Cell Edits in Active Ledger
+        els.tbody.addEventListener('change', (e) => {
+          const control = e.target.closest('[data-field]');
+          if (!control) return;
+          const tr = control.closest('tr[data-id]');
+          if (!tr) return;
+          updateTicketField(tr.getAttribute('data-id'), control.getAttribute('data-field'), control.value);
+        });
+
+        els.tbody.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && e.target.matches('input.cell-edit')) {
+            e.preventDefault();
+            e.target.blur();
+          }
+        });
+
+        els.tbody.addEventListener('click', (e) => {
+          const toggleInvBtn = e.target.closest('.btn-toggle-invoiced');
+          if (toggleInvBtn) {
+            const tr = toggleInvBtn.closest('tr[data-id]');
+            if (tr) toggleTicketInvoiced(tr.getAttribute('data-id'));
+            return;
+          }
+
+          const delBtn = e.target.closest('.btn-delete-row');
+          if (!delBtn) return;
+          const tr = delBtn.closest('tr[data-id]');
+          if (tr) deleteTicket(tr.getAttribute('data-id'));
+        });
+
+        // Search & Filter Bar
+        els.filterSearch.addEventListener('input', (e) => {
+          state.filterSearch = e.target.value;
+          renderTable();
+        });
+
+        els.filterStatus.addEventListener('change', (e) => {
+          state.filterStatus = e.target.value;
+          renderTable();
+        });
+
+        els.filterTech.addEventListener('change', (e) => {
+          state.filterTech = e.target.value;
+          renderTable();
+        });
+
+        els.btnClearFilters.addEventListener('click', () => {
+          state.filterSearch = '';
+          state.filterStatus = 'ALL';
+          state.filterTech = 'ALL';
+          state.columnFilters = {};
+          els.filterSearch.value = '';
+          els.filterStatus.value = 'ALL';
+          els.filterTech.value = 'ALL';
+          closeColumnFilterPopover();
+          renderTable();
+        });
+
+        // Header Data Portability & Modal Actions
+        els.btnPullLatest.addEventListener('click', pullLatestVersion);
+        els.btnCopyExcel.addEventListener('click', copyTableForExcel);
+        els.btnExportCsv.addEventListener('click', exportCsv);
+        els.btnBackupJson.addEventListener('click', backupJson);
+
+        els.btnRestoreJson.addEventListener('click', () => {
+          els.fileRestoreInput.value = '';
+          els.fileRestoreInput.click();
+        });
+
+        els.fileRestoreInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            restoreJsonFile(e.target.files[0]);
+          }
+        });
+
+        // Learned Lists Modal
+        els.btnManageLists.addEventListener('click', () => {
+          renderLearnedListsModal();
+          els.listsModal.classList.add('open');
+        });
+
+        const closeModal = () => els.listsModal.classList.remove('open');
+        els.btnCloseModal.addEventListener('click', closeModal);
+        els.btnDoneModal.addEventListener('click', closeModal);
+        els.listsModal.addEventListener('click', (e) => {
+          if (e.target === els.listsModal) closeModal();
+        });
+
+        els.listsModal.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-remove-list]');
+          if (!btn) return;
+          const listKey = btn.getAttribute('data-remove-list');
+          const val = btn.getAttribute('data-remove-val');
+          if (Array.isArray(state[listKey])) {
+            state[listKey] = state[listKey].filter(item => item !== val);
+            saveState();
+            refreshDropdownOptions();
+            renderLearnedListsModal();
+          }
+        });
+
+        // Excel / CSV Dropzone & Staging Controls
+        els.btnBrowseExcel.addEventListener('click', (e) => {
+          e.stopPropagation();
           els.fileExcelInput.value = '';
           els.fileExcelInput.click();
         });
 
-        els.excelDropzone.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            els.fileExcelInput.value = '';
-            els.fileExcelInput.click();
-          }
-        });
-
-        els.btnBrowseExcel.addEventListener('click', () => {
+        els.excelDropzone.addEventListener('click', () => {
           els.fileExcelInput.value = '';
           els.fileExcelInput.click();
         });
@@ -3102,82 +3943,63 @@
         });
 
         els.stagingSheetSelect.addEventListener('change', (e) => {
-          loadWorksheetIntoStaging(e.target.value);
+          const sheetName = e.target.value;
+          if (!state.stagingWorkbook || !sheetName) return;
+          const ws = state.stagingWorkbook.Sheets[sheetName];
+          if (ws) {
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            loadWorksheetData(aoa);
+          }
         });
 
         els.btnToggleMapping.addEventListener('click', () => {
-          const bar = els.stagingMappingBar;
-          bar.style.display = bar.style.display === 'none' ? 'grid' : 'none';
+          state.showMappingBar = !state.showMappingBar;
+          renderMappingControls();
         });
 
         els.stagingMappingBar.addEventListener('change', (e) => {
-          const field = e.target.getAttribute('data-map-field');
-          if (!field) return;
-          const colIdx = parseInt(e.target.value, 10);
-          if (colIdx >= 0) {
-            state.columnMap[field] = colIdx;
-            e.target.classList.add('mapped');
-          } else {
-            delete state.columnMap[field];
-            e.target.classList.remove('mapped');
-          }
-          rebuildStagedRowsFromMapping();
+          const sel = e.target.closest('select[data-map-field]');
+          if (!sel) return;
+          const fieldKey = sel.getAttribute('data-map-field');
+          state.stagingColMap[fieldKey] = parseInt(sel.value, 10);
+          rebuildStagedRowsFromRaw();
         });
 
         els.chkStageSelectAll.addEventListener('change', (e) => {
           const checked = e.target.checked;
-          state.stagedTickets.forEach(s => { s.selected = checked; });
+          state.stagingRows.forEach(r => {
+            r.selected = checked;
+          });
           renderStagingTable();
         });
 
-        els.btnAuthorizeSelected.addEventListener('click', () => authorizeBatchStagedRows(true));
-        els.btnAuthorizeAll.addEventListener('click', () => authorizeBatchStagedRows(false));
-
-        els.btnClearStaging.addEventListener('click', () => {
-          state.stagedTickets = [];
-          renderStagingTable();
-          showToast('Staging queue cleared.', 'info');
-        });
-
-        // Inline edits & individual actions inside Staging Table
         els.stagingTbody.addEventListener('change', (e) => {
           const tr = e.target.closest('tr[data-stage-id]');
           if (!tr) return;
           const stageId = tr.getAttribute('data-stage-id');
-          const item = state.stagedTickets.find(s => s.stageId === stageId);
-          if (!item) return;
+          const row = state.stagingRows.find(r => r.stageId === stageId);
+          if (!row) return;
 
-          if (e.target.classList.contains('chk-stage-row')) {
-            item.selected = e.target.checked;
+          if (e.target.classList.contains('stage-row-chk')) {
+            row.selected = e.target.checked;
             renderStagingTable();
             return;
           }
 
-          const sfield = e.target.getAttribute('data-sfield');
-          if (!sfield) return;
-
-          if (sfield === 'expectedRev' || sfield === 'actualRev') {
-            item[sfield] = parseFloat(e.target.value) || 0;
-          } else if (sfield === 'requestNo') {
-            item[sfield] = formatRequestNo(e.target.value);
-          } else if (sfield === 'ticketNo') {
-            item[sfield] = cleanStringId(e.target.value);
-          } else {
-            item[sfield] = e.target.value.trim();
-          }
-
-          if (sfield === 'status') {
-            e.target.className = `status-select ${statusToClass(item.status)}`;
-          }
-          if (sfield === 'ticketNo' || sfield === 'requestNo') {
+          const field = e.target.getAttribute('data-stage-field');
+          if (field) {
+            if (field === 'requestNo') {
+              row.requestNo = formatRequestNo(e.target.value);
+            } else if (field === 'techHours') {
+              row.techHours = parseHoursInput(e.target.value);
+            } else if (field === 'expectedRev' || field === 'actualRev') {
+              row[field] = parseCurrencyInput(e.target.value);
+            } else if (field === 'ticketNo') {
+              row.ticketNo = cleanIdString(e.target.value);
+            } else {
+              row[field] = e.target.value;
+            }
             renderStagingTable();
-          }
-        });
-
-        els.stagingTbody.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && e.target.classList.contains('cell-edit')) {
-            e.preventDefault();
-            e.target.blur();
           }
         });
 
@@ -3186,139 +4008,48 @@
           if (!tr) return;
           const stageId = tr.getAttribute('data-stage-id');
 
+          if (e.target.closest('.btn-stage-toggle-invoiced')) {
+            const row = state.stagingRows.find(r => r.stageId === stageId);
+            if (row) {
+              row.invoiced = normalizeInvoicedValue(row.invoiced, row.status) === 'Yes' ? 'No' : 'Yes';
+              renderStagingTable();
+            }
+            return;
+          }
+
           if (e.target.closest('.btn-authorize-single')) {
-            authorizeSingleStagedRow(stageId, false);
+            authorizeStagedRow(stageId);
           } else if (e.target.closest('.btn-discard-single')) {
-            state.stagedTickets = state.stagedTickets.filter(s => s.stageId !== stageId);
+            state.stagingRows = state.stagingRows.filter(r => r.stageId !== stageId);
             renderStagingTable();
+            if (state.stagingRows.length === 0) {
+              els.stagingPanel.classList.remove('open');
+            }
           }
         });
 
-        // Setup custom learning dropdowns on entry inputs
-        setupLearningCombobox(els.inCustomer, document.getElementById('menuCustomers'), 'customers');
-        setupLearningCombobox(els.inTech, document.getElementById('menuTechnicians'), 'technicians');
-        setupLearningCombobox(els.inOwner, document.getElementById('menuOwners'), 'owners');
-
-        // Column Sorting
-        els.thead.addEventListener('click', (e) => {
-          const th = e.target.closest('th[data-sort]');
-          if (!th) return;
-          const col = th.getAttribute('data-sort');
-          if (state.sortCol === col) {
-            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
-          } else {
-            state.sortCol = col;
-            state.sortDir = 'asc';
-          }
-          renderTable();
-        });
-
-        // Inline Cell Edits in Active Ledger
-        els.tbody.addEventListener('change', (e) => {
-          const field = e.target.getAttribute('data-field');
-          if (!field) return;
-          const tr = e.target.closest('tr[data-id]');
-          if (!tr) return;
-          handleInlineCellUpdate(tr.getAttribute('data-id'), field, e.target.value, e.target);
-        });
-
-        els.tbody.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && e.target.classList.contains('cell-edit')) {
-            e.preventDefault();
-            e.target.blur();
-          }
-        });
-
-        // Delete Row Button
-        els.tbody.addEventListener('click', (e) => {
-          const delBtn = e.target.closest('.btn-delete-row');
-          if (!delBtn) return;
-          const tr = delBtn.closest('tr[data-id]');
-          if (!tr) return;
-          handleDeleteTicket(tr.getAttribute('data-id'));
-        });
-
-        // Filters
-        els.filterSearch.addEventListener('input', (e) => {
-          state.filterSearch = e.target.value;
-          renderTable();
-        });
-
-        els.filterStatus.addEventListener('change', (e) => {
-          state.filterStatus = e.target.value;
-          renderTable();
-        });
-
-        els.filterTech.addEventListener('change', (e) => {
-          state.filterTech = e.target.value;
-          renderTable();
-        });
-
-        els.btnClearFilters.addEventListener('click', () => {
-          state.filterSearch = '';
-          state.filterStatus = 'ALL';
-          state.filterTech = 'ALL';
-          els.filterSearch.value = '';
-          els.filterStatus.value = 'ALL';
-          els.filterTech.value = 'ALL';
-          renderTable();
-        });
-
-        // Header Data Portability & Modal Actions
-        els.btnPullLatest.addEventListener('click', pullLatestVersion);
-        els.btnExportCsv.addEventListener('click', exportToCSV);
-        els.btnCopyExcel.addEventListener('click', copyForExcel);
-        els.btnBackupJson.addEventListener('click', backupJSON);
-
-        els.btnRestoreJson.addEventListener('click', () => {
-          els.fileRestoreInput.value = '';
-          els.fileRestoreInput.click();
-        });
-
-        els.fileRestoreInput.addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) {
-            restoreJSON(e.target.files[0]);
-          }
-        });
-
-        // Learned Lists Modal
-        els.btnManageLists.addEventListener('click', () => {
-          renderLearnedModal();
-          els.listsModal.classList.add('open');
-        });
-
-        const closeModal = () => els.listsModal.classList.remove('open');
-        els.btnCloseModal.addEventListener('click', closeModal);
-        els.btnDoneModal.addEventListener('click', closeModal);
-        els.listsModal.addEventListener('click', (e) => {
-          if (e.target === els.listsModal) closeModal();
-        });
-
-        els.listsModal.addEventListener('click', (e) => {
-          const btn = e.target.closest('button[data-list]');
-          if (!btn) return;
-          const listKey = btn.getAttribute('data-list');
-          const val = btn.getAttribute('data-val');
-          state[listKey] = state[listKey].filter(item => item !== val);
-          saveState();
-          refreshLearnedDatalists();
-          renderLearnedModal();
+        els.btnAuthorizeSelected.addEventListener('click', () => authorizeBatch(true));
+        els.btnAuthorizeAll.addEventListener('click', () => authorizeBatch(false));
+        els.btnClearStaging.addEventListener('click', () => {
+          state.stagingRows = [];
+          state.stagingWorkbook = null;
+          els.stagingPanel.classList.remove('open');
         });
       }
 
-      // Bootstrap Application
-      function bootstrap() {
-        els.inDateCreated.value = getTodayISO();
+      // Bootstrap Application Safely
+      function init() {
         loadState();
-        refreshLearnedDatalists();
-        initEventListeners();
+        syncDropdownsFromTickets();
+        refreshDropdownOptions();
+        bindEvents();
         renderTable();
       }
 
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootstrap);
+        document.addEventListener('DOMContentLoaded', init);
       } else {
-        bootstrap();
+        init();
       }
     })();
   </script>

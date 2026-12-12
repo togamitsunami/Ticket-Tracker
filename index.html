@@ -1411,6 +1411,121 @@
       accent-color: #38bdf8;
       cursor: pointer;
     }
+
+    /* ==========================================================================
+       MONTHLY REVENUE FORECAST & HISTORY PANEL (BY PLANNED FINISH)
+       ========================================================================== */
+    .monthly-section {
+      padding: 6px 20px 4px 20px;
+      display: none;
+    }
+
+    .monthly-section.open {
+      display: block;
+    }
+
+    .monthly-card {
+      background-color: var(--bg-surface);
+      border: 1px solid #3b4c66;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .monthly-header {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(14, 165, 233, 0.12) 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .monthly-header-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .monthly-header-title strong {
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .monthly-header-title span {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .monthly-table-wrap {
+      max-height: 290px;
+      overflow: auto;
+    }
+
+    .monthly-table th {
+      background-color: #131d30;
+      font-size: 0.7rem;
+      padding: 8px 12px;
+      cursor: default;
+    }
+
+    .monthly-table td {
+      padding: 7px 12px;
+      font-size: 0.81rem;
+    }
+
+    .period-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .period-past {
+      background-color: rgba(168, 85, 247, 0.18);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+
+    .period-current {
+      background-color: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .period-future {
+      background-color: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .period-unscheduled {
+      background-color: rgba(148, 163, 184, 0.15);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .rev-bar-track {
+      width: 110px;
+      height: 7px;
+      background-color: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .rev-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -1451,11 +1566,25 @@
         Pull Latest Version
       </button>
 
+      <button type="button" class="btn" id="btnToggleMonthly" title="View historical (Invoiced = Yes) and projected revenue grouped by Planned Finish month">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        Monthly Revenue
+      </button>
+
       <button type="button" class="btn" id="btnManageLists" title="View or prune learned Customers, Technicians, and Owners">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
         Learned Lists
+      </button>
+
+      <button type="button" class="btn" id="btnToggleMonthly" title="View Historical & Projected Revenue grouped by Planned Finish month">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        Monthly Revenue
       </button>
 
       <button type="button" class="btn btn-success" id="btnCopyExcel" title="Copy filtered table rows as tab-separated values for direct Excel paste">
@@ -1515,6 +1644,38 @@
       <div class="kpi-label">Revenue Variance</div>
       <div class="kpi-value" id="kpiVariance">$0.00</div>
       <div class="kpi-sub" id="kpiVariancePct">Invoiced Actual vs. Expected</div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MONTHLY HISTORICAL & PROJECTED REVENUE BREAKDOWN (BY PLANNED FINISH)
+       ======================================================================== -->
+  <section class="monthly-section" id="monthlySection" aria-label="Monthly Revenue Forecast and History">
+    <div class="monthly-card">
+      <div class="monthly-header">
+        <div class="monthly-header-title">
+          <strong>Monthly Historical &amp; Projected Revenue (by Planned Finish)</strong>
+          <span>Projected = Expected Revenue • Historical / Actual = Invoiced (Yes) Revenue</span>
+        </div>
+        <button type="button" class="btn btn-danger-ghost" id="btnCloseMonthly" style="font-size:0.75rem;">Hide Panel ✕</button>
+      </div>
+      <div class="monthly-table-wrap">
+        <table class="monthly-table">
+          <thead>
+            <tr>
+              <th class="no-sort">Planned Finish Month</th>
+              <th class="no-sort">Horizon</th>
+              <th class="no-sort num-col">Total Jobs</th>
+              <th class="no-sort num-col">Invoiced Jobs</th>
+              <th class="no-sort num-col">Projected (Expected)</th>
+              <th class="no-sort num-col">Historical (Invoiced Actual)</th>
+              <th class="no-sort num-col">Invoiced Variance</th>
+              <th class="no-sort" style="text-align:right;">Realization</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTbody"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -1590,7 +1751,7 @@
               <th class="no-sort">Customer Name</th>
               <th class="no-sort">Tech</th>
               <th class="no-sort num-col">Tech Hrs</th>
-              <th class="no-sort">Ticket Owner</th>
+              <th class="no-sort">Agent</th>
               <th class="no-sort">Date Created</th>
               <th class="no-sort">Planned Finish</th>
               <th class="no-sort">Last Response</th>
@@ -1656,11 +1817,11 @@
           <input type="number" id="inTechHours" class="field-input" step="0.25" min="0" placeholder="0.0" />
         </div>
 
-        <!-- 6. Ticket Owner (Learning Combobox) -->
+        <!-- 6. Agent (Learning Combobox) -->
         <div class="field-group">
-          <label for="inOwner">Ticket Owner</label>
+          <label for="inOwner">Agent</label>
           <div class="combobox-wrap" data-list="owners">
-            <input type="text" id="inOwner" class="field-input combobox-input" list="dlOwners" placeholder="Owner..." />
+            <input type="text" id="inOwner" class="field-input combobox-input" list="dlOwners" placeholder="Agent..." />
             <span class="combobox-caret">▼</span>
             <div class="combobox-menu" id="menuOwners"></div>
           </div>
@@ -1744,7 +1905,7 @@
         <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <input type="text" id="filterSearch" placeholder="Search ticket #, request #, customer, tech, owner..." />
+        <input type="text" id="filterSearch" placeholder="Search ticket #, request #, customer, tech, agent..." />
       </div>
 
       <select id="filterStatus" class="filter-select" aria-label="Filter by Status">
@@ -1822,8 +1983,8 @@
             </th>
             <th data-sort="owner">
               <div class="th-inner">
-                <span class="th-label-wrap">Ticket Owner <span class="sort-indicator"></span></span>
-                <button type="button" class="col-filter-btn" data-filter-col="owner" title="Sort & Filter Ticket Owner" aria-label="Filter Ticket Owner">
+                <span class="th-label-wrap">Agent <span class="sort-indicator"></span></span>
+                <button type="button" class="col-filter-btn" data-filter-col="owner" title="Sort & Filter Agent" aria-label="Filter Agent">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5L3 4z"/></svg>
                 </button>
               </div>
@@ -1948,7 +2109,7 @@
           <div class="chip-list" id="chipsTechnicians"></div>
         </div>
         <div class="learned-col">
-          <h3>Ticket Owners</h3>
+          <h3>Agents</h3>
           <div class="chip-list" id="chipsOwners"></div>
         </div>
       </div>
@@ -2014,7 +2175,9 @@
         stagingHeaderRowIdx: 0,
         stagingColMap: {},
         stagingRows: [],
-        showMappingBar: false
+        stagingSkippedUnchanged: 0,
+        showMappingBar: false,
+        showMonthlyPanel: false
       };
 
       // Canonical Field Metadata for Auto-Mapping & Display
@@ -2024,7 +2187,7 @@
         customer: 'Customer Name',
         tech: 'Technician',
         techHours: 'Tech Hours',
-        owner: 'Ticket Owner',
+        owner: 'Agent',
         dateCreated: 'Date Created',
         plannedFinish: 'Planned Finish',
         lastResponse: 'Last Response',
@@ -2042,7 +2205,7 @@
         customer: ['customer', 'customer name', 'client', 'account', 'company', 'site', 'facility', 'location'],
         tech: ['tech', 'technician', 'technician assigned', 'assigned tech', 'engineer', 'resource', 'assigned to'],
         techHours: ['tech hours', 'hours', 'hrs', 'labor hours', 'man hours', 'time', 'duration', 'tech hrs', 'worked hours'],
-        owner: ['owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
+        owner: ['agent', 'agent name', 'assigned agent', 'owner', 'ticket owner', 'coordinator', 'dispatcher', 'manager', 'lead', 'created by', 'rep'],
         dateCreated: ['created', 'date created', 'open date', 'opened', 'start date', 'submitted', 'date'],
         plannedFinish: ['planned', 'planned finish', 'planned finish date', 'due', 'due date', 'target', 'eta', 'finish', 'completion date'],
         lastResponse: ['last response', 'last response time', 'response time', 'last update', 'updated', 'last contact', 'last activity', 'follow up'],
@@ -2105,6 +2268,12 @@
         kpiVariance: document.getElementById('kpiVariance'),
         kpiVariancePct: document.getElementById('kpiVariancePct'),
 
+        // Monthly Revenue Forecast & History Panel
+        btnToggleMonthly: document.getElementById('btnToggleMonthly'),
+        btnCloseMonthly: document.getElementById('btnCloseMonthly'),
+        monthlySection: document.getElementById('monthlySection'),
+        monthlyTbody: document.getElementById('monthlyTbody'),
+
         // Staging & Excel Dropzone References
         excelDropzone: document.getElementById('excelDropzone'),
         btnBrowseExcel: document.getElementById('btnBrowseExcel'),
@@ -2127,6 +2296,11 @@
         saveStatusText: document.getElementById('saveStatusText'),
         btnManualSave: document.getElementById('btnManualSave'),
         btnPullLatest: document.getElementById('btnPullLatest'),
+        btnToggleMonthly: document.getElementById('btnToggleMonthly'),
+        monthlySection: document.getElementById('monthlySection'),
+        btnCloseMonthly: document.getElementById('btnCloseMonthly'),
+        monthlyTbody: document.getElementById('monthlyTbody'),
+        monthlyTfoot: document.getElementById('monthlyTfoot'),
         btnManageLists: document.getElementById('btnManageLists'),
         btnCopyExcel: document.getElementById('btnCopyExcel'),
         btnExportCsv: document.getElementById('btnExportCsv'),
@@ -2718,6 +2892,132 @@
             ? 'Invoiced Actual vs. Expected'
             : 'No Invoiced (Yes) jobs in view';
         }
+
+        renderMonthlyRevenueBreakdown(visibleRows);
+      }
+
+      function formatMonthLabel(ymKey) {
+        if (!ymKey || ymKey === '__UNSCHEDULED__') return 'Unscheduled (No Planned Finish)';
+        const [y, m] = ymKey.split('-').map(Number);
+        if (!y || !m) return ymKey;
+        const dt = new Date(y, m - 1, 1);
+        return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      }
+
+      function renderMonthlyRevenueBreakdown(visibleRows) {
+        if (!els.monthlyTbody) return;
+        const currentYM = getTodayISO().slice(0, 7);
+        const buckets = new Map();
+
+        visibleRows.forEach(t => {
+          const pf = normalizeDateValue(t.plannedFinish);
+          const key = pf ? pf.slice(0, 7) : '__UNSCHEDULED__';
+          if (!buckets.has(key)) {
+            buckets.set(key, {
+              key,
+              totalJobs: 0,
+              invoicedJobs: 0,
+              projectedRev: 0,
+              invoicedExpectedRev: 0,
+              historicalActualRev: 0
+            });
+          }
+          const b = buckets.get(key);
+          b.totalJobs += 1;
+          const exp = parseFloat(t.expectedRev) || 0;
+          b.projectedRev += exp;
+
+          if (normalizeInvoicedValue(t.invoiced, t.status) === 'Yes') {
+            b.invoicedJobs += 1;
+            b.invoicedExpectedRev += exp;
+            b.historicalActualRev += parseFloat(t.actualRev) || 0;
+          }
+        });
+
+        const sortedKeys = Array.from(buckets.keys()).sort((a, b) => {
+          if (a === '__UNSCHEDULED__') return 1;
+          if (b === '__UNSCHEDULED__') return -1;
+          return a.localeCompare(b);
+        });
+
+        if (sortedKeys.length === 0) {
+          els.monthlyTbody.innerHTML = `
+            <tr>
+              <td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">
+                No ticket data in current view to summarize by month.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        let grandProjected = 0;
+        let grandHistorical = 0;
+        let grandInvoicedExp = 0;
+        let grandJobs = 0;
+        let grandInvJobs = 0;
+
+        const rowsHtml = sortedKeys
+          .map(k => {
+            const b = buckets.get(k);
+            grandProjected += b.projectedRev;
+            grandHistorical += b.historicalActualRev;
+            grandInvoicedExp += b.invoicedExpectedRev;
+            grandJobs += b.totalJobs;
+            grandInvJobs += b.invoicedJobs;
+
+            const variance = b.historicalActualRev - b.invoicedExpectedRev;
+            const varClass = variance > 0 ? 'text-positive' : variance < 0 ? 'text-negative' : '';
+            const ratio = b.projectedRev > 0 ? Math.min(100, Math.round((b.historicalActualRev / b.projectedRev) * 100)) : 0;
+
+            let badgeHtml = `<span class="period-pill period-unscheduled">No Date</span>`;
+            if (k !== '__UNSCHEDULED__') {
+              if (k < currentYM) {
+                badgeHtml = `<span class="period-pill period-past">Historical</span>`;
+              } else if (k === currentYM) {
+                badgeHtml = `<span class="period-pill period-current">Current Month</span>`;
+              } else {
+                badgeHtml = `<span class="period-pill period-future">Projected</span>`;
+              }
+            }
+
+            return `
+              <tr>
+                <td style="font-weight:700;">${escapeHtml(formatMonthLabel(k))}</td>
+                <td>${badgeHtml}</td>
+                <td class="num-col cell-mono">${b.totalJobs}</td>
+                <td class="num-col cell-mono">${b.invoicedJobs}</td>
+                <td class="num-col cell-mono">${formatCurrency(b.projectedRev)}</td>
+                <td class="num-col cell-mono text-positive">${formatCurrency(b.historicalActualRev)}</td>
+                <td class="num-col cell-mono ${varClass}">${(variance >= 0 ? '+' : '') + formatCurrency(variance)}</td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <div class="rev-bar-track" title="${ratio}% of Projected Revenue Invoiced">
+                    <div class="rev-bar-fill" style="width:${ratio}%;"></div>
+                  </div>
+                  <span class="cell-mono" style="font-size:0.72rem; color:var(--text-secondary); margin-left:6px;">${ratio}%</span>
+                </td>
+              </tr>`;
+          })
+          .join('');
+
+        const grandVar = grandHistorical - grandInvoicedExp;
+        const grandVarClass = grandVar > 0 ? 'text-positive' : grandVar < 0 ? 'text-negative' : '';
+        const grandRatio = grandProjected > 0 ? Math.min(100, Math.round((grandHistorical / grandProjected) * 100)) : 0;
+
+        const totalRowHtml = `
+          <tr style="background-color:#131d30; font-weight:700; border-top:1px solid var(--border-subtle);">
+            <td>Total (${sortedKeys.length} bucket${sortedKeys.length === 1 ? '' : 's'})</td>
+            <td>—</td>
+            <td class="num-col cell-mono">${grandJobs}</td>
+            <td class="num-col cell-mono">${grandInvJobs}</td>
+            <td class="num-col cell-mono">${formatCurrency(grandProjected)}</td>
+            <td class="num-col cell-mono text-positive">${formatCurrency(grandHistorical)}</td>
+            <td class="num-col cell-mono ${grandVarClass}">${(grandVar >= 0 ? '+' : '') + formatCurrency(grandVar)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <span class="cell-mono" style="font-size:0.74rem; color:#38bdf8;">${grandRatio}%</span>
+            </td>
+          </tr>`;
+
+        els.monthlyTbody.innerHTML = rowsHtml + totalRowHtml;
       }
 
       function updateSortHeaders() {
@@ -2919,6 +3219,7 @@
         const today = getTodayISO();
 
         updateKPIs(rows);
+        renderMonthlyRevenueBreakdown(rows);
         updateSortHeaders();
 
         els.rowCountLabel.textContent = `Showing ${rows.length} of ${state.tickets.length} ticket${state.tickets.length === 1 ? '' : 's'}`;
@@ -2973,7 +3274,7 @@
                 <td><input type="text" class="cell-edit" data-field="customer" list="dlCustomers" value="${escapeHtml(t.customer)}" aria-label="Customer Name" /></td>
                 <td><input type="text" class="cell-edit" data-field="tech" list="dlTechnicians" value="${escapeHtml(t.tech)}" placeholder="—" style="max-width:85px;" aria-label="Technician" /></td>
                 <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-field="techHours" value="${formatHoursDisplay(t.techHours)}" style="min-width:72px;" aria-label="Tech Hours" /></td>
-                <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:120px;" aria-label="Ticket Owner" /></td>
+                <td><input type="text" class="cell-edit" data-field="owner" list="dlOwners" value="${escapeHtml(t.owner)}" placeholder="—" style="max-width:120px;" aria-label="Agent" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-field="dateCreated" value="${escapeHtml(t.dateCreated)}" aria-label="Date Created" /></td>
                 <td><input type="date" class="cell-edit cell-date ${isOverdue ? 'date-overdue' : ''}" data-field="plannedFinish" value="${escapeHtml(t.plannedFinish)}" title="${isOverdue ? 'Overdue Planned Finish Date' : ''}" aria-label="Planned Finish" /></td>
                 <td>
@@ -3477,7 +3778,7 @@
                 <td><input type="text" class="cell-edit" data-stage-field="customer" list="dlCustomers" value="${escapeHtml(r.customer)}" placeholder="Customer..." style="min-width:130px;" /></td>
                 <td><input type="text" class="cell-edit" data-stage-field="tech" list="dlTechnicians" value="${escapeHtml(r.tech)}" placeholder="Tech" style="max-width:72px;" /></td>
                 <td class="num-col"><input type="number" step="0.25" min="0" class="cell-edit cell-num" data-stage-field="techHours" value="${formatHoursDisplay(r.techHours)}" style="min-width:68px;" /></td>
-                <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Owner" style="max-width:105px;" /></td>
+                <td><input type="text" class="cell-edit" data-stage-field="owner" list="dlOwners" value="${escapeHtml(r.owner)}" placeholder="Agent" style="max-width:105px;" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="dateCreated" value="${escapeHtml(r.dateCreated)}" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="plannedFinish" value="${escapeHtml(r.plannedFinish)}" /></td>
                 <td><input type="date" class="cell-edit cell-date" data-stage-field="lastResponse" value="${escapeHtml(r.lastResponse || '')}" /></td>
@@ -3689,7 +3990,7 @@
           'Customer Name',
           'Technician',
           'Tech Hours',
-          'Ticket Owner',
+          'Agent',
           'Date Created',
           'Planned Finish',
           'Last Response Time',
@@ -3748,7 +4049,7 @@
           'Customer Name',
           'Technician',
           'Tech Hours',
-          'Ticket Owner',
+          'Agent',
           'Date Created',
           'Planned Finish',
           'Last Response Time',
@@ -4113,6 +4414,32 @@
         els.btnCopyExcel.addEventListener('click', copyTableForExcel);
         els.btnExportCsv.addEventListener('click', exportCsv);
         els.btnBackupJson.addEventListener('click', backupJson);
+
+        if (els.btnRestoreJson && els.fileRestoreInput) {
+          els.btnRestoreJson.addEventListener('click', () => {
+            els.fileRestoreInput.value = '';
+            els.fileRestoreInput.click();
+          });
+          els.fileRestoreInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+              restoreJsonFile(e.target.files[0]);
+            }
+          });
+        }
+
+        if (els.btnToggleMonthly && els.monthlySection) {
+          els.btnToggleMonthly.addEventListener('click', () => {
+            state.showMonthlyPanel = !state.showMonthlyPanel;
+            els.monthlySection.classList.toggle('open', state.showMonthlyPanel);
+          });
+        }
+
+        if (els.btnCloseMonthly && els.monthlySection) {
+          els.btnCloseMonthly.addEventListener('click', () => {
+            state.showMonthlyPanel = false;
+            els.monthlySection.classList.remove('open');
+          });
+        }
 
         document.addEventListener('keydown', (e) => {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
